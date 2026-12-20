@@ -1,0 +1,392 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Admin;
+
+use App\Models\CodSettlement;
+use App\Models\Delivery;
+use App\Models\Order;
+use App\Models\OrderReturn;
+use App\Models\Refund;
+use App\Models\StockLocation;
+use App\Repositories\Contracts\DeliveryRepositoryInterface;
+use App\Repositories\Contracts\InfrastructureRepositoryInterface;
+use App\Repositories\Contracts\InventoryRepositoryInterface;
+use App\Repositories\Contracts\OrderRepositoryInterface;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+class OrderManagementService
+{
+    private const ALLOWED_TRANSITIONS = [
+        'pending' => ['confirmed', 'cancelled'],
+        'confirmed' => ['preparing', 'completed', 'cancelled'],
+        'preparing' => ['completed', 'cancelled'],
+        'completed' => [],
+        'cancelled' => [],
+    ];
+
+    public function __construct(
+        private readonly OrderRepositoryInterface $orders,
+        private readonly InventoryRepositoryInterface $inventory,
+        private readonly DeliveryRepositoryInterface $deliveries,
+        private readonly InfrastructureRepositoryInterface $infrastructure,
+    ) {}
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    public function paginateOrders(array $filters = [], int $perPage = 20): LengthAwarePaginator
+    {
+        return $this->orders->paginateOrders($filters, $perPage);
+    }
+
+    public function getOrderDetail(int|string $orderId): Order
+    {
+        return $this->orders->findOrderDetailOrFail($orderId);
+    }
+
+    public function transitionOrderStatus(int|string $orderId, string $toStatus, ?string $reason, int $actorId): Order
+    {
+        return DB::transaction(function () use ($orderId, $toStatus, $reason, $actorId): Order {
+            $order = $this->orders->findOrderDetailOrFail($orderId, true);
+            $fromStatus = $order->status;
+            $allowed = self::ALLOWED_TRANSITIONS[$fromStatus] ?? [];
+
+            if (! in_array($toStatus, $allowed, true)) {
+                throw ValidationException::withMessages([
+                    'status' => ["Không thể chuyển trạng thái đơn từ '{$fromStatus}' sang '{$toStatus}'."],
+                ]);
+            }
+
+            $occurredAt = now();
+
+            if ($toStatus === 'completed') {
+                $this->consumeOrderReservations($order, $occurredAt);
+            } elseif ($toStatus === 'cancelled') {
+                $this->releaseOrderReservations($order, $occurredAt);
+            }
+
+            $updatePayload = ['status' => $toStatus];
+            if ($toStatus === 'cancelled') {
+                $updatePayload['cancelled_at'] = $occurredAt;
+                $updatePayload['cancel_reason'] = $reason;
+            }
+
+            $order->fill($updatePayload)->save();
+
+            $this->orders->recordStatusHistory([
+                'order_id' => $order->id,
+                'from_status' => $fromStatus,
+                'to_status' => $toStatus,
+                'changed_by' => $actorId,
+                'reason' => $reason,
+                'occurred_at' => $occurredAt,
+            ]);
+
+            $this->infrastructure->enqueueOutboxEvent([
+                'event_type' => "order.{$toStatus}",
+                'aggregate_type' => 'order',
+                'aggregate_id' => (string) $order->id,
+                'payload_json' => ['order_id' => $order->id, 'status' => $toStatus],
+                'status' => 'pending',
+                'attempts' => 0,
+                'available_at' => $occurredAt,
+            ]);
+
+            return $this->orders->findOrderDetailOrFail($order->id);
+        });
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    public function paginateReturns(array $filters = [], int $perPage = 20): LengthAwarePaginator
+    {
+        return $this->orders->paginateReturns($filters, $perPage);
+    }
+
+    public function approveReturn(int|string $returnId, int $approvedBy): OrderReturn
+    {
+        return DB::transaction(function () use ($returnId, $approvedBy): OrderReturn {
+            $orderReturn = $this->orders->findReturnOrFail($returnId, true);
+
+            if (! in_array($orderReturn->status, ['requested', 'approved'], true)) {
+                throw ValidationException::withMessages([
+                    'status' => ["Phiếu trả hàng ở trạng thái '{$orderReturn->status}' không thể duyệt nhập kho."],
+                ]);
+            }
+
+            $occurredAt = now();
+            $sellLocation = StockLocation::query()
+                ->where('branch_id', $orderReturn->receiving_branch_id)
+                ->where('type', 'sales')
+                ->where('status', 'active')
+                ->first();
+
+            $restockItems = $orderReturn->items->filter(fn ($i) => $i->disposition === 'restock');
+
+            if ($restockItems->isNotEmpty() && $sellLocation !== null) {
+                $doc = $this->inventory->createDocument([
+                    'code' => 'RT-IN-' . strtoupper(Str::random(8)),
+                    'type' => 'return_receipt',
+                    'branch_id' => $orderReturn->receiving_branch_id,
+                    'return_id' => $orderReturn->id,
+                    'status' => 'posted',
+                    'reason' => "Nhập lại kho từ phiếu trả {$orderReturn->return_number}",
+                    'created_by' => $approvedBy,
+                    'approved_by' => $approvedBy,
+                    'posted_at' => $occurredAt,
+                ]);
+
+                foreach ($restockItems as $retItem) {
+                    $variantId = (int) $retItem->orderItem->variant_id;
+                    $docItem = $this->inventory->createDocumentItem([
+                        'inventory_document_id' => $doc->id,
+                        'stock_location_id' => $sellLocation->id,
+                        'variant_id' => $variantId,
+                        'lot_id' => null,
+                        'quantity' => $retItem->quantity,
+                        'return_item_id' => $retItem->id,
+                    ]);
+
+                    $balance = $this->inventory->getOrCreateLockedBalance($sellLocation->id, $variantId);
+                    $newQty = (float) $balance->on_hand_qty + (float) $retItem->quantity;
+                    $balance->fill(['on_hand_qty' => number_format($newQty, 3, '.', '')])->save();
+
+                    $this->inventory->recordMovement([
+                        'inventory_balance_id' => $balance->id,
+                        'lot_id' => null,
+                        'document_item_id' => $docItem->id,
+                        'order_item_id' => null,
+                        'quantity_delta' => $retItem->quantity,
+                        'movement_type' => 'return_receipt',
+                        'operation_key' => "return_receipt:{$retItem->id}",
+                        'occurred_at' => $occurredAt,
+                    ]);
+                }
+            }
+
+            $orderReturn->fill([
+                'status' => 'completed',
+                'approved_by' => $approvedBy,
+                'received_at' => $occurredAt,
+            ])->save();
+
+            return $orderReturn->refresh()->load(['order', 'receivingBranch', 'items.orderItem', 'refunds']);
+        });
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function createRefund(array $data, int $actorId): Refund
+    {
+        return DB::transaction(function () use ($data, $actorId): Refund {
+            $payment = $this->orders->findPaymentOrFail($data['payment_id'], true);
+
+            if ($payment->status !== 'succeeded') {
+                throw ValidationException::withMessages([
+                    'payment_id' => ['Chỉ có thể hoàn tiền trên giao dịch thanh toán đã thành công (succeeded).'],
+                ]);
+            }
+
+            $alreadyRefunded = (int) $payment->refunds()
+                ->whereIn('status', ['succeeded', 'pending'])
+                ->sum('amount');
+
+            $maxRefundable = (int) $payment->amount - $alreadyRefunded;
+            $requestedAmount = (int) $data['amount'];
+
+            if ($requestedAmount <= 0 || $requestedAmount > $maxRefundable) {
+                throw ValidationException::withMessages([
+                    'amount' => ["Số tiền hoàn ({$requestedAmount}) vượt quá số còn được hoàn ({$maxRefundable})."],
+                ]);
+            }
+
+            $occurredAt = now();
+            $refund = $this->orders->createRefund([
+                'payment_id' => $payment->id,
+                'return_id' => $data['return_id'] ?? null,
+                'amount' => $requestedAmount,
+                'currency' => $payment->currency,
+                'status' => 'succeeded',
+                'reason' => $data['reason'],
+                'provider_refund_id' => $data['provider_refund_id'] ?? null,
+                'requested_by' => $actorId,
+                'approved_by' => $actorId,
+                'completed_at' => $occurredAt,
+            ]);
+
+            $this->infrastructure->recordAudit([
+                'actor_id' => $actorId,
+                'branch_id' => (int) $payment->order->branch_id,
+                'action' => 'refund.approved',
+                'entity_type' => 'refund',
+                'entity_id' => (string) $refund->id,
+                'before_json' => null,
+                'after_json' => ['amount' => $refund->amount, 'status' => $refund->status],
+                'occurred_at' => $occurredAt,
+            ]);
+
+            return $refund->load(['payment.order', 'orderReturn']);
+        });
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    public function paginateDeliveries(array $filters = [], int $perPage = 20): LengthAwarePaginator
+    {
+        return $this->deliveries->paginateDeliveries($filters, $perPage);
+    }
+
+    public function assignShipper(int|string $deliveryId, int $branchUserId, int $assignedBy): Delivery
+    {
+        return DB::transaction(function () use ($deliveryId, $branchUserId, $assignedBy): Delivery {
+            $delivery = $this->deliveries->findDeliveryOrFail($deliveryId, true);
+            $now = now();
+
+            $delivery->assignments()->whereNull('ended_at')->update([
+                'ended_at' => $now,
+                'end_reason' => 'Điều phối lại shipper',
+            ]);
+
+            $assignment = $this->deliveries->createAssignment([
+                'delivery_id' => $delivery->id,
+                'branch_user_id' => $branchUserId,
+                'assigned_by' => $assignedBy,
+                'assigned_at' => $now,
+            ]);
+
+            $delivery->fill(['status' => 'assigned'])->save();
+
+            $this->deliveries->recordEvent([
+                'delivery_id' => $delivery->id,
+                'assignment_id' => $assignment->id,
+                'event_type' => 'assigned',
+                'actor_id' => $assignedBy,
+                'occurred_at' => $now,
+                'note' => 'Đã phân công nhân viên giao hàng',
+                'operation_key' => "delivery:{$delivery->id}:assign:{$assignment->id}",
+            ]);
+
+            return $this->deliveries->findDeliveryOrFail($delivery->id);
+        });
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function createCodSettlement(array $data, int $receivedBy): CodSettlement
+    {
+        return DB::transaction(function () use ($data, $receivedBy): CodSettlement {
+            $collections = \App\Models\CodCollection::query()
+                ->whereIn('id', $data['cod_collection_ids'])
+                ->where('collector_branch_user_id', (int) $data['shipper_branch_user_id'])
+                ->where('status', 'collected')
+                ->lockForUpdate()
+                ->get();
+
+            if ($collections->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'cod_collection_ids' => ['Không tìm thấy khoản thu COD hợp lệ để đối soát.'],
+                ]);
+            }
+
+            $expectedAmount = (int) $collections->sum('amount');
+            $receivedAmount = (int) $data['received_amount'];
+
+            $settlement = $this->deliveries->createCodSettlement([
+                'branch_id' => (int) $data['branch_id'],
+                'shipper_branch_user_id' => (int) $data['shipper_branch_user_id'],
+                'status' => 'settled',
+                'expected_amount' => $expectedAmount,
+                'received_amount' => $receivedAmount,
+                'difference_amount' => $receivedAmount - $expectedAmount,
+                'received_by' => $receivedBy,
+                'settled_at' => now(),
+                'note' => $data['note'] ?? null,
+            ]);
+
+            foreach ($collections as $collection) {
+                $this->deliveries->createCodSettlementItem([
+                    'cod_settlement_id' => $settlement->id,
+                    'cod_collection_id' => $collection->id,
+                    'expected_amount' => $collection->amount,
+                    'allocated_received_amount' => $collection->amount,
+                ]);
+            }
+
+            return $settlement->load(['branch', 'shipperBranchUser.user', 'items.codCollection']);
+        });
+    }
+
+    private function consumeOrderReservations(Order $order, \Carbon\CarbonInterface $occurredAt): void
+    {
+        $reservations = $this->inventory->listActiveReservationsForOrder($order->id, true);
+
+        foreach ($reservations as $res) {
+            $balance = $this->inventory->findOrFail($res->inventory_balance_id, [], true);
+            $qty = (float) $res->quantity;
+
+            $balance->fill([
+                'on_hand_qty' => number_format(max(0, (float) $balance->on_hand_qty - $qty), 3, '.', ''),
+                'reserved_qty' => number_format(max(0, (float) $balance->reserved_qty - $qty), 3, '.', ''),
+            ])->save();
+
+            if ($res->lot_id !== null) {
+                $lotBalance = $this->inventory->getOrCreateLockedLotBalance($balance->id, (int) $res->lot_id);
+                $lotBalance->fill([
+                    'on_hand_qty' => number_format(max(0, (float) $lotBalance->on_hand_qty - $qty), 3, '.', ''),
+                    'reserved_qty' => number_format(max(0, (float) $lotBalance->reserved_qty - $qty), 3, '.', ''),
+                ])->save();
+            }
+
+            $res->fill([
+                'status' => 'consumed',
+                'consumed_at' => $occurredAt,
+            ])->save();
+
+            $this->inventory->recordMovement([
+                'inventory_balance_id' => $balance->id,
+                'lot_id' => $res->lot_id,
+                'document_item_id' => null,
+                'order_item_id' => $res->order_item_id,
+                'quantity_delta' => number_format(-$qty, 3, '.', ''),
+                'movement_type' => 'sale',
+                'operation_key' => "sale:res:{$res->id}",
+                'occurred_at' => $occurredAt,
+            ]);
+        }
+    }
+
+    private function releaseOrderReservations(Order $order, \Carbon\CarbonInterface $occurredAt): void
+    {
+        $reservations = $this->inventory->listActiveReservationsForOrder($order->id, true);
+
+        foreach ($reservations as $res) {
+            $balance = $this->inventory->findOrFail($res->inventory_balance_id, [], true);
+            $qty = (float) $res->quantity;
+
+            $balance->fill([
+                'reserved_qty' => number_format(max(0, (float) $balance->reserved_qty - $qty), 3, '.', ''),
+            ])->save();
+
+            if ($res->lot_id !== null) {
+                $lotBalance = $this->inventory->getOrCreateLockedLotBalance($balance->id, (int) $res->lot_id);
+                $lotBalance->fill([
+                    'reserved_qty' => number_format(max(0, (float) $lotBalance->reserved_qty - $qty), 3, '.', ''),
+                ])->save();
+            }
+
+            $res->fill([
+                'status' => 'released',
+                'released_at' => $occurredAt,
+            ])->save();
+        }
+    }
+}
