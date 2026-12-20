@@ -1,0 +1,3466 @@
+openapi: 3.0.3
+info:
+  title: Chuỗi cửa hàng tiện lợi • API web và ứng dụng
+  version: 1.0.0
+  description: Hợp đồng đề xuất cho Laravel. Các máy chủ .example chỉ dùng minh họa. Thay host theo kênh trước
+    khi gọi. ID là chuỗi, tiền là VND nguyên, giờ UTC. Thành công JSON bọc trong data. 204 không có nội dung.
+    Lỗi trả error và request_id. Web cùng origin gọi GET /sanctum/csrf-cookie trước khi đăng nhập. Gửi cookie
+    phiên và X-XSRF-TOKEN cho lệnh ghi. Ứng dụng di động dùng Bearer, không gửi cookie. Đường dẫn đã chứa /api/v1.
+    Phiên và quyền phải được xác minh lại ở máy chủ. Không có bí mật hay tài khoản thật trong tài liệu. Không
+    bao gồm API riêng của đơn vị thanh toán.
+servers:
+- url: https://shop.cuahang.example
+  description: Web khách hàng
+- url: https://api.cuahang.example
+  description: App khách và shipper
+- url: https://admin.cuahang.example
+  description: Web quản trị
+- url: https://pos.cuahang.example
+  description: Thu ngân POS
+paths:
+  /sanctum/csrf-cookie:
+    get:
+      operationId: csrf
+      tags:
+      - Đăng nhập
+      summary: Khởi tạo cookie CSRF cho trình duyệt
+      description: Dùng trên host web, admin hoặc POS. Không thêm tiền tố /api/v1 cho tuyến này.
+      security: []
+      responses:
+        '204':
+          description: Đã xử lý, không trả nội dung.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+            Set-Cookie:
+              schema:
+                type: string
+              description: Cookie chỉ do trình duyệt quản lý, tùy kênh. Khởi tạo hoặc hủy cookie phiên Laravel
+                và CSRF.
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      servers:
+      - url: https://shop.cuahang.example
+        description: Web khách hàng
+      - url: https://admin.cuahang.example
+        description: Web quản trị
+      - url: https://pos.cuahang.example
+        description: Thu ngân POS
+  /api/v1/auth/web/login:
+    post:
+      operationId: loginWeb
+      tags:
+      - Đăng nhập
+      summary: Đăng nhập web bằng cookie
+      description: Dùng cookie tiền đăng nhập từ bước CSRF. Máy chủ xác định kênh theo host. ADMIN_WEB và POS_WEB
+        cần thêm OTP. Đổi ID phiên sau khi xác thực.
+      security:
+      - WebSession: []
+        Xsrf: []
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+            Set-Cookie:
+              schema:
+                type: string
+              description: Cookie chỉ do trình duyệt quản lý, tùy kênh. Khởi tạo hoặc hủy cookie phiên Laravel
+                và CSRF.
+            Cache-Control:
+              description: Không cache phản hồi xác thực.
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Me'
+                additionalProperties: false
+                required:
+                - data
+              example:
+                data:
+                  user_id: '42'
+                  session_id: '91'
+                  display_name: An
+                  audience: CUSTOMER_WEB
+                  branch_ids: []
+                  permissions:
+                  - orders.create
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '419':
+          $ref: '#/components/responses/E419'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebLogin'
+            example:
+              phone: '+84900000000'
+              password: <input>
+      servers:
+      - url: https://shop.cuahang.example
+        description: Web khách hàng
+      - url: https://admin.cuahang.example
+        description: Web quản trị
+      - url: https://pos.cuahang.example
+        description: Thu ngân POS
+  /api/v1/auth/mobile/login:
+    post:
+      operationId: loginMobile
+      tags:
+      - Đăng nhập
+      summary: Đăng nhập app và cấp cặp token
+      description: 'Chỉ dùng host api. Kiểm tra quyền thật khi xin SHIPPER_APP và yêu cầu OTP nhân viên. Không
+        gửi cookie. Cache-Control: no-store.'
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+            Cache-Control:
+              description: Không cache phản hồi xác thực.
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TokenPair'
+                additionalProperties: false
+                required:
+                - data
+              example:
+                data:
+                  session_id: '92'
+                  token_type: Bearer
+                  access_token: example_only_not_a_valid_access_token_1
+                  expires_in: 600
+                  refresh_token: example_only_not_a_valid_refresh_token_1
+                  session_expires_at: '2027-01-16T04:45:00Z'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MobileLogin'
+            example:
+              phone: '+84900000000'
+              password: <input>
+              audience: CUSTOMER_APP
+              device_label: iPhone cua An
+      servers:
+      - url: https://api.cuahang.example
+        description: App khách và shipper
+  /api/v1/auth/mobile/refresh:
+    post:
+      operationId: refreshMobile
+      tags:
+      - Đăng nhập
+      summary: Đổi refresh token một lần
+      description: Chỉ dùng host api, không kèm Bearer hoặc cookie. Thay cả cặp token. Dùng lại token cũ đã
+        biết làm phiên liên quan bị thu hồi. Không gửi lại khi mất phản hồi.
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+            Cache-Control:
+              description: Không cache phản hồi xác thực.
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TokenPair'
+                additionalProperties: false
+                required:
+                - data
+              example:
+                data:
+                  session_id: '92'
+                  token_type: Bearer
+                  access_token: example_only_not_a_valid_access_token_2
+                  expires_in: 600
+                  refresh_token: example_only_not_a_valid_refresh_token_2
+                  session_expires_at: '2027-01-16T04:45:00Z'
+        '401':
+          $ref: '#/components/responses/E401'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Refresh'
+            example:
+              refresh_token: example_only_not_a_valid_refresh_token_1
+      servers:
+      - url: https://api.cuahang.example
+        description: App khách và shipper
+  /api/v1/me:
+    get:
+      operationId: getMe
+      tags:
+      - Đăng nhập
+      summary: Xem danh tính, kênh và quyền hiện hành
+      description: Xem danh tính, kênh và quyền hiện hành
+      security:
+      - WebSession: []
+      - MobileBearer: []
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+            Cache-Control:
+              description: Không cache phản hồi xác thực.
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Me'
+                additionalProperties: false
+                required:
+                - data
+              example:
+                data:
+                  user_id: '42'
+                  session_id: '91'
+                  display_name: An
+                  audience: CUSTOMER_WEB
+                  branch_ids: []
+                  permissions:
+                  - orders.create
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /api/v1/auth/reauth:
+    post:
+      operationId: reauth
+      tags:
+      - Phiên và thiết bị
+      summary: Xác minh lại cho thao tác nhạy cảm
+      description: Kiểm tra mật khẩu. Bắt buộc OTP nhân viên khi phiên gọi hoặc phạm vi thu hồi liên quan phiên
+        nhân viên. Đánh dấu xác thực lại cho phiên này trong 5 phút.
+      security:
+      - WebSession: []
+        Xsrf: []
+      - MobileBearer: []
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+            Cache-Control:
+              description: Không cache phản hồi xác thực.
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      valid_until:
+                        type: string
+                        format: date-time
+                        example: '2026-12-17T04:45:00Z'
+                    additionalProperties: false
+                    required:
+                    - valid_until
+                additionalProperties: false
+                required:
+                - data
+              example:
+                data:
+                  valid_until: '2026-12-17T04:50:00Z'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '419':
+          $ref: '#/components/responses/E419'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reauth'
+            example:
+              password: <input>
+  /api/v1/auth/sessions:
+    get:
+      operationId: sessions
+      tags:
+      - Phiên và thiết bị
+      summary: Liệt kê phiên còn hiệu lực của chính mình
+      description: Bao gồm mọi kênh cùng user_id, không trả token hoặc hash. Hiển thị thông tin tối thiểu và
+        đánh dấu current.
+      security:
+      - WebSession: []
+      - MobileBearer: []
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+            Cache-Control:
+              description: Không cache phản hồi xác thực.
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Session'
+                additionalProperties: false
+                required:
+                - data
+              example:
+                data:
+                - id: '91'
+                  audience: CUSTOMER_WEB
+                  current: true
+                  device_label: Chrome trên laptop
+                  last_seen_at: '2026-12-17T04:45:00Z'
+                  expires_at: '2026-12-17T16:00:00Z'
+                - id: '92'
+                  audience: CUSTOMER_APP
+                  current: false
+                  device_label: iPhone cá nhân
+                  last_seen_at: '2026-12-17T04:45:00Z'
+                  expires_at: '2027-01-16T04:45:00Z'
+                - id: '93'
+                  audience: CUSTOMER_APP
+                  current: false
+                  device_label: Máy tính bảng
+                  last_seen_at: '2026-12-17T04:45:00Z'
+                  expires_at: '2027-01-16T04:45:00Z'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /api/v1/auth/logout:
+    post:
+      operationId: logout
+      tags:
+      - Phiên và thiết bị
+      summary: Thu hồi phiên hiện tại
+      description: Thu hồi phiên và họ refresh token nếu có. Web vô hiệu phiên Laravel. Sau khi phiên hết hiệu
+        lực, có thể trả 401.
+      security:
+      - WebSession: []
+        Xsrf: []
+      - MobileBearer: []
+      responses:
+        '204':
+          description: Đã xử lý, không trả nội dung.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+            Set-Cookie:
+              schema:
+                type: string
+              description: Cookie chỉ do trình duyệt quản lý, tùy kênh. Khởi tạo hoặc hủy cookie phiên Laravel
+                và CSRF.
+            Cache-Control:
+              description: Không cache phản hồi xác thực.
+              schema:
+                type: string
+                enum:
+                - no-store
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '419':
+          $ref: '#/components/responses/E419'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /api/v1/auth/sessions/{id}:
+    delete:
+      operationId: revokeOne
+      tags:
+      - Phiên và thiết bị
+      summary: Thu hồi một phiên khác của chính mình
+      description: Yêu cầu xác thực lại còn hạn. 404 nếu thuộc người khác. 409 CURRENT_SESSION nếu trỏ vào
+        chính phiên gọi. Phiên thuộc mình đã bị thu hồi trả 204 nếu còn bản ghi.
+      security:
+      - WebSession: []
+        Xsrf: []
+      - MobileBearer: []
+      responses:
+        '204':
+          description: Đã xử lý, không trả nội dung.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+            Cache-Control:
+              description: Không cache phản hồi xác thực.
+              schema:
+                type: string
+                enum:
+                - no-store
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '419':
+          $ref: '#/components/responses/E419'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+  /api/v1/auth/logout-others:
+    post:
+      operationId: logoutOthers
+      tags:
+      - Phiên và thiết bị
+      summary: Thu hồi các phiên khác
+      description: Xác thực lại trong 5 phút. Phạm vi toàn bộ kênh cùng tài khoản. Khóa người dùng khi xét
+        tập phiên cần thu hồi.
+      security:
+      - WebSession: []
+        Xsrf: []
+      - MobileBearer: []
+      responses:
+        '204':
+          description: Đã xử lý, không trả nội dung.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+            Cache-Control:
+              description: Không cache phản hồi xác thực.
+              schema:
+                type: string
+                enum:
+                - no-store
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '419':
+          $ref: '#/components/responses/E419'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /api/v1/auth/logout-all:
+    post:
+      operationId: logoutAll
+      tags:
+      - Phiên và thiết bị
+      summary: Thu hồi toàn bộ phiên, kể cả phiên hiện tại
+      description: Xác thực lại trong 5 phút. Phạm vi toàn bộ kênh cùng tài khoản. Khóa người dùng khi xét
+        tập phiên cần thu hồi.
+      security:
+      - WebSession: []
+        Xsrf: []
+      - MobileBearer: []
+      responses:
+        '204':
+          description: Đã xử lý, không trả nội dung.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+            Set-Cookie:
+              schema:
+                type: string
+              description: Cookie chỉ do trình duyệt quản lý, tùy kênh. Khởi tạo hoặc hủy cookie phiên Laravel
+                và CSRF.
+            Cache-Control:
+              description: Không cache phản hồi xác thực.
+              schema:
+                type: string
+                enum:
+                - no-store
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '419':
+          $ref: '#/components/responses/E419'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /api/v1/admin/users/{userId}/sessions/{sessionId}/revoke:
+    post:
+      operationId: revokeByAdmin
+      tags:
+      - POS và quản trị
+      summary: Admin tổng thu hồi phiên theo tài khoản
+      description: Chỉ ADMIN_WEB có quyền sessions.revoke.global, xác thực lại và ghi nhật ký. Đối chiếu chủ
+        phiên. Không tự thu hồi qua tuyến quản trị.
+      security:
+      - WebSession: []
+        Xsrf: []
+      responses:
+        '204':
+          description: Đã xử lý, không trả nội dung.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '419':
+          $ref: '#/components/responses/E419'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+              additionalProperties: false
+              required:
+              - reason
+            example:
+              reason: Nhan vien bao mat thiet bi
+  /api/v1/home:
+    get:
+      operationId: home
+      tags:
+      - CMS và danh mục
+      summary: Đọc nội dung trang chủ
+      description: Đọc nội dung trang chủ
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      blocks:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            title:
+                              type: string
+                              minLength: 1
+                              maxLength: 160
+                            url:
+                              type: string
+                              minLength: 1
+                              maxLength: 500
+                          additionalProperties: false
+                          required:
+                          - title
+                      posts:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Article'
+                    additionalProperties: false
+                    required:
+                    - blocks
+                    - posts
+                additionalProperties: false
+                required:
+                - data
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: branch_id
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+  /api/v1/posts/{slug}:
+    get:
+      operationId: post
+      tags:
+      - CMS và danh mục
+      summary: Đọc bài viết công khai và bình luận đã duyệt
+      description: Đọc bài viết công khai và bình luận đã duyệt
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      article:
+                        $ref: '#/components/schemas/Article'
+                      comments:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              pattern: ^[1-9][0-9]{0,19}$
+                              example: '42'
+                              description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+                            body:
+                              type: string
+                              minLength: 1
+                              maxLength: 2000
+                          additionalProperties: false
+                          required:
+                          - id
+                          - body
+                    additionalProperties: false
+                    required:
+                    - article
+                    - comments
+                additionalProperties: false
+                required:
+                - data
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 180
+  /api/v1/posts/{id}/comments:
+    post:
+      operationId: comment
+      tags:
+      - CMS và danh mục
+      summary: Gửi bình luận với hồ sơ khách
+      description: Gửi bình luận với hồ sơ khách
+      security:
+      - WebSession: []
+        Xsrf: []
+      - MobileBearer: []
+      responses:
+        '201':
+          description: Đã tạo.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        pattern: ^[1-9][0-9]{0,19}$
+                        example: '42'
+                        description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+                      status:
+                        type: string
+                        minLength: 1
+                        maxLength: 20
+                    additionalProperties: false
+                    required:
+                    - id
+                    - status
+                additionalProperties: false
+                required:
+                - data
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '419':
+          $ref: '#/components/responses/E419'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+      - name: Idempotency-Key
+        in: header
+        required: true
+        description: UUID v4 chữ thường. Giữ nguyên khi thử lại cùng thao tác và dữ liệu.
+        schema:
+          type: string
+          format: uuid
+          example: db269210-ed0b-465d-b20f-546531db8240
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                body:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+                parent_id:
+                  type: string
+                  pattern: ^[1-9][0-9]{0,19}$
+                  example: '42'
+                  description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+              additionalProperties: false
+              required:
+              - body
+  /api/v1/branches:
+    get:
+      operationId: branches
+      tags:
+      - CMS và danh mục
+      summary: Tìm cửa hàng và kiểm tra vùng giao
+      description: Gửi đồng thời lat và lng hoặc bỏ cả hai. Chỉ có phí dự kiến nếu có tọa độ hợp lệ.
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Branch'
+                additionalProperties: false
+                required:
+                - data
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: lat
+        in: query
+        required: false
+        schema:
+          type: number
+          minimum: -90
+          maximum: 90
+      - name: lng
+        in: query
+        required: false
+        schema:
+          type: number
+          minimum: -180
+          maximum: 180
+  /api/v1/branches/{id}/skus:
+    get:
+      operationId: skus
+      tags:
+      - CMS và danh mục
+      summary: Xem SKU và giá ở chi nhánh
+      description: Xem SKU và giá ở chi nhánh
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SKU'
+                additionalProperties: false
+                required:
+                - data
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 80
+      - name: category_id
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+  /api/v1/me/addresses:
+    get:
+      operationId: addresses
+      tags:
+      - Giỏ hàng
+      summary: Danh sách địa chỉ còn hiệu lực của khách
+      description: Danh sách địa chỉ còn hiệu lực của khách
+      security:
+      - WebSession: []
+      - MobileBearer: []
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/UserAddress'
+                additionalProperties: false
+                required:
+                - data
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /api/v1/carts:
+    post:
+      operationId: createCart
+      tags:
+      - Giỏ hàng
+      summary: Mở giỏ tại chi nhánh đã chọn
+      description: Mở giỏ tại chi nhánh đã chọn
+      security:
+      - WebSession: []
+        Xsrf: []
+      - MobileBearer: []
+      responses:
+        '201':
+          description: Đã tạo.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Cart'
+                additionalProperties: false
+                required:
+                - data
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '409':
+          $ref: '#/components/responses/E409'
+        '419':
+          $ref: '#/components/responses/E419'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        description: UUID v4 chữ thường. Giữ nguyên khi thử lại cùng thao tác và dữ liệu.
+        schema:
+          type: string
+          format: uuid
+          example: db269210-ed0b-465d-b20f-546531db8240
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                branch_id:
+                  type: string
+                  pattern: ^[1-9][0-9]{0,19}$
+                  example: '42'
+                  description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+              additionalProperties: false
+              required:
+              - branch_id
+  /api/v1/carts/{id}:
+    get:
+      operationId: getCart
+      tags:
+      - Giỏ hàng
+      summary: Tải lại giỏ của khách đang đăng nhập
+      description: Tải lại giỏ của khách đang đăng nhập
+      security:
+      - WebSession: []
+      - MobileBearer: []
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Cart'
+                additionalProperties: false
+                required:
+                - data
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+  /api/v1/carts/{id}/items/{sku}:
+    put:
+      operationId: putCartLine
+      tags:
+      - Giỏ hàng
+      summary: Đặt số lượng tuyệt đối cho một SKU
+      description: SKU là ID của quy cách bán. Số lượng 0 xóa dòng. Khác phiên bản trả 409.
+      security:
+      - WebSession: []
+        Xsrf: []
+      - MobileBearer: []
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Cart'
+                additionalProperties: false
+                required:
+                - data
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '419':
+          $ref: '#/components/responses/E419'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+      - name: sku
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+      - name: Idempotency-Key
+        in: header
+        required: true
+        description: UUID v4 chữ thường. Giữ nguyên khi thử lại cùng thao tác và dữ liệu.
+        schema:
+          type: string
+          format: uuid
+          example: db269210-ed0b-465d-b20f-546531db8240
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                qty:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  maximum: 9007199254740991
+                version:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  maximum: 9007199254740991
+                note:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+              additionalProperties: false
+              required:
+              - qty
+              - version
+            example:
+              qty: 2
+              version: 5
+  /api/v1/carts/{id}/quote:
+    post:
+      operationId: quote
+      tags:
+      - Giỏ hàng
+      summary: Tính lại giá cho giỏ
+      description: Ràng buộc báo giá với khách, chi nhánh, địa chỉ và phiên bản giỏ. Chưa giữ kho, điểm hay
+        mã.
+      security:
+      - WebSession: []
+        Xsrf: []
+      - MobileBearer: []
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Quote'
+                additionalProperties: false
+                required:
+                - data
+              example:
+                data:
+                  quote_id: q_51
+                  version: 7
+                  expires_at: '2026-12-17T04:50:00Z'
+                  subtotal_vnd: 100000
+                  discount_vnd: 28000
+                  points_vnd: 8000
+                  shipping_vnd: 15000
+                  ship_discount_vnd: 5000
+                  total_vnd: 74000
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '419':
+          $ref: '#/components/responses/E419'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteRequest'
+            example:
+              version: 7
+              address_id: '21'
+              coupon: BAC10
+              points: 16
+  /api/v1/me/points/verify:
+    post:
+      operationId: verifyPoints
+      tags:
+      - Giỏ hàng
+      summary: Xác minh OTP để sử dụng điểm
+      description: Xác minh OTP đổi điểm được cấp ngoài hợp đồng này. Bằng chứng dùng một lần, gắn người, số
+        điểm và báo giá. Không dùng OTP giao hàng thay thế.
+      security:
+      - WebSession: []
+        Xsrf: []
+      - MobileBearer: []
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      points_proof:
+                        type: string
+                        minLength: 1
+                        maxLength: 256
+                      expires_at:
+                        type: string
+                        format: date-time
+                        example: '2026-12-17T04:45:00Z'
+                    additionalProperties: false
+                    required:
+                    - points_proof
+                    - expires_at
+                additionalProperties: false
+                required:
+                - data
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '409':
+          $ref: '#/components/responses/E409'
+        '419':
+          $ref: '#/components/responses/E419'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                quote_id:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                otp:
+                  type: string
+                  pattern: ^[0-9]{6}$
+                  writeOnly: true
+                  description: Mã xác thực 6 số. Dùng mã TOTP đã đăng ký khi xác thực nhân viên.
+              additionalProperties: false
+              required:
+              - quote_id
+              - otp
+  /api/v1/orders:
+    post:
+      operationId: placeOrder
+      tags:
+      - Đơn và hoàn trả
+      summary: Chốt đơn mua trực tuyến
+      description: Kiểm tra giá, tồn, hạn mức, chủ giỏ và phiên bản. Bắt buộc points_proof khi dùng điểm. Đọc
+        khóa lặp trước khi tiêu bằng chứng một lần. Trả 201 cùng đơn gốc khi gửi lại.
+      security:
+      - WebSession: []
+        Xsrf: []
+      - MobileBearer: []
+      responses:
+        '201':
+          description: Đã tạo.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Order'
+                additionalProperties: false
+                required:
+                - data
+              example:
+                data:
+                  id: '802'
+                  number: A-0802
+                  branch_id: '7'
+                  state: PLACED
+                  payment_status: PENDING
+                  total_vnd: 74000
+                  items:
+                  - order_item_id: '301'
+                    sku_id: '120'
+                    qty: 2
+                    net_vnd: 48000
+                  - order_item_id: '302'
+                    sku_id: '130'
+                    qty: 2
+                    net_vnd: 16000
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '409':
+          $ref: '#/components/responses/E409'
+        '419':
+          $ref: '#/components/responses/E419'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        description: UUID v4 chữ thường. Giữ nguyên khi thử lại cùng thao tác và dữ liệu.
+        schema:
+          type: string
+          format: uuid
+          example: db269210-ed0b-465d-b20f-546531db8240
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewOrder'
+            example:
+              cart_id: '18'
+              version: 7
+              quote_id: q_51
+              payment_method: COD
+              points_proof: <proof>
+  /api/v1/me/order-lookup:
+    get:
+      operationId: lookupOrder
+      tags:
+      - Đơn và hoàn trả
+      summary: Tra đơn theo khóa chốt cũ sau mất phản hồi
+      description: Chỉ chủ yêu cầu tạo đơn. 409 IN_PROGRESS nếu đang xử lý. 404 có thể do giao dịch chưa commit.
+        Không tạo khóa mới.
+      security:
+      - WebSession: []
+      - MobileBearer: []
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Order'
+                additionalProperties: false
+                required:
+                - data
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        description: UUID v4 chữ thường. Giữ nguyên khi thử lại cùng thao tác và dữ liệu.
+        schema:
+          type: string
+          format: uuid
+          example: db269210-ed0b-465d-b20f-546531db8240
+  /api/v1/orders/{id}:
+    get:
+      operationId: getOrder
+      tags:
+      - Đơn và hoàn trả
+      summary: Xem đơn của mình và trạng thái thanh toán
+      description: Xem đơn của mình và trạng thái thanh toán
+      security:
+      - WebSession: []
+      - MobileBearer: []
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Order'
+                additionalProperties: false
+                required:
+                - data
+              example:
+                data:
+                  id: '802'
+                  number: A-0802
+                  branch_id: '7'
+                  state: PLACED
+                  payment_status: PENDING
+                  total_vnd: 74000
+                  items:
+                  - order_item_id: '301'
+                    sku_id: '120'
+                    qty: 2
+                    net_vnd: 48000
+                  - order_item_id: '302'
+                    sku_id: '130'
+                    qty: 2
+                    net_vnd: 16000
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+  /api/v1/orders/{id}/cancel:
+    post:
+      operationId: cancelOrder
+      tags:
+      - Đơn và hoàn trả
+      summary: Hủy đơn còn trong mốc cho phép
+      description: Hủy đơn còn trong mốc cho phép
+      security:
+      - WebSession: []
+        Xsrf: []
+      - MobileBearer: []
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Order'
+                additionalProperties: false
+                required:
+                - data
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '419':
+          $ref: '#/components/responses/E419'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+      - name: Idempotency-Key
+        in: header
+        required: true
+        description: UUID v4 chữ thường. Giữ nguyên khi thử lại cùng thao tác và dữ liệu.
+        schema:
+          type: string
+          format: uuid
+          example: db269210-ed0b-465d-b20f-546531db8240
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                expected_state:
+                  type: string
+                  enum:
+                  - PENDING_PAYMENT
+                  - PLACED
+              additionalProperties: false
+              required:
+              - reason
+              - expected_state
+  /api/v1/returns:
+    post:
+      operationId: newReturn
+      tags:
+      - Đơn và hoàn trả
+      summary: Yêu cầu trả các dòng hàng của đơn đã hoàn tất
+      description: Yêu cầu trả các dòng hàng của đơn đã hoàn tất
+      security:
+      - WebSession: []
+        Xsrf: []
+      - MobileBearer: []
+      responses:
+        '201':
+          description: Đã tạo.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Return'
+                additionalProperties: false
+                required:
+                - data
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '409':
+          $ref: '#/components/responses/E409'
+        '419':
+          $ref: '#/components/responses/E419'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        description: UUID v4 chữ thường. Giữ nguyên khi thử lại cùng thao tác và dữ liệu.
+        schema:
+          type: string
+          format: uuid
+          example: db269210-ed0b-465d-b20f-546531db8240
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewReturn'
+  /api/v1/returns/{id}/approve:
+    post:
+      operationId: approveReturn
+      tags:
+      - POS và quản trị
+      summary: Duyệt phiếu trả tại chi nhánh
+      description: Chỉ nhân viên có quyền duyệt, không phải người lập, đúng phạm vi cửa hàng và hạn mức. Yêu
+        cầu xác thực lại.
+      security:
+      - WebSession: []
+        Xsrf: []
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Return'
+                additionalProperties: false
+                required:
+                - data
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '419':
+          $ref: '#/components/responses/E419'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+      - name: Idempotency-Key
+        in: header
+        required: true
+        description: UUID v4 chữ thường. Giữ nguyên khi thử lại cùng thao tác và dữ liệu.
+        schema:
+          type: string
+          format: uuid
+          example: db269210-ed0b-465d-b20f-546531db8240
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+              additionalProperties: false
+              required:
+              - note
+  /api/v1/deliveries:
+    get:
+      operationId: jobs
+      tags:
+      - Giao hàng nội bộ
+      summary: Đọc danh sách giao trong ca của shipper
+      description: Chỉ SHIPPER_APP có ca hợp lệ. Danh sách chờ không trả địa chỉ chi tiết.
+      security:
+      - MobileBearer: []
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Job'
+                additionalProperties: false
+                required:
+                - data
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: view
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - OFFERED
+          - MINE
+  /api/v1/deliveries/{id}:
+    get:
+      operationId: job
+      tags:
+      - Giao hàng nội bộ
+      summary: Đọc bản chụp nhiệm vụ có quyền truy cập
+      description: Kiểm tra ca, chi nhánh và người được giao. Địa chỉ đầy đủ chỉ trả cho người nhận nhiệm vụ
+        đang thực hiện.
+      security:
+      - MobileBearer: []
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Job'
+                additionalProperties: false
+                required:
+                - data
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+  /api/v1/deliveries/{id}/claim:
+    post:
+      operationId: claim
+      tags:
+      - Giao hàng nội bộ
+      summary: Nhận nhiệm vụ tại cửa hàng đang vào ca
+      description: Chỉ SHIPPER_APP. Kiểm tra nhân viên, phân công, ca và chi nhánh. Cập nhật OFFERED theo phiên
+        bản. Nếu người khác đã nhận, trả 409 ALREADY_CLAIMED.
+      security:
+      - MobileBearer: []
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Job'
+                additionalProperties: false
+                required:
+                - data
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+      - name: Idempotency-Key
+        in: header
+        required: true
+        description: UUID v4 chữ thường. Giữ nguyên khi thử lại cùng thao tác và dữ liệu.
+        schema:
+          type: string
+          format: uuid
+          example: db269210-ed0b-465d-b20f-546531db8240
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                version:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  maximum: 9007199254740991
+              additionalProperties: false
+              required:
+              - version
+            example:
+              version: 3
+  /api/v1/deliveries/{id}/handover:
+    post:
+      operationId: handover
+      tags:
+      - Giao hàng nội bộ
+      summary: Xác nhận bàn giao và xuất lô tại quầy
+      description: Nhân viên có quyền bàn giao tại đúng cửa hàng kiểm mã và số túi. Chỉ chuyển từ ACCEPTED
+        sang PICKED_UP một lần.
+      security:
+      - WebSession: []
+        Xsrf: []
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Job'
+                additionalProperties: false
+                required:
+                - data
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '419':
+          $ref: '#/components/responses/E419'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+      - name: Idempotency-Key
+        in: header
+        required: true
+        description: UUID v4 chữ thường. Giữ nguyên khi thử lại cùng thao tác và dữ liệu.
+        schema:
+          type: string
+          format: uuid
+          example: db269210-ed0b-465d-b20f-546531db8240
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                version:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  maximum: 9007199254740991
+                handover_code:
+                  type: string
+                  writeOnly: true
+                  minLength: 1
+                  maxLength: 100
+              additionalProperties: false
+              required:
+              - version
+              - handover_code
+  /api/v1/deliveries/{id}/complete:
+    post:
+      operationId: complete
+      tags:
+      - Giao hàng nội bộ
+      summary: Xác nhận giao và tiền COD
+      description: Chỉ shipper phụ trách, đúng ca, sau bàn giao. Mã giao một lần. Trả trước thu 0. Giữ nguyên
+        khóa khi tra lại, không thu COD lần hai.
+      security:
+      - MobileBearer: []
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Job'
+                additionalProperties: false
+                required:
+                - data
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+      - name: Idempotency-Key
+        in: header
+        required: true
+        description: UUID v4 chữ thường. Giữ nguyên khi thử lại cùng thao tác và dữ liệu.
+        schema:
+          type: string
+          format: uuid
+          example: db269210-ed0b-465d-b20f-546531db8240
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                version:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  maximum: 9007199254740991
+                delivery_otp:
+                  type: string
+                  pattern: ^[0-9]{6}$
+                  writeOnly: true
+                  description: Mã xác thực 6 số. Dùng mã TOTP đã đăng ký khi xác thực nhân viên.
+                collected_vnd:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  maximum: 9007199254740991
+              additionalProperties: false
+              required:
+              - version
+              - delivery_otp
+              - collected_vnd
+  /api/v1/deliveries/{id}/issues:
+    post:
+      operationId: issue
+      tags:
+      - Giao hàng nội bộ
+      summary: Báo sự cố trong quá trình giao
+      description: Chỉ người phụ trách được báo. Ghi sự cố và chuyển EXCEPTION để quản lý xử lý.
+      security:
+      - MobileBearer: []
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Job'
+                additionalProperties: false
+                required:
+                - data
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+      - name: Idempotency-Key
+        in: header
+        required: true
+        description: UUID v4 chữ thường. Giữ nguyên khi thử lại cùng thao tác và dữ liệu.
+        schema:
+          type: string
+          format: uuid
+          example: db269210-ed0b-465d-b20f-546531db8240
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+                  minLength: 1
+                  maxLength: 40
+                details:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                version:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  maximum: 9007199254740991
+              additionalProperties: false
+              required:
+              - code
+              - details
+              - version
+  /api/v1/pos/sessions/{id}/cart:
+    get:
+      operationId: posCart
+      tags:
+      - POS và quản trị
+      summary: Tải giỏ đang hoạt động của ca máy
+      description: Chỉ POS_WEB có ca và máy đang hoạt động tại chi nhánh của thu ngân.
+      security:
+      - WebSession: []
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Cart'
+                additionalProperties: false
+                required:
+                - data
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+  /api/v1/pos/sessions/{id}/scan:
+    post:
+      operationId: scan
+      tags:
+      - POS và quản trị
+      summary: Quét mã một lần vào giỏ tại quầy
+      description: Chỉ POS_WEB. Một lần quét vật lý có một khóa. Phân biệt gửi lại do mạng với lần quét sản
+        phẩm thứ hai.
+      security:
+      - WebSession: []
+        Xsrf: []
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Cart'
+                additionalProperties: false
+                required:
+                - data
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '419':
+          $ref: '#/components/responses/E419'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+      - name: Idempotency-Key
+        in: header
+        required: true
+        description: UUID v4 chữ thường. Giữ nguyên khi thử lại cùng thao tác và dữ liệu.
+        schema:
+          type: string
+          format: uuid
+          example: db269210-ed0b-465d-b20f-546531db8240
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cart_id:
+                  type: string
+                  pattern: ^[1-9][0-9]{0,19}$
+                  example: '42'
+                  description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+                version:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  maximum: 9007199254740991
+                barcode:
+                  type: string
+                  minLength: 1
+                  maxLength: 64
+              additionalProperties: false
+              required:
+              - cart_id
+              - version
+              - barcode
+            example:
+              cart_id: '29'
+              version: 3
+              barcode: 0012345678905
+  /api/v1/pos/sessions/{id}/cash-sale:
+    post:
+      operationId: cashSale
+      tags:
+      - POS và quản trị
+      summary: Chốt đơn tiền mặt tại quầy
+      description: Chỉ POS_WEB đúng ca máy. So tổng dự kiến với giá do máy chủ tính. Ghi sổ, tồn và biên nhận
+        đúng một lần. Tổng lệch trả 409.
+      security:
+      - WebSession: []
+        Xsrf: []
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            X-Request-Id:
+              description: Mã tra cứu do API cấp.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 64
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PosReceipt'
+                additionalProperties: false
+                required:
+                - data
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '419':
+          $ref: '#/components/responses/E419'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+      - name: Idempotency-Key
+        in: header
+        required: true
+        description: UUID v4 chữ thường. Giữ nguyên khi thử lại cùng thao tác và dữ liệu.
+        schema:
+          type: string
+          format: uuid
+          example: db269210-ed0b-465d-b20f-546531db8240
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cart_id:
+                  type: string
+                  pattern: ^[1-9][0-9]{0,19}$
+                  example: '42'
+                  description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+                version:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  maximum: 9007199254740991
+                received_vnd:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  maximum: 9007199254740991
+                expected_total_vnd:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  maximum: 9007199254740991
+              additionalProperties: false
+              required:
+              - cart_id
+              - version
+              - received_vnd
+              - expected_total_vnd
+components:
+  securitySchemes:
+    WebSession:
+      type: apiKey
+      in: cookie
+      name: store_session
+      description: Laravel đặt cookie HttpOnly, Secure, host-only. Các host tách biệt.
+    Xsrf:
+      type: apiKey
+      in: header
+      name: X-XSRF-TOKEN
+      description: Giá trị đã URL-decode của cookie XSRF-TOKEN trên cùng host.
+    MobileBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
+      description: Chỉ dùng access token của app.
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              minLength: 1
+              maxLength: 64
+            message:
+              type: string
+              minLength: 1
+              maxLength: 320
+            fields:
+              type: object
+              additionalProperties:
+                type: array
+                items:
+                  type: string
+                  minLength: 1
+                  maxLength: 300
+          additionalProperties: false
+          required:
+          - code
+          - message
+        request_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+      additionalProperties: false
+      required:
+      - error
+      - request_id
+    WebLogin:
+      type: object
+      properties:
+        phone:
+          type: string
+          pattern: ^\+[1-9][0-9]{7,14}$
+        password:
+          type: string
+          format: password
+          writeOnly: true
+          minLength: 1
+          maxLength: 255
+        otp:
+          type: string
+          pattern: ^[0-9]{6}$
+          writeOnly: true
+          description: Mã xác thực 6 số. Dùng mã TOTP đã đăng ký khi xác thực nhân viên.
+      additionalProperties: false
+      required:
+      - phone
+      - password
+    MobileLogin:
+      type: object
+      properties:
+        phone:
+          type: string
+          pattern: ^\+[1-9][0-9]{7,14}$
+        password:
+          type: string
+          format: password
+          writeOnly: true
+          minLength: 1
+          maxLength: 255
+        audience:
+          type: string
+          enum:
+          - CUSTOMER_APP
+          - SHIPPER_APP
+        device_label:
+          type: string
+          minLength: 1
+          maxLength: 80
+        otp:
+          type: string
+          pattern: ^[0-9]{6}$
+          writeOnly: true
+          description: Mã xác thực 6 số. Dùng mã TOTP đã đăng ký khi xác thực nhân viên.
+      additionalProperties: false
+      required:
+      - phone
+      - password
+      - audience
+      - device_label
+    Reauth:
+      type: object
+      properties:
+        password:
+          type: string
+          format: password
+          writeOnly: true
+          minLength: 1
+          maxLength: 255
+        otp:
+          type: string
+          pattern: ^[0-9]{6}$
+          writeOnly: true
+          description: Mã xác thực 6 số. Dùng mã TOTP đã đăng ký khi xác thực nhân viên.
+      additionalProperties: false
+      required:
+      - password
+    Refresh:
+      type: object
+      properties:
+        refresh_token:
+          type: string
+          writeOnly: true
+          minLength: 32
+          maxLength: 256
+      additionalProperties: false
+      required:
+      - refresh_token
+    TokenPair:
+      type: object
+      properties:
+        session_id:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+        token_type:
+          type: string
+          enum:
+          - Bearer
+        access_token:
+          type: string
+          minLength: 1
+          maxLength: 256
+        expires_in:
+          type: integer
+          minimum: 1
+        refresh_token:
+          type: string
+          minLength: 1
+          maxLength: 256
+        session_expires_at:
+          type: string
+          format: date-time
+          example: '2026-12-17T04:45:00Z'
+      additionalProperties: false
+      required:
+      - session_id
+      - token_type
+      - access_token
+      - expires_in
+      - refresh_token
+      - session_expires_at
+    Me:
+      type: object
+      properties:
+        user_id:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+        session_id:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        audience:
+          type: string
+          enum:
+          - CUSTOMER_WEB
+          - CUSTOMER_APP
+          - ADMIN_WEB
+          - POS_WEB
+          - SHIPPER_APP
+        branch_ids:
+          type: array
+          items:
+            type: string
+            pattern: ^[1-9][0-9]{0,19}$
+            example: '42'
+            description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+        permissions:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 100
+      additionalProperties: false
+      required:
+      - user_id
+      - session_id
+      - display_name
+      - audience
+      - branch_ids
+      - permissions
+    Session:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+        current:
+          type: boolean
+        audience:
+          type: string
+          enum:
+          - CUSTOMER_WEB
+          - CUSTOMER_APP
+          - ADMIN_WEB
+          - POS_WEB
+          - SHIPPER_APP
+        device_label:
+          type: string
+          minLength: 1
+          maxLength: 80
+        last_seen_at:
+          type: string
+          format: date-time
+          example: '2026-12-17T04:45:00Z'
+        expires_at:
+          type: string
+          format: date-time
+          example: '2026-12-17T04:45:00Z'
+      additionalProperties: false
+      required:
+      - id
+      - current
+      - audience
+      - device_label
+      - last_seen_at
+      - expires_at
+    Branch:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 140
+        online_enabled:
+          type: boolean
+        fee_vnd:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+      additionalProperties: false
+      required:
+      - id
+      - name
+      - online_enabled
+    SKU:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 230
+        price_vnd:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+        available_qty:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+      additionalProperties: false
+      required:
+      - id
+      - name
+      - price_vnd
+      - available_qty
+    Article:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 180
+        title:
+          type: string
+          minLength: 1
+          maxLength: 240
+        body:
+          type: string
+        allow_comments:
+          type: boolean
+      additionalProperties: false
+      required:
+      - id
+      - slug
+      - title
+      - body
+      - allow_comments
+    Line:
+      type: object
+      properties:
+        sku_id:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+        qty:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+        unit_vnd:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+      additionalProperties: false
+      required:
+      - sku_id
+      - qty
+      - unit_vnd
+    Cart:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+        branch_id:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Line'
+        subtotal_vnd:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+      additionalProperties: false
+      required:
+      - id
+      - branch_id
+      - version
+      - items
+      - subtotal_vnd
+    QuoteRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+        address_id:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+        coupon:
+          type: string
+          minLength: 1
+          maxLength: 64
+        points:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+      additionalProperties: false
+      required:
+      - version
+      - address_id
+    Quote:
+      type: object
+      properties:
+        quote_id:
+          type: string
+          minLength: 1
+          maxLength: 100
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+        expires_at:
+          type: string
+          format: date-time
+          example: '2026-12-17T04:45:00Z'
+        subtotal_vnd:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+        discount_vnd:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+        points_vnd:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+        shipping_vnd:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+        ship_discount_vnd:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+        total_vnd:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+      additionalProperties: false
+      required:
+      - quote_id
+      - version
+      - expires_at
+      - subtotal_vnd
+      - discount_vnd
+      - points_vnd
+      - shipping_vnd
+      - ship_discount_vnd
+      - total_vnd
+    NewOrder:
+      type: object
+      properties:
+        cart_id:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+        quote_id:
+          type: string
+          minLength: 1
+          maxLength: 100
+        payment_method:
+          type: string
+          minLength: 1
+          maxLength: 48
+        points_proof:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 256
+      additionalProperties: false
+      required:
+      - cart_id
+      - version
+      - quote_id
+      - payment_method
+    Order:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+        number:
+          type: string
+          minLength: 1
+          maxLength: 36
+        branch_id:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+        state:
+          type: string
+          minLength: 1
+          maxLength: 24
+        payment_status:
+          type: string
+          minLength: 1
+          maxLength: 24
+        total_vnd:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+        payment_url:
+          type: string
+          format: uri
+        delivery_state:
+          type: string
+          minLength: 1
+          maxLength: 24
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              order_item_id:
+                type: string
+                pattern: ^[1-9][0-9]{0,19}$
+                example: '42'
+                description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+              sku_id:
+                type: string
+                pattern: ^[1-9][0-9]{0,19}$
+                example: '42'
+                description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+              qty:
+                type: integer
+                format: int64
+                minimum: 0
+                maximum: 9007199254740991
+              net_vnd:
+                type: integer
+                format: int64
+                minimum: 0
+                maximum: 9007199254740991
+            additionalProperties: false
+            required:
+            - order_item_id
+            - sku_id
+            - qty
+            - net_vnd
+      additionalProperties: false
+      required:
+      - id
+      - number
+      - branch_id
+      - state
+      - payment_status
+      - total_vnd
+      - items
+    Job:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+        branch_id:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+        state:
+          type: string
+          minLength: 1
+          maxLength: 24
+        cod_vnd:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+        area:
+          type: string
+          minLength: 1
+          maxLength: 100
+        address:
+          type: string
+          minLength: 1
+          maxLength: 255
+      additionalProperties: false
+      required:
+      - id
+      - branch_id
+      - version
+      - state
+      - cod_vnd
+      - area
+    PosReceipt:
+      type: object
+      properties:
+        order_id:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+        receipt_no:
+          type: string
+          minLength: 1
+          maxLength: 48
+        total_vnd:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+        change_vnd:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+      additionalProperties: false
+      required:
+      - order_id
+      - receipt_no
+      - total_vnd
+      - change_vnd
+    Return:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+        status:
+          type: string
+          minLength: 1
+          maxLength: 24
+        order_id:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+      additionalProperties: false
+      required:
+      - id
+      - status
+      - order_id
+    ReturnLine:
+      type: object
+      properties:
+        order_item_id:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+        qty:
+          type: integer
+          minimum: 1
+      additionalProperties: false
+      required:
+      - order_item_id
+      - qty
+    NewReturn:
+      type: object
+      properties:
+        order_id:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 255
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ReturnLine'
+      additionalProperties: false
+      required:
+      - order_id
+      - reason
+      - items
+    UserAddress:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]{0,19}$
+          example: '42'
+          description: ID dạng chuỗi thập phân dương. Không ép sang Number trong JS.
+        label:
+          type: string
+          minLength: 1
+          maxLength: 60
+        full_address:
+          type: string
+          minLength: 1
+          maxLength: 255
+      additionalProperties: false
+      required:
+      - id
+      - label
+      - full_address
+  responses:
+    E400:
+      description: Yêu cầu không hợp lệ.
+      headers:
+        X-Request-Id:
+          description: Mã tra cứu do API cấp.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: BAD_REQUEST
+              message: Yêu cầu không hợp lệ.
+            request_id: rq_42
+    E401:
+      description: Phiên không còn hiệu lực. Các mã gồm INVALID_CREDENTIALS, INVALID_TOKEN, ACCESS_EXPIRED,
+        SESSION_EXPIRED, SESSION_REVOKED, REFRESH_REUSED. Chỉ ACCESS_EXPIRED mới kích hoạt tự làm mới.
+      headers:
+        X-Request-Id:
+          description: Mã tra cứu do API cấp.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: SESSION_REVOKED
+              message: Phiên không còn hiệu lực.
+            request_id: rq_42
+    E403:
+      description: Thiếu quyền, sai kênh hoặc cần xác thực lại. Chỉ REAUTH_REQUIRED mới mở xác thực lại. Không
+        tự tăng quyền.
+      headers:
+        X-Request-Id:
+          description: Mã tra cứu do API cấp.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: FORBIDDEN
+              message: Thiếu quyền, sai kênh hoặc cần xác thực lại.
+            request_id: rq_42
+    E404:
+      description: Không tìm thấy trong phạm vi cho phép.
+      headers:
+        X-Request-Id:
+          description: Mã tra cứu do API cấp.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: NOT_FOUND
+              message: Không tìm thấy trong phạm vi cho phép.
+            request_id: rq_42
+    E409:
+      description: Dữ liệu đã thay đổi, hãy tải lại. Có thể gặp QUOTE_CHANGED, OUT_OF_STOCK, ALREADY_CLAIMED
+        hoặc IDEMPOTENCY_CONFLICT.
+      headers:
+        X-Request-Id:
+          description: Mã tra cứu do API cấp.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: VERSION_CONFLICT
+              message: Dữ liệu đã thay đổi, hãy tải lại.
+            request_id: rq_42
+    E419:
+      description: Phiên web hoặc CSRF đã hết hạn.
+      headers:
+        X-Request-Id:
+          description: Mã tra cứu do API cấp.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: CSRF_MISMATCH
+              message: Phiên web hoặc CSRF đã hết hạn.
+            request_id: rq_42
+    E422:
+      description: Vui lòng kiểm tra dữ liệu đã nhập.
+      headers:
+        X-Request-Id:
+          description: Mã tra cứu do API cấp.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: VALIDATION_FAILED
+              message: Vui lòng kiểm tra dữ liệu đã nhập.
+            request_id: rq_42
+    E429:
+      description: Tạm thời vượt số lần yêu cầu.
+      headers:
+        X-Request-Id:
+          description: Mã tra cứu do API cấp.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+        Retry-After:
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+            maximum: 9007199254740991
+          description: Số giây nên đợi nếu có.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: RATE_LIMITED
+              message: Tạm thời vượt số lần yêu cầu.
+            request_id: rq_42
+    E503:
+      description: Dịch vụ chưa sẵn sàng.
+      headers:
+        X-Request-Id:
+          description: Mã tra cứu do API cấp.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+        Retry-After:
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+            maximum: 9007199254740991
+          description: Số giây nên đợi nếu có.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: SERVICE_UNAVAILABLE
+              message: Dịch vụ chưa sẵn sàng.
+            request_id: rq_42

@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+vendor/
+.phpunit.cache/
+test-results/
+playwright-report/
+*.log
+graphify-out/
+.runtime/
+
