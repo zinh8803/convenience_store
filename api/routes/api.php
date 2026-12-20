@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\InventoryController as AdminInventoryController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\PosController as AdminPosController;
 use App\Http\Controllers\Admin\PromotionController as AdminPromotionController;
+use App\Http\Controllers\Admin\SetingSystemController as AdminSetingSystemController;
 use App\Http\Controllers\Admin\UserAndRoleController as AdminUserAndRoleController;
 use App\Http\Controllers\Cms\BannerController as CmsBannerController;
 use App\Http\Controllers\Cms\CommentController as CmsCommentController;
@@ -225,5 +226,12 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/audit-logs', [AdminPosController::class, 'auditLogs'])->name('audit_logs.index');
         Route::get('/settings', [AdminPosController::class, 'appSettings'])->name('settings.index');
         Route::put('/settings', [AdminPosController::class, 'upsertAppSetting'])->name('settings.upsert');
+
+        // System Settings (seting_system with DB + Cache)
+        Route::get('/seting-system', [AdminSetingSystemController::class, 'index'])->name('seting_system.index');
+        Route::get('/seting-system/{key}', [AdminSetingSystemController::class, 'show'])->name('seting_system.show');
+        Route::post('/seting-system', [AdminSetingSystemController::class, 'store'])->name('seting_system.store');
+        Route::put('/seting-system', [AdminSetingSystemController::class, 'store'])->name('seting_system.upsert');
+        Route::delete('/seting-system/{key}', [AdminSetingSystemController::class, 'destroy'])->name('seting_system.destroy');
     });
 });

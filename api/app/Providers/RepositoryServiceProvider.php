@@ -16,6 +16,7 @@ use App\Repositories\Contracts\MembershipRepositoryInterface;
 use App\Repositories\Contracts\OrderRepositoryInterface;
 use App\Repositories\Contracts\PosRepositoryInterface;
 use App\Repositories\Contracts\PromotionRepositoryInterface;
+use App\Repositories\Contracts\SetingSystemRepositoryInterface;
 use App\Repositories\Contracts\SupplierRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Repositories\Eloquent\BranchRepository;
@@ -30,6 +31,7 @@ use App\Repositories\Eloquent\MembershipRepository;
 use App\Repositories\Eloquent\OrderRepository;
 use App\Repositories\Eloquent\PosRepository;
 use App\Repositories\Eloquent\PromotionRepository;
+use App\Repositories\Eloquent\SetingSystemRepository;
 use App\Repositories\Eloquent\SupplierRepository;
 use App\Repositories\Eloquent\UserRepository;
 use Illuminate\Support\ServiceProvider;
@@ -53,6 +55,7 @@ class RepositoryServiceProvider extends ServiceProvider
             PosRepositoryInterface::class => PosRepository::class,
             CmsRepositoryInterface::class => CmsRepository::class,
             InfrastructureRepositoryInterface::class => InfrastructureRepository::class,
+            SetingSystemRepositoryInterface::class => SetingSystemRepository::class,
         ];
 
         foreach ($bindings as $abstract => $concrete) {
