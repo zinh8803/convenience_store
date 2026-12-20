@@ -1,3 +1,4 @@
+import { Clock, Minus, Plus, X } from 'lucide-react'
 import { useStore } from '../../state/storeContext'
 import type { StorefrontSku } from '../../types/domain'
 import { parseAvailableQty } from '../../utils/format'
@@ -20,7 +21,7 @@ export function QuantityPicker({
         onClick={() => onChange(Math.max(0, qty - 1))}
         aria-label="Giảm số lượng"
       >
-        −
+        <Minus size={14} strokeWidth={2} />
       </button>
       <span className="qty-val">{qty}</span>
       <button
@@ -30,7 +31,7 @@ export function QuantityPicker({
         onClick={() => onChange(qty + 1)}
         aria-label="Tăng số lượng"
       >
-        +
+        <Plus size={14} strokeWidth={2} />
       </button>
     </div>
   )
@@ -49,6 +50,13 @@ export function ProductCard({
   const inCartQty = cartLine ? Number.parseInt(cartLine.qty, 10) || 0 : 0
   const cover = sku.product.images[0]?.file_path ?? ''
 
+  const discountPct =
+    sku.default_price_vnd > sku.price_vnd
+      ? Math.round(
+          ((sku.default_price_vnd - sku.price_vnd) / sku.default_price_vnd) * 100,
+        )
+      : 0
+
   return (
     <article className="product-card">
       <div
@@ -61,47 +69,49 @@ export function ProductCard({
         }}
       >
         <img src={cover} alt={sku.name} loading="lazy" />
-        {sku.promo_badge && (
-          <span className="product-promo-tag">{sku.promo_badge}</span>
+        {discountPct > 0 && (
+          <span className="product-sale-tag">-{discountPct}%</span>
         )}
-        <span className="product-stock-tag">
-          {available > 0 ? `Còn ${available} ${sku.unit.name}` : 'Tạm hết hàng'}
-        </span>
+        {available <= 0 && (
+          <div className="product-soldout-overlay">
+            <span className="badge badge-slate">Tạm hết hàng</span>
+          </div>
+        )}
       </div>
 
       <div className="product-body">
         <div className="product-meta">
           <span>{sku.brand_name}</span>
-          <span>{sku.sku}</span>
+          <span className="tabular">
+            {available > 0 ? `Còn ${available} ${sku.unit.name.toLowerCase()}` : 'Hết hàng'}
+          </span>
         </div>
 
         <h3 className="product-title" onClick={() => onOpenDetail(sku)}>
           {sku.name}
         </h3>
 
-        {sku.prep_minutes !== null && (
-          <div style={{ fontSize: '0.75rem', color: 'var(--emerald-700)', fontWeight: 600 }}>
-            🔥 Làm nóng ~{sku.prep_minutes} phút • {sku.allergens.length > 0 ? `Lưu ý: ${sku.allergens.join(', ')}` : 'Chế biến tươi'}
-          </div>
-        )}
+        <div className="product-subnote">
+          {sku.prep_minutes !== null ? (
+            <>
+              <Clock size={12} strokeWidth={1.8} />
+              <span>Làm nóng {sku.prep_minutes} phút tại quầy</span>
+            </>
+          ) : (
+            <span>Đơn vị: {sku.unit.name}</span>
+          )}
+        </div>
 
         <PriceDisplay
           currentVnd={sku.price_vnd}
           listVnd={sku.default_price_vnd}
         />
 
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 8,
-            marginTop: 4,
-          }}
-        >
+        <div className="product-footer-row">
           <button
             type="button"
-            className="btn btn-sm btn-outline"
+            className="btn btn-sm btn-ghost"
+            style={{ paddingInline: 8 }}
             onClick={() => onOpenDetail(sku)}
           >
             Chi tiết
@@ -123,7 +133,8 @@ export function ProductCard({
               className="btn btn-sm btn-primary"
               onClick={() => setCartItemQuantity(sku.id, 1)}
             >
-              + Thêm giỏ
+              <Plus size={14} strokeWidth={2.2} />
+              <span>Thêm</span>
             </button>
           )}
         </div>
@@ -141,11 +152,11 @@ export function ToastViewport() {
       {toasts.map((t) => (
         <div key={t.id} className={`toast-item ${t.tone}`}>
           <div>
-            <div style={{ fontWeight: 700, fontSize: '0.86rem', color: 'var(--slate-900)' }}>
+            <div style={{ fontWeight: 600, fontSize: '0.85rem', color: 'var(--ink-900)' }}>
               {t.title}
             </div>
             {t.detail && (
-              <div style={{ fontSize: '0.78rem', color: 'var(--slate-600)', marginTop: 2 }}>
+              <div style={{ fontSize: '0.78rem', color: 'var(--ink-600)', marginTop: 2 }}>
                 {t.detail}
               </div>
             )}
@@ -156,13 +167,13 @@ export function ToastViewport() {
             style={{
               border: 'none',
               background: 'transparent',
-              color: 'var(--slate-400)',
-              fontWeight: 700,
-              padding: 0,
+              color: 'var(--ink-400)',
+              padding: 2,
+              display: 'inline-flex',
             }}
             aria-label="Đóng thông báo"
           >
-            ✕
+            <X size={15} />
           </button>
         </div>
       ))}

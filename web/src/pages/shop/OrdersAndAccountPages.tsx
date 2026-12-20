@@ -1,3 +1,17 @@
+import {
+  Award,
+  Bell,
+  Laptop,
+  LogOut,
+  MapPin,
+  RefreshCw,
+  RotateCcw,
+  Shield,
+  SlidersHorizontal,
+  Smartphone,
+  Truck,
+  X,
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { DEMO_ACCOUNTS } from '../../data/mockDatabase'
 import { useStore } from '../../state/storeContext'
@@ -32,14 +46,13 @@ export function OrdersPage({ orderId }: { orderId?: string }) {
 
   if (myOrders.length === 0) {
     return (
-      <div className="container section-block">
+      <div className="page-shell">
         <EmptyState
-          icon="📦"
           title="Chưa có đơn hàng nào"
-          description="Đơn đặt hàng của bạn tại toàn bộ chi nhánh FreshMart sẽ xuất hiện tại đây."
+          description="Lịch sử đặt hàng và trạng thái giao nhận của bạn sẽ hiển thị tại đây."
           action={
             <AppLink to="/san-pham" className="btn btn-primary btn-sm">
-              Đặt đơn đầu tiên
+              Khám phá sản phẩm
             </AppLink>
           }
         />
@@ -48,21 +61,18 @@ export function OrdersPage({ orderId }: { orderId?: string }) {
   }
 
   return (
-    <div className="container section-block">
+    <div className="page-shell">
       <div className="section-head">
         <div>
-          <h1 className="section-title">Theo dõi đơn hàng & Hỗ trợ đổi trả</h1>
+          <h1 className="section-title">Đơn hàng của tôi</h1>
           <p className="section-sub">
-            Ba tiến trình độc lập: Thực hiện đơn • Thanh toán • Giao hàng nội bộ chi nhánh
+            Theo dõi trạng thái chuẩn bị món, thông tin nhân viên giao và yêu cầu đổi trả sau mua
           </p>
         </div>
-        <AppLink to="/admin/orders" className="btn btn-sm btn-outline">
-          ⚙️ Mở màn hình Điều phối Admin để xử lý thử đơn →
-        </AppLink>
       </div>
 
       <div className="orders-layout">
-        {/* Danh sách đơn */}
+        {/* Cột trái: Danh sách đơn */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {myOrders.map((ord) => {
             const active = selectedOrder?.id === ord.id
@@ -70,31 +80,35 @@ export function OrdersPage({ orderId }: { orderId?: string }) {
               <AppLink
                 key={ord.id}
                 to={`/don-hang/${ord.id}`}
-                className="card card-pad"
+                className="card"
                 style={{
-                  borderColor: active ? 'var(--emerald-600)' : 'var(--slate-200)',
-                  background: active ? 'var(--emerald-50)' : '#fff',
+                  padding: '14px 16px',
+                  borderColor: active ? 'var(--brand)' : 'var(--border)',
+                  background: active ? 'var(--brand-soft)' : 'var(--bg-surface)',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-                  <strong style={{ color: 'var(--slate-900)' }}>#{ord.number}</strong>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <strong className="tabular" style={{ color: 'var(--ink-900)', fontSize: '0.9rem' }}>
+                    #{ord.number}
+                  </strong>
                   <OrderStateBadge state={ord.state} />
                 </div>
-                <div style={{ fontSize: '0.82rem', color: 'var(--slate-600)', marginTop: 4 }}>
-                  🏪 {ord.branch_name} • {formatDateTimeVn(ord.placed_at)}
+                <div style={{ fontSize: '0.8rem', color: 'var(--ink-500)', marginTop: 4 }}>
+                  {ord.branch_name} · {formatDateTimeVn(ord.placed_at)}
                 </div>
                 <div
+                  className="tabular"
                   style={{
                     display: 'flex',
                     justifyContent: 'space-between',
                     marginTop: 8,
-                    fontSize: '0.88rem',
+                    fontSize: '0.86rem',
                   }}
                 >
-                  <span>
-                    {ord.items.length} dòng món • {ord.payment_method} ({ord.payment_status.toUpperCase()})
+                  <span style={{ color: 'var(--ink-600)' }}>
+                    {ord.items.length} sản phẩm · {ord.payment_method}
                   </span>
-                  <strong style={{ color: 'var(--emerald-700)' }}>
+                  <strong style={{ color: 'var(--ink-900)' }}>
                     {formatVnd(ord.total_vnd)}
                   </strong>
                 </div>
@@ -103,16 +117,16 @@ export function OrdersPage({ orderId }: { orderId?: string }) {
           })}
         </div>
 
-        {/* Chi tiết đơn đang chọn */}
+        {/* Cột phải: Chi tiết đơn */}
         {selectedOrder && (
-          <div className="card card-pad" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', flexWrap: 'wrap', gap: 8 }}>
+          <div className="card card-pad" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 8 }}>
               <div>
-                <h2 style={{ margin: 0, fontSize: '1.16rem', color: 'var(--slate-900)' }}>
-                  Đơn #{selectedOrder.number}
+                <h2 className="tabular" style={{ margin: 0, fontSize: '1.14rem', color: 'var(--ink-900)' }}>
+                  Đơn hàng #{selectedOrder.number}
                 </h2>
-                <div style={{ fontSize: '0.8rem', color: 'var(--slate-500)' }}>
-                  {selectedOrder.branch_name} • Đặt lúc {formatDateTimeVn(selectedOrder.placed_at)}
+                <div style={{ fontSize: '0.81rem', color: 'var(--ink-500)', marginTop: 2 }}>
+                  {selectedOrder.branch_name} · Đặt lúc {formatDateTimeVn(selectedOrder.placed_at)}
                 </div>
               </div>
               <OrderStateBadge state={selectedOrder.state} />
@@ -120,140 +134,146 @@ export function OrdersPage({ orderId }: { orderId?: string }) {
 
             {selectedOrder.delivery && (
               <div
+                className="tabular"
                 style={{
-                  background: 'var(--emerald-50)',
-                  border: '1px solid var(--emerald-100)',
-                  borderRadius: 10,
-                  padding: 12,
+                  background: 'var(--brand-soft)',
+                  border: '1px solid var(--brand-border)',
+                  borderRadius: 'var(--radius-sm)',
+                  padding: '12px 14px',
                   fontSize: '0.84rem',
                 }}
               >
-                <div style={{ fontWeight: 700, color: 'var(--emerald-800)' }}>
-                  🛵 Tiến trình Shipper: {selectedOrder.delivery.status}
+                <div style={{ fontWeight: 600, color: 'var(--brand)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <Truck size={15} />
+                  <span>Trạng thái giao nhận: {selectedOrder.delivery.status}</span>
                 </div>
-                <div style={{ marginTop: 3 }}>
-                  Nhân viên giao: <strong>{selectedOrder.delivery.shipper_name ?? 'Đang phân công'}</strong> (
-                  {selectedOrder.delivery.shipper_phone ?? '—'}) • Mã OTP xác nhận giao:{' '}
-                  <code style={{ fontWeight: 800 }}>{selectedOrder.delivery.delivery_otp}</code>
+                <div style={{ marginTop: 4, color: 'var(--ink-800)' }}>
+                  Nhân viên giao: <strong>{selectedOrder.delivery.shipper_name ?? 'Đang điều phối'}</strong> (
+                  {selectedOrder.delivery.shipper_phone ?? '—'}) · Mã nhận hàng:{' '}
+                  <strong>{selectedOrder.delivery.delivery_otp}</strong>
                 </div>
-                <div style={{ marginTop: 2 }}>
-                  Khoản phải thu COD: <strong>{formatVnd(selectedOrder.delivery.cod_vnd)}</strong>
+                <div style={{ marginTop: 2, color: 'var(--ink-600)' }}>
+                  Số tiền thu khi giao: <strong>{formatVnd(selectedOrder.delivery.cod_vnd)}</strong>
                 </div>
               </div>
             )}
 
-            {/* Dòng hàng */}
             <div>
-              <strong style={{ fontSize: '0.88rem', display: 'block', marginBottom: 6 }}>
-                Chi tiết dòng hàng (Snapshot lúc chốt đơn):
+              <strong style={{ fontSize: '0.86rem', color: 'var(--ink-900)', display: 'block', marginBottom: 8 }}>
+                Sản phẩm trong đơn
               </strong>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
                 {selectedOrder.items.map((item) => (
                   <div
                     key={item.id}
+                    className="tabular"
                     style={{
                       display: 'flex',
                       justifyContent: 'space-between',
-                      fontSize: '0.85rem',
-                      padding: '6px 0',
-                      borderBottom: '1px solid var(--slate-100)',
+                      fontSize: '0.86rem',
+                      padding: '9px 0',
+                      borderBottom: '1px solid var(--bg-subtle)',
                     }}
                   >
                     <div>
-                      <strong>{item.name}</strong> × {item.qty} {item.unit}
+                      <span style={{ fontWeight: 600, color: 'var(--ink-900)' }}>{item.name}</span> ×{' '}
+                      {item.qty} {item.unit.toLowerCase()}
                       {item.returned_qty > 0 && (
-                        <span className="badge badge-amber" style={{ marginLeft: 6 }}>
-                          Đã trả {item.returned_qty}
+                        <span className="badge badge-amber" style={{ marginLeft: 8 }}>
+                          Đã hoàn {item.returned_qty}
                         </span>
                       )}
                       {item.discount_vnd > 0 && (
-                        <div style={{ fontSize: '0.75rem', color: 'var(--emerald-700)' }}>
-                          Phân bổ giảm giá & điểm: −{formatVnd(item.discount_vnd)}
+                        <div style={{ fontSize: '0.76rem', color: 'var(--brand)', marginTop: 2 }}>
+                          Đã giảm ưu đãi & điểm: −{formatVnd(item.discount_vnd)}
                         </div>
                       )}
                     </div>
-                    <strong>{formatVnd(item.line_total_vnd)}</strong>
+                    <strong style={{ color: 'var(--ink-900)' }}>{formatVnd(item.line_total_vnd)}</strong>
                   </div>
                 ))}
               </div>
             </div>
 
-            {/* Tổng hợp tiền */}
             <div
+              className="tabular"
               style={{
-                background: 'var(--slate-50)',
-                padding: 12,
-                borderRadius: 10,
+                background: 'var(--bg-subtle)',
+                padding: '12px 14px',
+                borderRadius: 'var(--radius-sm)',
                 fontSize: '0.85rem',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: 4,
+                gap: 5,
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Tổng niêm yết:</span>
+                <span style={{ color: 'var(--ink-600)' }}>Tổng tiền hàng niêm yết</span>
                 <span>{formatVnd(selectedOrder.subtotal_vnd)}</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--emerald-700)' }}>
-                <span>Tổng giảm ưu đãi & điểm ({selectedOrder.points_redeemed} điểm):</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--brand)' }}>
+                <span>Ưu đãi & đổi điểm ({selectedOrder.points_redeemed} điểm)</span>
                 <span>−{formatVnd(selectedOrder.discount_total_vnd)}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Phí giao sau hỗ trợ:</span>
+                <span style={{ color: 'var(--ink-600)' }}>Phí giao hàng</span>
                 <span>{formatVnd(selectedOrder.shipping_fee_vnd)}</span>
               </div>
               <div
                 style={{
                   display: 'flex',
                   justifyContent: 'space-between',
-                  fontWeight: 800,
-                  fontSize: '1rem',
-                  color: 'var(--slate-900)',
+                  fontWeight: 700,
+                  fontSize: '0.98rem',
+                  color: 'var(--ink-900)',
                   marginTop: 4,
+                  paddingTop: 6,
+                  borderTop: '1px solid var(--border)',
                 }}
               >
-                <span>Tổng thanh toán ({selectedOrder.payment_method}):</span>
-                <span style={{ color: 'var(--emerald-700)' }}>{formatVnd(selectedOrder.total_vnd)}</span>
+                <span>Tổng thanh toán ({selectedOrder.payment_method})</span>
+                <span>{formatVnd(selectedOrder.total_vnd)}</span>
               </div>
             </div>
 
-            {/* Nhật ký chuyển trạng thái */}
             <div>
-              <strong style={{ fontSize: '0.88rem', display: 'block', marginBottom: 8 }}>
-                Lịch sử chuyển trạng thái:
+              <strong style={{ fontSize: '0.86rem', color: 'var(--ink-900)', display: 'block', marginBottom: 10 }}>
+                Tiến trình xử lý
               </strong>
               <div
                 style={{
-                  borderLeft: '2px solid var(--emerald-500)',
-                  paddingLeft: 12,
+                  borderLeft: '2px solid var(--border-strong)',
+                  paddingLeft: 14,
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: 10,
+                  gap: 12,
                 }}
               >
                 {selectedOrder.timeline.map((ev) => (
                   <div key={ev.id} style={{ fontSize: '0.82rem' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
-                      <strong>{ev.state}</strong>
-                      <span style={{ color: 'var(--slate-500)' }}>{formatDateTimeVn(ev.created_at)}</span>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                      <strong style={{ color: 'var(--ink-900)' }}>{ev.state}</strong>
+                      <span className="tabular" style={{ color: 'var(--ink-400)' }}>
+                        {formatDateTimeVn(ev.created_at)}
+                      </span>
                     </div>
-                    <div style={{ color: 'var(--slate-700)' }}>{ev.note}</div>
-                    <div style={{ fontSize: '0.75rem', color: 'var(--slate-400)' }}>
-                      Thực hiện bởi: {ev.actor_name}
+                    <div style={{ color: 'var(--ink-700)', marginTop: 2 }}>{ev.note}</div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--ink-400)', marginTop: 1 }}>
+                      {ev.actor_name}
                     </div>
                   </div>
                 ))}
               </div>
             </div>
 
-            {/* Hành động của khách */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 6 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 4 }}>
               <button
                 type="button"
                 className="btn btn-sm btn-primary"
                 onClick={() => reorderPastOrder(selectedOrder.id)}
               >
-                🔄 Mua lại đơn này
+                <RefreshCw size={13} />
+                <span>Đặt lại đơn này</span>
               </button>
 
               {(selectedOrder.state === 'PENDING_PAYMENT' ||
@@ -264,11 +284,11 @@ export function OrdersPage({ orderId }: { orderId?: string }) {
                   onClick={() =>
                     cancelCustomerOrder(
                       selectedOrder.id,
-                      'Khách đổi ý trước khi cửa hàng xác nhận',
+                      'Khách yêu cầu hủy trước khi cửa hàng xác nhận',
                     )
                   }
                 >
-                  ✕ Hủy đơn hàng
+                  Hủy đơn hàng
                 </button>
               )}
 
@@ -289,7 +309,8 @@ export function OrdersPage({ orderId }: { orderId?: string }) {
                     setReturnTarget(selectedOrder)
                   }}
                 >
-                  ↩ Yêu cầu Đổi / Trả hàng (Kịch bản T08)
+                  <RotateCcw size={13} />
+                  <span>Yêu cầu đổi / trả hàng</span>
                 </button>
               )}
             </div>
@@ -297,15 +318,19 @@ export function OrdersPage({ orderId }: { orderId?: string }) {
         )}
       </div>
 
-      {/* Modal tạo phiếu trả hàng một phần/toàn bộ */}
       {returnTarget && (
         <div className="overlay-backdrop" onClick={() => setReturnTarget(null)}>
           <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
-            <h2 style={{ margin: '0 0 6px', fontSize: '1.16rem', color: 'var(--slate-900)' }}>
-              Tạo phiếu yêu cầu trả hàng • #{returnTarget.number}
-            </h2>
-            <p style={{ margin: '0 0 14px', fontSize: '0.84rem', color: 'var(--slate-600)' }}>
-              Tiền hoàn tính theo giá thực trả trên từng dòng (đã trừ phần ưu đãi & điểm phân bổ), không tính lại theo giá giờ hiện tại.
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+              <h2 style={{ margin: 0, fontSize: '1.12rem', color: 'var(--ink-900)' }}>
+                Yêu cầu trả hàng · #{returnTarget.number}
+              </h2>
+              <button type="button" className="btn btn-sm btn-ghost" onClick={() => setReturnTarget(null)}>
+                <X size={16} />
+              </button>
+            </div>
+            <p style={{ margin: '0 0 16px', fontSize: '0.84rem', color: 'var(--ink-600)' }}>
+              Số tiền hoàn lại được tính theo đơn giá thực trả trên từng mặt hàng sau khi trừ ưu đãi.
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 14 }}>
@@ -315,25 +340,26 @@ export function OrdersPage({ orderId }: { orderId?: string }) {
                 return (
                   <div
                     key={item.id}
+                    className="tabular"
                     style={{
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
-                      padding: 10,
-                      border: '1px solid var(--slate-200)',
-                      borderRadius: 8,
+                      gap: 12,
+                      padding: '10px 12px',
+                      border: '1px solid var(--border)',
+                      borderRadius: 'var(--radius-sm)',
                     }}
                   >
-                    <div style={{ fontSize: '0.86rem' }}>
-                      <strong>{item.name}</strong>
-                      <div style={{ color: 'var(--slate-500)', fontSize: '0.78rem' }}>
-                        Đã mua: {bought} • Còn có thể trả: {remain} • Thực trả dòng:{' '}
-                        {formatVnd(item.line_total_vnd)}
+                    <div style={{ fontSize: '0.85rem' }}>
+                      <strong style={{ color: 'var(--ink-900)' }}>{item.name}</strong>
+                      <div style={{ color: 'var(--ink-500)', fontSize: '0.78rem', marginTop: 2 }}>
+                        Đã mua: {bought} · Có thể trả: {remain} · Thành tiền: {formatVnd(item.line_total_vnd)}
                       </div>
                     </div>
                     <input
                       type="number"
-                      className="input"
+                      className="input tabular"
                       style={{ width: 76 }}
                       min={0}
                       max={remain}
@@ -354,7 +380,7 @@ export function OrdersPage({ orderId }: { orderId?: string }) {
             </div>
 
             <div className="field-group">
-              <label className="field-label">Lý do đổi / trả hàng:</label>
+              <label className="field-label">Lý do trả hàng</label>
               <input
                 className="input"
                 value={returnReason}
@@ -368,7 +394,7 @@ export function OrdersPage({ orderId }: { orderId?: string }) {
                 className="btn btn-outline"
                 onClick={() => setReturnTarget(null)}
               >
-                Đóng
+                Hủy bỏ
               </button>
               <button
                 type="button"
@@ -385,7 +411,7 @@ export function OrdersPage({ orderId }: { orderId?: string }) {
                   if (ok) setReturnTarget(null)
                 }}
               >
-                Gửi phiếu trả hàng (POST /returns)
+                Gửi yêu cầu trả hàng
               </button>
             </div>
           </div>
@@ -442,23 +468,23 @@ export function AccountPage() {
 
   if (!currentUser) {
     return (
-      <div className="container section-block" style={{ maxWidth: 820 }}>
+      <div className="page-shell">
         <div className="grid-2">
           <div className="card card-pad">
-            <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+            <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
               <button
                 type="button"
                 className={`btn btn-sm ${authMode === 'login' ? 'btn-primary' : 'btn-outline'}`}
                 onClick={() => setAuthMode('login')}
               >
-                Đăng nhập Web (Sanctum)
+                Đăng nhập
               </button>
               <button
                 type="button"
                 className={`btn btn-sm ${authMode === 'register' ? 'btn-primary' : 'btn-outline'}`}
                 onClick={() => setAuthMode('register')}
               >
-                Đăng ký Thành viên mới
+                Đăng ký thành viên
               </button>
             </div>
 
@@ -487,15 +513,15 @@ export function AccountPage() {
                   />
                 </div>
                 <div className="field-group">
-                  <label className="field-label">Mã TOTP 6 số (Bắt buộc nếu là nhân viên / Admin)</label>
+                  <label className="field-label">Mã xác thực nhân viên (chỉ dành cho Quản trị)</label>
                   <input
-                    className="input"
+                    className="input tabular"
                     value={loginOtp}
                     onChange={(e) => setLoginOtp(e.target.value)}
                   />
                 </div>
                 <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
-                  Đăng nhập (GET /sanctum/csrf-cookie → POST /auth/web/login)
+                  Đăng nhập tài khoản
                 </button>
               </form>
             ) : (
@@ -516,7 +542,7 @@ export function AccountPage() {
                   />
                 </div>
                 <div className="field-group">
-                  <label className="field-label">Số điện thoại (Xác thực OTP)</label>
+                  <label className="field-label">Số điện thoại</label>
                   <input
                     className="input"
                     placeholder="0912345678"
@@ -534,18 +560,18 @@ export function AccountPage() {
                   />
                 </div>
                 <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
-                  Tạo tài khoản & Nhận +20 điểm chào mừng
+                  Tạo tài khoản mới
                 </button>
               </form>
             )}
           </div>
 
           <div className="card card-pad">
-            <h2 style={{ margin: '0 0 8px', fontSize: '1.1rem', color: 'var(--slate-900)' }}>
-              ⚡ Chọn nhanh tài khoản Demo có sẵn
+            <h2 style={{ margin: '0 0 6px', fontSize: '1.06rem', color: 'var(--ink-900)' }}>
+              Tài khoản mẫu dùng thử nhanh
             </h2>
-            <p style={{ margin: '0 0 12px', fontSize: '0.84rem', color: 'var(--slate-500)' }}>
-              Không lưu access token trong localStorage khi chạy chế độ API thật. Chọn 1 vai trò để kiểm thử ngay:
+            <p style={{ margin: '0 0 14px', fontSize: '0.84rem', color: 'var(--ink-500)' }}>
+              Chọn một hồ sơ có sẵn để trải nghiệm quyền lợi thành viên hoặc giao diện quản trị chi nhánh:
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {DEMO_ACCOUNTS.map((acc) => (
@@ -554,19 +580,19 @@ export function AccountPage() {
                   type="button"
                   className="card"
                   style={{
-                    padding: 12,
+                    padding: '12px 14px',
                     textAlign: 'left',
-                    background: 'var(--slate-50)',
+                    background: 'var(--bg-subtle)',
                   }}
                   onClick={() => switchDemoAccount(acc.id)}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
-                    <strong style={{ fontSize: '0.88rem', color: 'var(--slate-900)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                    <strong style={{ fontSize: '0.88rem', color: 'var(--ink-900)' }}>
                       {acc.label}
                     </strong>
                     <span className="badge badge-emerald">{acc.badge}</span>
                   </div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--slate-600)', marginTop: 4 }}>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--ink-600)', marginTop: 4 }}>
                     {acc.description}
                   </div>
                 </button>
@@ -584,7 +610,7 @@ export function AccountPage() {
     new Date(currentUser.reauth_valid_until).getTime() > clockMs
 
   return (
-    <div className="container section-block">
+    <div className="page-shell">
       <div className="card card-pad" style={{ marginBottom: 18 }}>
         <div
           style={{
@@ -597,21 +623,21 @@ export function AccountPage() {
         >
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <h1 style={{ margin: 0, fontSize: '1.32rem', color: 'var(--slate-900)' }}>
+              <h1 style={{ margin: 0, fontSize: '1.26rem', color: 'var(--ink-900)' }}>
                 {currentUser.display_name}
               </h1>
-              <span className="badge badge-slate">{currentUser.audience}</span>
               {cust && <TierBadge tier={cust.membership.tier.code} />}
             </div>
-            <div style={{ fontSize: '0.85rem', color: 'var(--slate-500)', marginTop: 4 }}>
-              SĐT: {currentUser.phone} • Email: {currentUser.email} • Phiên hiện tại: #{currentUser.session_id}
+            <div className="tabular" style={{ fontSize: '0.84rem', color: 'var(--ink-500)', marginTop: 4 }}>
+              {currentUser.phone} · {currentUser.email}
             </div>
           </div>
 
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {currentUser.audience === 'ADMIN_WEB' && (
-              <AppLink to="/admin" className="btn btn-sm btn-amber">
-                ⚙️ Đi tới Cổng Quản Trị (/admin)
+              <AppLink to="/admin" className="btn btn-sm btn-outline">
+                <SlidersHorizontal size={14} />
+                <span>Mở Cổng Quản Trị</span>
               </AppLink>
             )}
             <button
@@ -619,81 +645,86 @@ export function AccountPage() {
               className="btn btn-sm btn-danger"
               onClick={logoutCurrentSession}
             >
-              Đăng xuất máy này
+              <LogOut size={14} />
+              <span>Đăng xuất</span>
             </button>
           </div>
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 18 }}>
         <button
           type="button"
           className={`btn btn-sm ${activeTab === 'loyalty' ? 'btn-primary' : 'btn-outline'}`}
           onClick={() => setActiveTab('loyalty')}
         >
-          🎁 Hạng Thành viên & Điểm thưởng
+          <Award size={14} />
+          <span>Thành viên & Điểm thưởng</span>
         </button>
         <button
           type="button"
           className={`btn btn-sm ${activeTab === 'sessions' ? 'btn-primary' : 'btn-outline'}`}
           onClick={() => setActiveTab('sessions')}
         >
-          🛡️ Thiết bị đang đăng nhập ({userSessions.length})
+          <Shield size={14} />
+          <span>Thiết bị đăng nhập ({userSessions.length})</span>
         </button>
         <button
           type="button"
           className={`btn btn-sm ${activeTab === 'addresses' ? 'btn-primary' : 'btn-outline'}`}
           onClick={() => setActiveTab('addresses')}
         >
-          📍 Sổ địa chỉ ({userAddresses.length})
+          <MapPin size={14} />
+          <span>Sổ địa chỉ ({userAddresses.length})</span>
         </button>
         <button
           type="button"
           className={`btn btn-sm ${activeTab === 'notifications' ? 'btn-primary' : 'btn-outline'}`}
           onClick={() => setActiveTab('notifications')}
         >
-          🔔 Thông báo ({userNotifications.length})
+          <Bell size={14} />
+          <span>Thông báo ({userNotifications.length})</span>
         </button>
       </div>
 
-      {/* TAB 1: HẠNG & ĐIỂM */}
       {activeTab === 'loyalty' && (
         <div className="grid-2">
           <section className="card card-pad">
-            <h2 style={{ margin: '0 0 10px', fontSize: '1.08rem', color: 'var(--slate-900)' }}>
-              Hồ sơ Thành viên Toàn Chuỗi
+            <h2 style={{ margin: '0 0 12px', fontSize: '1.04rem', color: 'var(--ink-900)' }}>
+              Thẻ thành viên FreshMart
             </h2>
             {cust ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 <div
+                  className="tabular"
                   style={{
-                    background: 'linear-gradient(135deg, #065f46, #059669)',
-                    color: '#fff',
-                    borderRadius: 14,
-                    padding: 18,
+                    background: 'var(--brand)',
+                    color: '#ffffff',
+                    borderRadius: 'var(--radius-md)',
+                    padding: '18px 20px',
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>Mã thành viên: <strong>{cust.customer_code}</strong></span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', opacity: 0.9 }}>
+                    <span>Mã thẻ: {cust.customer_code}</span>
                     <strong>{cust.membership.tier.name}</strong>
                   </div>
-                  <div style={{ fontSize: '1.8rem', fontWeight: 800, margin: '10px 0 4px' }}>
-                    {Math.max(0, cust.loyalty.points_balance - cust.loyalty.reserved_points)} điểm khả dụng
+                  <div style={{ fontSize: '1.7rem', fontWeight: 800, margin: '10px 0 4px' }}>
+                    {Math.max(0, cust.loyalty.points_balance - cust.loyalty.reserved_points)} điểm
                   </div>
-                  <div style={{ fontSize: '0.82rem', opacity: 0.9 }}>
-                    Tổng số dư: {cust.loyalty.points_balance} điểm • Đang giữ chỗ đơn chờ:{' '}
-                    {cust.loyalty.reserved_points} điểm (Quy đổi 1 điểm = 500 ₫)
+                  <div style={{ fontSize: '0.8rem', opacity: 0.88 }}>
+                    Tổng tích lũy: {cust.loyalty.points_balance} điểm · Đang giữ chỗ:{' '}
+                    {cust.loyalty.reserved_points} điểm
                   </div>
                 </div>
 
-                <div style={{ fontSize: '0.86rem' }}>
+                <div className="tabular" style={{ fontSize: '0.85rem', color: 'var(--ink-700)' }}>
                   <div>
                     Chi tiêu xét hạng 365 ngày:{' '}
                     <strong>{formatVnd(cust.membership.qualified_spend_vnd)}</strong>
                   </div>
                   {cust.membership.next_tier_target_vnd ? (
-                    <div style={{ color: 'var(--slate-500)', marginTop: 2 }}>
-                      Cần thêm{' '}
+                    <div style={{ color: 'var(--ink-500)', marginTop: 3 }}>
+                      Tích lũy thêm{' '}
                       <strong>
                         {formatVnd(
                           Math.max(
@@ -703,73 +734,78 @@ export function AccountPage() {
                           ),
                         )}
                       </strong>{' '}
-                      để lên hạng kế tiếp (áp dụng từ đơn mua sau).
+                      để nâng lên hạng tiếp theo.
                     </div>
                   ) : (
-                    <div style={{ color: 'var(--emerald-700)', fontWeight: 600, marginTop: 2 }}>
-                      👑 Bạn đang ở hạng Vàng cao nhất (Tích 3% + 2 lượt hỗ trợ phí giao/tháng).
+                    <div style={{ color: 'var(--brand)', fontWeight: 600, marginTop: 3 }}>
+                      Bạn đang ở hạng Vàng cao nhất toàn chuỗi (tích điểm 3%).
                     </div>
                   )}
                 </div>
               </div>
             ) : (
-              <p style={{ color: 'var(--slate-500)', fontSize: '0.88rem' }}>
-                Tài khoản hiện tại là hồ sơ Nhân sự quản trị (ADMIN_WEB). Hãy chuyển sang tài khoản Nguyễn Minh An hoặc Trần Thu Hà để xem thẻ thành viên khách hàng.
+              <p style={{ color: 'var(--ink-500)', fontSize: '0.86rem', margin: 0 }}>
+                Tài khoản hiện tại là hồ sơ Nhân sự quản trị. Chuyển sang hồ sơ khách hàng ở góc dưới trái để xem thẻ thành viên.
               </p>
             )}
           </section>
 
           <section className="card card-pad">
-            <h2 style={{ margin: '0 0 10px', fontSize: '1.08rem', color: 'var(--slate-900)' }}>
-              Sổ cái biến động điểm (Loyalty Entries)
+            <h2 style={{ margin: '0 0 12px', fontSize: '1.04rem', color: 'var(--ink-900)' }}>
+              Lịch sử điểm thưởng
             </h2>
             {cust ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {cust.loyalty.entries.map((entry) => (
                   <div
                     key={entry.id}
+                    className="tabular"
                     style={{
                       display: 'flex',
                       justifyContent: 'space-between',
-                      padding: '8px 10px',
-                      background: 'var(--slate-50)',
-                      borderRadius: 8,
+                      alignItems: 'center',
+                      gap: 10,
+                      padding: '9px 11px',
+                      background: 'var(--bg-subtle)',
+                      borderRadius: 'var(--radius-sm)',
                       fontSize: '0.84rem',
                     }}
                   >
                     <div>
-                      <div style={{ fontWeight: 600 }}>{entry.reference_label}</div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--slate-500)' }}>
+                      <div style={{ fontWeight: 500, color: 'var(--ink-900)' }}>
+                        {entry.reference_label}
+                      </div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--ink-400)' }}>
                         {formatDateTimeVn(entry.created_at)}
                       </div>
                     </div>
                     <strong
                       style={{
                         color:
-                          entry.points_delta >= 0 ? 'var(--emerald-700)' : 'var(--amber-700)',
+                          entry.points_delta >= 0 ? 'var(--brand)' : 'var(--warn)',
+                        flexShrink: 0,
                       }}
                     >
-                      {entry.points_delta >= 0 ? `+${entry.points_delta}` : entry.points_delta} đ
+                      {entry.points_delta >= 0 ? `+${entry.points_delta}` : entry.points_delta} điểm
                     </strong>
                   </div>
                 ))}
               </div>
             ) : (
-              <div style={{ fontSize: '0.86rem', color: 'var(--slate-500)' }}>Không có dữ liệu điểm khách hàng.</div>
+              <div style={{ fontSize: '0.86rem', color: 'var(--ink-500)' }}>Không có lịch sử điểm.</div>
             )}
           </section>
         </div>
       )}
 
-      {/* TAB 2: QUẢN LÝ PHIÊN THIẾT BỊ & THU HỒI TỪ XA (TRANG 7-8 PDF API) */}
       {activeTab === 'sessions' && (
         <div className="grid-2">
           <section className="card card-pad">
-            <h2 style={{ margin: '0 0 6px', fontSize: '1.08rem', color: 'var(--slate-900)' }}>
-              Thiết bị đang đăng nhập (GET /api/v1/auth/sessions)
+            <h2 style={{ margin: '0 0 6px', fontSize: '1.04rem', color: 'var(--ink-900)' }}>
+              Thiết bị đang đăng nhập
             </h2>
-            <p style={{ margin: '0 0 14px', fontSize: '0.82rem', color: 'var(--slate-500)' }}>
-              Tình huống mất điện thoại (A05): Xác thực lại mật khẩu 5 phút, sau đó thu hồi phiên điện thoại từ xa. Phiên bị thu hồi sẽ nhận 401 ngay lập tức dù access token chưa hết hạn.
+            <p style={{ margin: '0 0 14px', fontSize: '0.82rem', color: 'var(--ink-500)' }}>
+              Nếu làm mất điện thoại, bạn có thể xác nhận mật khẩu ở khung bên cạnh để thu hồi quyền truy cập từ xa.
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -777,22 +813,23 @@ export function AccountPage() {
                 <div
                   key={sess.id}
                   style={{
-                    border: '1px solid var(--slate-200)',
-                    borderRadius: 10,
-                    padding: 12,
-                    background: sess.current ? 'var(--emerald-50)' : '#fff',
+                    border: '1px solid var(--border)',
+                    borderRadius: 'var(--radius-sm)',
+                    padding: '12px 14px',
+                    background: sess.current ? 'var(--brand-soft)' : 'var(--bg-surface)',
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-                    <strong style={{ fontSize: '0.88rem' }}>
-                      #{sess.id} • {sess.device_label}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <strong style={{ fontSize: '0.87rem', color: 'var(--ink-900)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                      {sess.client_type === 'web' ? <Laptop size={15} /> : <Smartphone size={15} />}
+                      <span>{sess.device_label}</span>
                     </strong>
-                    <span className={`badge ${sess.current ? 'badge-emerald' : 'badge-blue'}`}>
-                      {sess.audience} {sess.current ? '• Đang sử dụng' : ''}
+                    <span className={`badge ${sess.current ? 'badge-emerald' : 'badge-slate'}`}>
+                      {sess.current ? 'Thiết bị này' : sess.audience}
                     </span>
                   </div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--slate-500)', marginTop: 4 }}>
-                    Hoạt động cuối: {formatDateTimeVn(sess.last_seen_at)} • Hết hạn:{' '}
+                  <div className="tabular" style={{ fontSize: '0.77rem', color: 'var(--ink-500)', marginTop: 5 }}>
+                    Hoạt động gần nhất: {formatDateTimeVn(sess.last_seen_at)} · Hết hạn:{' '}
                     {formatDateTimeVn(sess.expires_at)}
                   </div>
                   {!sess.current && (
@@ -802,7 +839,7 @@ export function AccountPage() {
                         className="btn btn-sm btn-danger"
                         onClick={() => revokeDeviceSession(sess.id)}
                       >
-                        Thu hồi thiết bị này (DELETE /auth/sessions/{sess.id})
+                        Đăng xuất thiết bị này
                       </button>
                     </div>
                   )}
@@ -816,34 +853,33 @@ export function AccountPage() {
                 className="btn btn-sm btn-outline"
                 onClick={revokeOtherSessions}
               >
-                Đăng xuất các máy khác (logout-others)
+                Đăng xuất các máy khác
               </button>
               <button
                 type="button"
                 className="btn btn-sm btn-danger"
                 onClick={revokeAllSessions}
               >
-                Đăng xuất toàn bộ tài khoản (logout-all)
+                Đăng xuất mọi thiết bị
               </button>
             </div>
           </section>
 
           <section className="card card-pad">
-            <h2 style={{ margin: '0 0 6px', fontSize: '1.08rem', color: 'var(--slate-900)' }}>
-              Bước xác thực lại (POST /api/v1/auth/reauth)
+            <h2 style={{ margin: '0 0 6px', fontSize: '1.04rem', color: 'var(--ink-900)' }}>
+              Xác nhận bảo mật
             </h2>
-            <p style={{ margin: '0 0 12px', fontSize: '0.82rem', color: 'var(--slate-500)' }}>
-              Bắt buộc mở khóa xác thực lại (hiệu lực 5 phút trên phiên hiện tại) trước khi thu hồi phiên từ xa để tránh thao tác nhầm khi rời máy.
+            <p style={{ margin: '0 0 12px', fontSize: '0.82rem', color: 'var(--ink-500)' }}>
+              Nhập lại mật khẩu để mở quyền quản lý phiên đăng nhập trong 5 phút.
             </p>
 
-            <div style={{ marginBottom: 12 }}>
-              Trạng thái hiện tại:{' '}
+            <div style={{ marginBottom: 14 }}>
               {reauthActive ? (
                 <span className="badge badge-emerald">
-                  ✓ Đã xác thực lại (Hiệu lực tới {formatDateTimeVn(currentUser.reauth_valid_until)})
+                  Đã mở khóa bảo mật đến {formatDateTimeVn(currentUser.reauth_valid_until)}
                 </span>
               ) : (
-                <span className="badge badge-amber">Chưa xác thực lại (Sẽ trả 403 REAUTH_REQUIRED)</span>
+                <span className="badge badge-slate">Đang khóa thao tác nhạy cảm</span>
               )}
             </div>
 
@@ -854,7 +890,7 @@ export function AccountPage() {
               }}
             >
               <div className="field-group">
-                <label className="field-label">Mật khẩu xác nhận</label>
+                <label className="field-label">Mật khẩu hiện tại</label>
                 <input
                   type="password"
                   className="input"
@@ -864,32 +900,31 @@ export function AccountPage() {
               </div>
               {currentUser.audience === 'ADMIN_WEB' && (
                 <div className="field-group">
-                  <label className="field-label">Mã TOTP nhân viên (123456)</label>
+                  <label className="field-label">Mã xác thực nhân viên (123456)</label>
                   <input
-                    className="input"
+                    className="input tabular"
                     value={reauthOtp}
                     onChange={(e) => setReauthOtp(e.target.value)}
                   />
                 </div>
               )}
               <button type="submit" className="btn btn-primary btn-sm">
-                Xác minh quyền thu hồi trong 5 phút
+                Xác nhận mật khẩu
               </button>
             </form>
           </section>
         </div>
       )}
 
-      {/* TAB 3: SỔ ĐỊA CHỈ */}
       {activeTab === 'addresses' && (
         <div className="grid-2">
           <section className="card card-pad">
-            <h2 style={{ margin: '0 0 12px', fontSize: '1.08rem', color: 'var(--slate-900)' }}>
-              Sổ địa chỉ cá nhân
+            <h2 style={{ margin: '0 0 12px', fontSize: '1.04rem', color: 'var(--ink-900)' }}>
+              Địa chỉ đã lưu
             </h2>
             {userAddresses.length === 0 ? (
-              <div style={{ fontSize: '0.86rem', color: 'var(--slate-500)' }}>
-                Chưa có địa chỉ nào đã lưu.
+              <div style={{ fontSize: '0.86rem', color: 'var(--ink-500)' }}>
+                Bạn chưa lưu địa chỉ giao hàng nào.
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -897,21 +932,21 @@ export function AccountPage() {
                   <div
                     key={addr.id}
                     style={{
-                      border: '1px solid var(--slate-200)',
-                      borderRadius: 10,
-                      padding: 12,
+                      border: '1px solid var(--border)',
+                      borderRadius: 'var(--radius-sm)',
+                      padding: '12px 14px',
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                      <strong>
-                        {addr.label} • {addr.recipient_name}
+                      <strong style={{ fontSize: '0.88rem', color: 'var(--ink-900)' }}>
+                        {addr.label} · {addr.recipient_name}
                       </strong>
                       {addr.is_default && <span className="badge badge-emerald">Mặc định</span>}
                     </div>
-                    <div style={{ fontSize: '0.83rem', color: 'var(--slate-600)', marginTop: 4 }}>
+                    <div style={{ fontSize: '0.83rem', color: 'var(--ink-600)', marginTop: 4 }}>
                       {addr.full_address} ({addr.phone})
                     </div>
-                    <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                    <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
                       {!addr.is_default && (
                         <button
                           type="button"
@@ -936,8 +971,8 @@ export function AccountPage() {
           </section>
 
           <section className="card card-pad">
-            <h2 style={{ margin: '0 0 12px', fontSize: '1.08rem', color: 'var(--slate-900)' }}>
-              Thêm địa chỉ nhận hàng mới
+            <h2 style={{ margin: '0 0 12px', fontSize: '1.04rem', color: 'var(--ink-900)' }}>
+              Thêm địa chỉ mới
             </h2>
             <form
               onSubmit={(e) => {
@@ -955,7 +990,7 @@ export function AccountPage() {
               }}
             >
               <div className="field-group">
-                <label className="field-label">Nhãn (Nhà riêng / Văn phòng)</label>
+                <label className="field-label">Nhãn địa chỉ</label>
                 <input
                   className="input"
                   value={newAddrLabel}
@@ -966,7 +1001,7 @@ export function AccountPage() {
                 <label className="field-label">Số nhà, tên đường</label>
                 <input
                   className="input"
-                  placeholder="VD: 120 Pasteur"
+                  placeholder="Ví dụ: 120 Pasteur"
                   value={newAddrLine}
                   onChange={(e) => setNewAddrLine(e.target.value)}
                 />
@@ -980,22 +1015,21 @@ export function AccountPage() {
                 />
               </div>
               <button type="submit" className="btn btn-primary btn-sm">
-                Lưu vào sổ địa chỉ
+                Lưu địa chỉ
               </button>
             </form>
           </section>
         </div>
       )}
 
-      {/* TAB 4: THÔNG BÁO */}
       {activeTab === 'notifications' && (
         <section className="card card-pad">
-          <h2 style={{ margin: '0 0 12px', fontSize: '1.08rem', color: 'var(--slate-900)' }}>
-            Trung tâm thông báo
+          <h2 style={{ margin: '0 0 12px', fontSize: '1.04rem', color: 'var(--ink-900)' }}>
+            Thông báo của bạn
           </h2>
           {userNotifications.length === 0 ? (
-            <div style={{ fontSize: '0.86rem', color: 'var(--slate-500)' }}>
-              Không có thông báo mới.
+            <div style={{ fontSize: '0.86rem', color: 'var(--ink-500)' }}>
+              Chưa có thông báo mới.
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -1003,23 +1037,25 @@ export function AccountPage() {
                 <div
                   key={n.id}
                   style={{
-                    border: '1px solid var(--slate-200)',
-                    borderRadius: 10,
-                    padding: 12,
-                    background: n.read_at ? '#fff' : 'var(--emerald-50)',
+                    border: '1px solid var(--border)',
+                    borderRadius: 'var(--radius-sm)',
+                    padding: '12px 14px',
+                    background: n.read_at ? 'var(--bg-surface)' : 'var(--brand-soft)',
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
-                    gap: 10,
+                    gap: 12,
                     flexWrap: 'wrap',
                   }}
                 >
                   <div>
-                    <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>{n.title}</div>
-                    <div style={{ fontSize: '0.83rem', color: 'var(--slate-600)', marginTop: 2 }}>
+                    <div style={{ fontWeight: 600, fontSize: '0.88rem', color: 'var(--ink-900)' }}>
+                      {n.title}
+                    </div>
+                    <div style={{ fontSize: '0.83rem', color: 'var(--ink-600)', marginTop: 2 }}>
                       {n.body}
                     </div>
-                    <div style={{ fontSize: '0.75rem', color: 'var(--slate-400)', marginTop: 3 }}>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--ink-400)', marginTop: 4 }}>
                       {formatDateTimeVn(n.created_at)}
                     </div>
                   </div>

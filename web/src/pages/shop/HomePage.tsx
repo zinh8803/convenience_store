@@ -1,9 +1,18 @@
+import {
+  AlertTriangle,
+  ArrowRight,
+  Calendar,
+  MapPin,
+  ShoppingBag,
+  TicketPercent,
+  Truck,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useStore } from '../../state/storeContext'
 import type { StorefrontSku } from '../../types/domain'
 import { formatDateVn, formatVnd } from '../../utils/format'
 import { navigateTo } from '../../utils/router'
-import { AppLink, TierBadge } from '../../ui/atoms/Primitives'
+import { AppLink, CategoryIcon, TierBadge } from '../../ui/atoms/Primitives'
 import { ProductCard } from '../../ui/molecules/Controls'
 import { ProductDetailModal } from '../../ui/organisms/ModalsAndDrawers'
 
@@ -28,161 +37,189 @@ export function HomePage() {
     .filter((p) => p.status === 'published')
     .slice(0, 3)
 
-  const loadSpecSampleCart74k = () => {
+  const loadLunchComboPreset = () => {
     clearCurrentCart()
     window.setTimeout(() => {
-      setCartItemQuantity('120', 2, 'Hâm nóng kỹ theo đơn mẫu trang 10')
+      setCartItemQuantity('120', 2, 'Hâm nóng kỹ')
       setCartItemQuantity('121', 2, 'Ướp lạnh sẵn')
       pushToast(
         'success',
-        'Đã nạp Giỏ hàng mẫu (2 Cơm Teriyaki + 2 Nước 500ml)',
-        'Chuyển tới Thanh toán để áp mã BAC10 + đổi 16 điểm ra đúng 74.000đ!',
+        'Đã thêm Combo Bữa Trưa vào giỏ',
+        '2 Cơm gà Teriyaki + 2 Nước khoáng 500ml. Áp thêm mã BAC10 khi thanh toán.',
       )
       navigateTo('/thanh-toan')
     }, 30)
   }
 
   return (
-    <div className="container">
+    <div className="container" style={{ paddingBottom: 40 }}>
       {!selectedBranch.online_enabled && (
         <div
-          className="card card-pad"
+          className="card"
           style={{
-            marginTop: 16,
-            background: 'var(--amber-50)',
-            borderColor: 'var(--amber-500)',
+            marginTop: 18,
+            padding: '13px 16px',
+            background: 'var(--warn-soft)',
+            borderColor: 'var(--warn-border)',
             display: 'flex',
             flexWrap: 'wrap',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: 10,
+            gap: 12,
           }}
         >
-          <div>
-            <strong style={{ color: 'var(--amber-700)' }}>
-              ⚠️ {selectedBranch.name} hiện tạm ngưng nhận đơn trực tuyến
-            </strong>
-            <div style={{ fontSize: '0.85rem', color: 'var(--slate-700)' }}>
-              {selectedBranch.pause_reason ?? 'Bạn vẫn có thể xem bảng giá hoặc đổi sang chi nhánh gần nhất đang mở.'}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <AlertTriangle size={18} style={{ color: 'var(--warn)', flexShrink: 0 }} />
+            <div>
+              <strong style={{ color: 'var(--ink-900)', fontSize: '0.88rem' }}>
+                {selectedBranch.name} tạm ngưng nhận đơn trực tuyến
+              </strong>
+              <div style={{ fontSize: '0.81rem', color: 'var(--ink-600)' }}>
+                {selectedBranch.pause_reason ?? 'Vui lòng chọn cửa hàng gần nhất đang hoạt động.'}
+              </div>
             </div>
           </div>
           <button
             type="button"
-            className="btn btn-sm btn-amber"
+            className="btn btn-sm btn-outline"
             onClick={() => setIsBranchModalOpen(true)}
           >
-            Đổi cửa hàng khác
+            Chọn cửa hàng khác
           </button>
         </div>
       )}
 
-      {/* Hero Section */}
-      <section className="hero-grid">
-        <div className="hero-main">
+      {/* Editorial & Grounded Retail Hero */}
+      <section className="retail-hero">
+        <div className="retail-hero-primary">
           <div>
-            <span
-              className="badge"
-              style={{
-                background: 'rgba(255,255,255,0.2)',
-                color: '#fff',
-                marginBottom: 10,
-              }}
-            >
-              ⚡ {heroBanner?.badge ?? 'FRESHMART 24/7'} • Đang phục vụ từ {selectedBranch.code}
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
+              <span className="badge badge-emerald">
+                {heroBanner?.badge ?? 'ƯU ĐÃI BỮA TRƯA'}
+              </span>
+              <span style={{ fontSize: '0.8rem', color: 'var(--ink-600)', fontWeight: 500 }}>
+                Phục vụ từ {selectedBranch.name}
+              </span>
+            </div>
+
             <h1
               style={{
                 margin: '0 0 10px',
-                fontSize: 'clamp(1.45rem, 2.5vw, 2.05rem)',
-                lineHeight: 1.22,
-                color: '#fff',
+                fontSize: 'clamp(1.45rem, 2.4vw, 1.95rem)',
+                fontWeight: 800,
+                lineHeight: 1.24,
+                letterSpacing: '-0.025em',
+                color: 'var(--ink-900)',
               }}
             >
-              {heroBanner?.title ?? 'Đồ ăn nóng hổi & Tiện ích 24/7 giao tận nơi chỉ 18 phút'}
+              {heroBanner?.title ?? 'Bữa trưa nóng hổi & nhu yếu phẩm 24/7 giao tận nơi'}
             </h1>
-            <p style={{ margin: 0, opacity: 0.92, fontSize: '0.94rem', maxWidth: 560 }}>
+            <p style={{ margin: 0, color: 'var(--ink-600)', fontSize: '0.92rem', maxWidth: 560 }}>
               {heroBanner?.subtitle}
             </p>
           </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-            <AppLink to="/san-pham" className="btn btn-lg btn-amber">
-              🍱 Đặt món ngay
+            <AppLink to="/san-pham" className="btn btn-lg btn-primary">
+              <ShoppingBag size={16} />
+              <span>Xem thực đơn hôm nay</span>
             </AppLink>
             <button
               type="button"
-              className="btn btn-lg"
-              style={{
-                background: 'rgba(255,255,255,0.16)',
-                color: '#fff',
-                borderColor: 'rgba(255,255,255,0.3)',
-              }}
-              onClick={loadSpecSampleCart74k}
+              className="btn btn-lg btn-outline"
+              onClick={loadLunchComboPreset}
             >
-              ✨ Thử ngay Đơn mẫu 74.000đ (Đặc tả)
+              <span>Đặt nhanh Combo Trưa 74.000₫</span>
+              <ArrowRight size={15} />
             </button>
+          </div>
+
+          <div className="hero-metrics">
+            <div>
+              <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--ink-900)' }}>
+                18–25 phút
+              </div>
+              <div style={{ fontSize: '0.77rem', color: 'var(--ink-600)' }}>
+                Giao nội bộ từ chi nhánh
+              </div>
+            </div>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--ink-900)' }}>
+                Chuẩn lô FEFO
+              </div>
+              <div style={{ fontSize: '0.77rem', color: 'var(--ink-600)' }}>
+                Kiểm soát hạn dùng tự động
+              </div>
+            </div>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--ink-900)' }}>
+                1 điểm = 500₫
+              </div>
+              <div style={{ fontSize: '0.77rem', color: 'var(--ink-600)' }}>
+                Tích & trừ trực tiếp trên đơn
+              </div>
+            </div>
           </div>
         </div>
 
-        <div className="hero-side">
+        <div className="retail-hero-secondary">
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-              <span
-                className="badge"
-                style={{ background: 'rgba(255,255,255,0.2)', color: '#fff' }}
-              >
-                CRM & LOYALTY TOÀN CHUỖI
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+              <span style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--ink-500)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Quyền lợi thành viên
               </span>
               {currentUser?.customer && (
                 <TierBadge tier={currentUser.customer.membership.tier.code} />
               )}
             </div>
-            <h2 style={{ margin: '10px 0 6px', fontSize: '1.25rem', color: '#fff' }}>
+
+            <h2 style={{ margin: '0 0 6px', fontSize: '1.12rem', color: 'var(--ink-900)' }}>
               {currentUser?.customer
-                ? `Xin chào, ${currentUser.display_name}!`
-                : 'Tích điểm tới 3% • 1 điểm = 500 ₫'}
+                ? currentUser.display_name
+                : 'Tích điểm toàn chuỗi FreshMart'}
             </h2>
-            <p style={{ margin: 0, fontSize: '0.86rem', opacity: 0.92 }}>
+            <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--ink-600)' }}>
               {currentUser?.customer
-                ? `Ví điểm khả dụng: ${Math.max(0, currentUser.customer.loyalty.points_balance - currentUser.customer.loyalty.reserved_points)} điểm (đang giữ ${currentUser.customer.loyalty.reserved_points} điểm). Mã hạng Bạc: BAC10.`
-                : 'Dùng chung hồ sơ thành viên Đồng / Bạc / Vàng trên Web, App và tại quầy POS toàn chuỗi.'}
+                ? `Số dư khả dụng: ${Math.max(0, currentUser.customer.loyalty.points_balance - currentUser.customer.loyalty.reserved_points)} điểm (đang giữ ${currentUser.customer.loyalty.reserved_points} điểm).`
+                : 'Đồng bộ điểm thưởng và hạng Đồng / Bạc / Vàng khi mua trên Web, App hoặc tại quầy.'}
             </p>
           </div>
 
           <div
             style={{
-              background: 'rgba(0,0,0,0.2)',
-              borderRadius: 12,
-              padding: '10px 12px',
+              background: 'var(--bg-subtle)',
+              border: '1px solid var(--border)',
+              borderRadius: 'var(--radius-sm)',
+              padding: '11px 13px',
               fontSize: '0.81rem',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 6,
             }}
           >
-            <div>🏪 {selectedBranch.name}</div>
-            <div style={{ opacity: 0.9, marginTop: 2 }}>
-              Phí giao {formatVnd(selectedBranch.fee_vnd)} (Giảm 5.000đ đơn từ 60.000đ) • Tối thiểu{' '}
-              {formatVnd(selectedBranch.min_order_vnd)}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--ink-900)', fontWeight: 600 }}>
+              <TicketPercent size={14} style={{ color: 'var(--brand)' }} />
+              <span>Mã ưu đãi tháng này: BAC10 · DEMO10</span>
+            </div>
+            <div className="tabular" style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--ink-600)' }}>
+              <Truck size={14} />
+              <span>
+                Phí giao {formatVnd(selectedBranch.fee_vnd)} (hỗ trợ 5.000₫ cho đơn từ 60.000₫)
+              </span>
             </div>
           </div>
 
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <AppLink
-              to="/tai-khoan"
-              className="btn btn-sm"
-              style={{ background: '#fff', color: '#78350f' }}
-            >
-              Ví điểm & Thiết bị
+            <AppLink to="/tai-khoan" className="btn btn-sm btn-outline">
+              Ví điểm & Sổ địa chỉ
             </AppLink>
             <button
               type="button"
-              className="btn btn-sm"
-              style={{
-                background: 'rgba(255,255,255,0.16)',
-                color: '#fff',
-                borderColor: 'rgba(255,255,255,0.28)',
-              }}
+              className="btn btn-sm btn-ghost"
               onClick={() => setIsBranchModalOpen(true)}
             >
-              Đổi chi nhánh (Thử T02)
+              <MapPin size={13} />
+              <span>Đổi chi nhánh</span>
             </button>
           </div>
         </div>
@@ -192,13 +229,14 @@ export function HomePage() {
       <section className="section-block">
         <div className="section-head">
           <div>
-            <h2 className="section-title">Danh mục tiện lợi 24/7</h2>
+            <h2 className="section-title">Ngành hàng phục vụ 24/7</h2>
             <p className="section-sub">
-              Tồn kho thực tế và giá hiển thị theo <strong>{selectedBranch.name}</strong>
+              Hiển thị tồn kho bán được tại <strong>{selectedBranch.name}</strong>
             </p>
           </div>
           <AppLink to="/san-pham" className="btn btn-sm btn-outline">
-            Xem toàn bộ ({branchSkus.length} SKU) →
+            <span>Tất cả sản phẩm ({branchSkus.length})</span>
+            <ArrowRight size={14} />
           </AppLink>
         </div>
 
@@ -207,21 +245,17 @@ export function HomePage() {
             <AppLink
               key={cat.id}
               to={`/san-pham?category=${cat.id}`}
-              className="card"
-              style={{
-                padding: '14px 16px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-              }}
+              className="category-tile"
             >
-              <span style={{ fontSize: '1.75rem' }}>{cat.icon}</span>
-              <div>
-                <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--slate-900)' }}>
+              <span className="category-icon-box">
+                <CategoryIcon name={cat.icon} size={18} />
+              </span>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontWeight: 600, fontSize: '0.88rem', color: 'var(--ink-900)' }}>
                   {cat.name}
                 </div>
-                <div style={{ fontSize: '0.76rem', color: 'var(--slate-500)' }}>
-                  {cat.children ? `${cat.children.length} nhóm con` : 'Sẵn hàng tại quầy'}
+                <div style={{ fontSize: '0.75rem', color: 'var(--ink-500)' }}>
+                  {cat.children ? `${cat.children.length} nhóm hàng` : 'Sẵn sàng giao'}
                 </div>
               </div>
             </AppLink>
@@ -229,18 +263,19 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Ưu đãi theo giờ & Khuyến mãi tại cửa hàng */}
+      {/* Ưu đãi theo khung giờ */}
       {promoSkus.length > 0 && (
         <section className="section-block">
           <div className="section-head">
             <div>
-              <h2 className="section-title">🔥 Ưu đãi Giờ vàng & Giá tốt tại chi nhánh</h2>
+              <h2 className="section-title">Giá ưu đãi tại cửa hàng</h2>
               <p className="section-sub">
-                Tự động áp mức giảm tốt nhất theo dòng, cộng dồn thêm mã thành viên khi thanh toán
+                Áp dụng tự động theo khung giờ và có thể kết hợp thêm mã thành viên ở bước thanh toán
               </p>
             </div>
             <AppLink to="/san-pham?promo=1" className="btn btn-sm btn-outline">
-              Lọc món đang giảm →
+              <span>Xem các món đang giảm</span>
+              <ArrowRight size={14} />
             </AppLink>
           </div>
 
@@ -256,13 +291,13 @@ export function HomePage() {
         </section>
       )}
 
-      {/* Kệ hàng phổ biến tại chi nhánh */}
+      {/* Kệ hàng phổ biến */}
       <section className="section-block">
         <div className="section-head">
           <div>
-            <h2 className="section-title">Kệ hàng nổi bật hôm nay</h2>
+            <h2 className="section-title">Gợi ý mua nhiều hôm nay</h2>
             <p className="section-sub">
-              Kiểm soát hạn dùng theo lô FEFO • Quy cách bán nguyên đơn vị rõ ràng
+              Món ăn chế biến mới mỗi sáng, đồ uống lạnh và nhu yếu phẩm đóng gói nguyên đơn vị
             </p>
           </div>
         </div>
@@ -278,44 +313,68 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Tin tức CMS & Hệ thống cửa hàng */}
-      <section className="section-block">
+      {/* Tin tức & Cẩm nang */}
+      <section className="section-block" style={{ marginBottom: 12 }}>
         <div className="section-head">
           <div>
-            <h2 className="section-title">Bản tin FreshMart & Cẩm nang ưu đãi</h2>
+            <h2 className="section-title">Tin tức & Cẩm nang mua sắm</h2>
             <p className="section-sub">
-              Quản trị nội dung động từ phân hệ CMS • Hỗ trợ bình luận & kiểm duyệt 1 cấp
+              Thông tin thực đơn mới, chương trình thành viên và tiêu chuẩn an toàn thực phẩm
             </p>
           </div>
           <AppLink to="/tin-tuc" className="btn btn-sm btn-outline">
-            Tất cả bài viết →
+            <span>Xem tất cả bài viết</span>
+            <ArrowRight size={14} />
           </AppLink>
         </div>
 
         <div className="grid-3">
           {publishedPosts.map((post) => (
-            <article key={post.id} className="card" style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-              <img
-                src={post.cover_path}
-                alt={post.title}
-                style={{ width: '100%', aspectRatio: '16 / 9', objectFit: 'cover' }}
-              />
-              <div style={{ padding: 15, display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--slate-500)' }}>
-                  <span className="badge badge-emerald">{post.category.name}</span>
-                  <span>{formatDateVn(post.published_at)}</span>
+            <article
+              key={post.id}
+              className="card"
+              style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
+            >
+              <AppLink to={`/tin-tuc/${post.slug}`}>
+                <img
+                  src={post.cover_path}
+                  alt={post.title}
+                  style={{
+                    width: '100%',
+                    aspectRatio: '16 / 9',
+                    objectFit: 'cover',
+                    borderBottom: '1px solid var(--border)',
+                  }}
+                />
+              </AppLink>
+              <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem', color: 'var(--ink-500)' }}>
+                  <span className="badge badge-slate">{post.category.name}</span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    <Calendar size={12} />
+                    {formatDateVn(post.published_at)}
+                  </span>
                 </div>
-                <h3 style={{ margin: 0, fontSize: '0.98rem', color: 'var(--slate-900)' }}>
+                <h3 style={{ margin: 0, fontSize: '0.97rem', color: 'var(--ink-900)', lineHeight: 1.4 }}>
                   <AppLink to={`/tin-tuc/${post.slug}`}>{post.title}</AppLink>
                 </h3>
-                <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--slate-600)', flex: 1 }}>
+                <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--ink-600)', flex: 1 }}>
                   {post.excerpt}
                 </p>
                 <AppLink
                   to={`/tin-tuc/${post.slug}`}
-                  style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--emerald-700)' }}
+                  style={{
+                    fontSize: '0.83rem',
+                    fontWeight: 600,
+                    color: 'var(--brand)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    marginTop: 4,
+                  }}
                 >
-                  Đọc chi tiết & bình luận ({post.comments.filter((c) => c.status === 'approved').length}) →
+                  <span>Đọc bài viết</span>
+                  <ArrowRight size={13} />
                 </AppLink>
               </div>
             </article>

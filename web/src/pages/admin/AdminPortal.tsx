@@ -1,3 +1,14 @@
+import {
+  ArrowLeft,
+  Boxes,
+  ClipboardList,
+  LayoutDashboard,
+  Lock,
+  Newspaper,
+  Settings2,
+  Store,
+  TicketPercent,
+} from 'lucide-react'
 import { useState } from 'react'
 import {
   canStaffManageBranch,
@@ -39,20 +50,17 @@ export function AdminPortal() {
   const [editPromoBadge, setEditPromoBadge] = useState<string>('')
   const [editAvailQty, setEditAvailQty] = useState<number>(20)
 
-  // Form nhập lô FEFO
   const [lotSkuId, setLotSkuId] = useState<string>('120')
   const [lotCode, setLotCode] = useState<string>('LOT-NEW-20261221')
   const [lotQty, setLotQty] = useState<number>(20)
   const [lotCost, setLotCost] = useState<number>(21000)
   const [lotExpiry, setLotExpiry] = useState<string>('2026-12-28')
 
-  // Form CMS
   const [postTitle, setPostTitle] = useState('')
   const [postExcerpt, setPostExcerpt] = useState('')
   const [postContent, setPostContent] = useState('')
   const [postCatId, setPostCatId] = useState('pc-1')
 
-  // Form Coupon
   const [cpCode, setCpCode] = useState('')
   const [cpDesc, setCpDesc] = useState('')
   const [cpType, setCpType] = useState<'percent' | 'fixed'>('percent')
@@ -61,61 +69,71 @@ export function AdminPortal() {
   const [cpMin, setCpMin] = useState<number>(50000)
   const [cpTier, setCpTier] = useState<CouponRecord['required_tier']>(null)
 
-  // Form seting_system
   const [settingKey, setSettingKey] = useState('loyalty.point_value_vnd')
   const [settingVal, setSettingVal] = useState('500')
 
-  // Guard phân quyền ADMIN_WEB (P1-02: không tải dữ liệu nghiệp vụ admin khi chưa có quyền)
   if (!currentUser || currentUser.audience !== 'ADMIN_WEB') {
     return (
-      <>
-        <DemoIntegrationBar />
-        <div className="container section-block" style={{ maxWidth: 640 }}>
-          <div className="card card-pad" style={{ textAlign: 'center', padding: 36 }}>
-            <div style={{ fontSize: '2.6rem', marginBottom: 8 }}>🔒</div>
-            <span className="badge badge-red">403 FORBIDDEN • ADMIN_WEB GUARD</span>
-            <h1 style={{ margin: '10px 0 8px', fontSize: '1.35rem', color: 'var(--slate-900)' }}>
-              Yêu cầu phiên Quản trị viên hoặc Quản lý chi nhánh
-            </h1>
-            <p style={{ margin: '0 0 18px', fontSize: '0.88rem', color: 'var(--slate-600)' }}>
-              Phiên hiện tại ({currentUser ? `${currentUser.display_name} - ${currentUser.audience}` : 'Khách chưa đăng nhập'}) không thuộc kênh <code>ADMIN_WEB</code>. Theo chuẩn an toàn P1-02, giao diện chặn tải dữ liệu quản trị trước khi xác minh quyền.
-            </p>
-            <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => switchDemoAccount('1')}
-              >
-                Đăng nhập nhanh: Admin Toàn Chuỗi
-              </button>
-              <button
-                type="button"
-                className="btn btn-amber"
-                onClick={() => switchDemoAccount('10')}
-              >
-                Đăng nhập nhanh: Quản lý CN Quận 1
-              </button>
-              <AppLink to="/" className="btn btn-outline">
-                ← Về Web Mua Hàng
-              </AppLink>
-            </div>
+      <div className="page-shell" style={{ maxWidth: 620 }}>
+        <div className="card card-pad" style={{ textAlign: 'center', padding: '40px 28px' }}>
+          <div
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: 10,
+              background: 'var(--sale-soft)',
+              color: 'var(--sale)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginBottom: 12,
+            }}
+          >
+            <Lock size={20} />
+          </div>
+          <h1 style={{ margin: '0 0 8px', fontSize: '1.22rem', color: 'var(--ink-900)' }}>
+            Khu vực dành cho Nhân sự Quản trị
+          </h1>
+          <p style={{ margin: '0 0 20px', fontSize: '0.87rem', color: 'var(--ink-600)' }}>
+            Tài khoản hiện tại không có quyền truy cập phân hệ điều hành chuỗi và chi nhánh.
+          </p>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => switchDemoAccount('1')}
+            >
+              Chuyển sang Admin Toàn Chuỗi
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => switchDemoAccount('10')}
+            >
+              Chuyển sang Quản lý CN Quận 1
+            </button>
+            <AppLink to="/" className="btn btn-ghost btn-sm">
+              <ArrowLeft size={14} />
+              <span>Về cửa hàng</span>
+            </AppLink>
           </div>
         </div>
+        <DemoIntegrationBar />
         <ToastViewport />
-      </>
+      </div>
     )
   }
 
   const subPath = location.pathname.replace(/^\/admin\/?/, '') || 'dashboard'
 
   const adminNav = [
-    { key: 'dashboard', to: '/admin', label: '📊 Tổng quan & Báo cáo' },
-    { key: 'orders', to: '/admin/orders', label: '📦 Đơn hàng, Giao & Đổi trả' },
-    { key: 'catalog', to: '/admin/catalog', label: '🍱 Giá SKU & Kho lô FEFO' },
-    { key: 'branches', to: '/admin/branches', label: '🏪 Chi nhánh & Vùng giao' },
-    { key: 'cms', to: '/admin/cms', label: '📰 CMS Tin tức & Bình luận' },
-    { key: 'promotions', to: '/admin/promotions', label: '🏷️ Ưu đãi, Mã & CRM' },
-    { key: 'system', to: '/admin/system', label: '⚙️ Nhân sự, POS & Settings' },
+    { key: 'dashboard', to: '/admin', label: 'Tổng quan', Icon: LayoutDashboard },
+    { key: 'orders', to: '/admin/orders', label: 'Đơn hàng & Giao nhận', Icon: ClipboardList },
+    { key: 'catalog', to: '/admin/catalog', label: 'Giá bán & Lô kho', Icon: Boxes },
+    { key: 'branches', to: '/admin/branches', label: 'Chi nhánh', Icon: Store },
+    { key: 'cms', to: '/admin/cms', label: 'Tin tức & Bình luận', Icon: Newspaper },
+    { key: 'promotions', to: '/admin/promotions', label: 'Khuyến mãi & CRM', Icon: TicketPercent },
+    { key: 'system', to: '/admin/system', label: 'Nhân sự & Cấu hình', Icon: Settings2 },
   ]
 
   const effectiveOrders =
@@ -152,54 +170,54 @@ export function AdminPortal() {
 
   return (
     <>
-      <DemoIntegrationBar />
-
       <div className="admin-shell">
         <aside className="admin-sidebar">
           <div className="admin-sidebar-brand">
-            <div style={{ fontWeight: 800, fontSize: '1.08rem', color: '#fff' }}>
-              FreshMart Admin
-            </div>
-            <div style={{ fontSize: '0.76rem', color: '#6ee7b7', marginTop: 2 }}>
-              {currentUser.display_name} • {currentUser.is_chain_admin ? 'CHAIN SCOPE' : `BRANCH #${currentUser.branch_ids.join(',')}`}
+            <div>
+              <div style={{ fontWeight: 800, fontSize: '0.98rem', color: 'var(--ink-900)', letterSpacing: '-0.02em' }}>
+                FRESHMART OPS
+              </div>
+              <div style={{ fontSize: '0.76rem', color: 'var(--ink-500)', marginTop: 2 }}>
+                {currentUser.display_name} ·{' '}
+                {currentUser.is_chain_admin
+                  ? 'Toàn chuỗi'
+                  : `Chi nhánh #${currentUser.branch_ids.join(',')}`}
+              </div>
             </div>
           </div>
 
           <div className="admin-nav-list">
-            {adminNav.map((item) => {
+            {adminNav.map(({ key, to, label, Icon }) => {
               const active =
-                item.key === 'dashboard'
+                key === 'dashboard'
                   ? subPath === 'dashboard'
-                  : subPath.startsWith(item.key)
+                  : subPath.startsWith(key)
               return (
                 <AppLink
-                  key={item.key}
-                  to={item.to}
+                  key={key}
+                  to={to}
                   className={`admin-nav-item ${active ? 'active' : ''}`}
                 >
-                  {item.label}
+                  <Icon size={16} strokeWidth={1.8} />
+                  <span>{label}</span>
                 </AppLink>
               )
             })}
           </div>
 
-          <div style={{ marginTop: 'auto', paddingTop: 10 }}>
-            <AppLink
-              to="/"
-              className="admin-nav-item"
-              style={{ background: 'rgba(255,255,255,0.06)' }}
-            >
-              🛒 Mở Storefront Khách hàng
+          <div style={{ marginTop: 'auto', paddingTop: 12 }}>
+            <AppLink to="/" className="admin-nav-item">
+              <ArrowLeft size={15} />
+              <span>Về trang bán hàng</span>
             </AppLink>
           </div>
         </aside>
 
         <main className="admin-main">
-          {/* Header phạm vi quyền */}
           <div
             className="card card-pad"
             style={{
-              marginBottom: 18,
+              marginBottom: 20,
               display: 'flex',
               flexWrap: 'wrap',
               justifyContent: 'space-between',
@@ -208,27 +226,28 @@ export function AdminPortal() {
             }}
           >
             <div>
-              <div style={{ fontWeight: 800, fontSize: '1.12rem', color: 'var(--slate-900)' }}>
-                Trung tâm Vận hành Chuỗi & Chi nhánh (/api/v1/admin/* & /api/v1/cms/*)
+              <div style={{ fontWeight: 700, fontSize: '1.08rem', color: 'var(--ink-900)' }}>
+                Hệ thống Điều hành Cửa hàng
               </div>
-              <div style={{ fontSize: '0.82rem', color: 'var(--slate-500)' }}>
-                Phạm vi phiên: <strong>{currentUser.role_label}</strong> • Mọi thay đổi được ghi vào{' '}
-                <code>audit_logs</code> và đồng bộ tức thì sang Web Khách hàng.
+              <div style={{ fontSize: '0.81rem', color: 'var(--ink-500)', marginTop: 2 }}>
+                Vai trò hiện tại: <strong>{currentUser.role_label}</strong>
               </div>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>Lọc chi nhánh:</span>
+              <span style={{ fontSize: '0.81rem', color: 'var(--ink-600)', fontWeight: 500 }}>
+                Chi nhánh:
+              </span>
               <select
                 className="select"
                 style={{ width: 230 }}
                 value={branchFilter}
                 onChange={(e) => setBranchFilter(e.target.value)}
               >
-                <option value="all">Toàn chuỗi (4 chi nhánh)</option>
+                <option value="all">Tất cả chi nhánh (4)</option>
                 {db.branches.map((b) => (
                   <option key={b.id} value={b.id}>
-                    {b.code} • {b.name}
+                    {b.code} · {b.name}
                   </option>
                 ))}
               </select>
@@ -239,52 +258,52 @@ export function AdminPortal() {
           {subPath === 'dashboard' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
               <div className="grid-4">
-                <div className="card card-pad">
-                  <div style={{ fontSize: '0.78rem', color: 'var(--slate-500)', fontWeight: 700 }}>
-                    DOANH SỐ HÀNG THUẦN
+                <div className="card card-pad tabular">
+                  <div style={{ fontSize: '0.76rem', color: 'var(--ink-500)', fontWeight: 600 }}>
+                    Doanh thu hàng thuần
                   </div>
-                  <div style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--emerald-700)', margin: '6px 0 2px' }}>
+                  <div style={{ fontSize: '1.42rem', fontWeight: 800, color: 'var(--ink-900)', margin: '6px 0 3px' }}>
                     {formatVnd(netGoodsRevenue)}
                   </div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--slate-500)' }}>
-                    Đã trừ hoàn trả ({formatVnd(refundedTotal)}), tách riêng phí ship
+                  <div style={{ fontSize: '0.75rem', color: 'var(--ink-500)' }}>
+                    Đã trừ hoàn trả ({formatVnd(refundedTotal)})
                   </div>
                 </div>
 
-                <div className="card card-pad">
-                  <div style={{ fontSize: '0.78rem', color: 'var(--slate-500)', fontWeight: 700 }}>
-                    TỔNG ĐƠN TRỰC TUYẾN
+                <div className="card card-pad tabular">
+                  <div style={{ fontSize: '0.76rem', color: 'var(--ink-500)', fontWeight: 600 }}>
+                    Đơn hàng trực tuyến
                   </div>
-                  <div style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--slate-900)', margin: '6px 0 2px' }}>
-                    {effectiveOrders.length} đơn
+                  <div style={{ fontSize: '1.42rem', fontWeight: 800, color: 'var(--ink-900)', margin: '6px 0 3px' }}>
+                    {effectiveOrders.length}
                   </div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--slate-500)' }}>
-                    Hoàn tất: {completedOrders.length} • Đang xử lý:{' '}
+                  <div style={{ fontSize: '0.75rem', color: 'var(--ink-500)' }}>
+                    Hoàn tất: {completedOrders.length} · Đang mở:{' '}
                     {effectiveOrders.filter((o) => o.state !== 'COMPLETED' && o.state !== 'CANCELLED').length}
                   </div>
                 </div>
 
-                <div className="card card-pad">
-                  <div style={{ fontSize: '0.78rem', color: 'var(--slate-500)', fontWeight: 700 }}>
-                    TIỀN COD SHIPPER CHƯA NỘP
+                <div className="card card-pad tabular">
+                  <div style={{ fontSize: '0.76rem', color: 'var(--ink-500)', fontWeight: 600 }}>
+                    COD chờ nộp quỹ
                   </div>
-                  <div style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--amber-700)', margin: '6px 0 2px' }}>
+                  <div style={{ fontSize: '1.42rem', fontWeight: 800, color: 'var(--warn)', margin: '6px 0 3px' }}>
                     {formatVnd(pendingCodTotal)}
                   </div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--slate-500)' }}>
-                    Theo dõi độc lập, không cộng trùng doanh thu
+                  <div style={{ fontSize: '0.75rem', color: 'var(--ink-500)' }}>
+                    Đối soát riêng theo ca giao
                   </div>
                 </div>
 
-                <div className="card card-pad">
-                  <div style={{ fontSize: '0.78rem', color: 'var(--slate-500)', fontWeight: 700 }}>
-                    CẢNH BÁO VẬN HÀNH
+                <div className="card card-pad tabular">
+                  <div style={{ fontSize: '0.76rem', color: 'var(--ink-500)', fontWeight: 600 }}>
+                    Tác vụ chờ duyệt
                   </div>
-                  <div style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--blue-700)', margin: '6px 0 2px' }}>
-                    {pendingComments.length + db.returns.filter((r) => r.status === 'pending').length} mục
+                  <div style={{ fontSize: '1.42rem', fontWeight: 800, color: 'var(--ink-900)', margin: '6px 0 3px' }}>
+                    {pendingComments.length + db.returns.filter((r) => r.status === 'pending').length}
                   </div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--slate-500)' }}>
-                    {pendingComments.length} bình luận chờ duyệt •{' '}
+                  <div style={{ fontSize: '0.75rem', color: 'var(--ink-500)' }}>
+                    {pendingComments.length} bình luận ·{' '}
                     {db.returns.filter((r) => r.status === 'pending').length} phiếu trả hàng
                   </div>
                 </div>
@@ -292,20 +311,23 @@ export function AdminPortal() {
 
               <div className="grid-2">
                 <section className="card card-pad">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                    <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Đơn hàng cần điều phối ngay</h2>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                    <h2 style={{ margin: 0, fontSize: '1rem', color: 'var(--ink-900)' }}>
+                      Đơn hàng gần đây
+                    </h2>
                     <AppLink to="/admin/orders" className="btn btn-sm btn-outline">
-                      Mở điều phối →
+                      Điều phối đơn
                     </AppLink>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     {effectiveOrders.slice(0, 5).map((ord) => (
                       <div
                         key={ord.id}
+                        className="tabular"
                         style={{
-                          padding: 10,
-                          border: '1px solid var(--slate-200)',
-                          borderRadius: 8,
+                          padding: '10px 12px',
+                          border: '1px solid var(--border)',
+                          borderRadius: 'var(--radius-sm)',
                           display: 'flex',
                           justifyContent: 'space-between',
                           alignItems: 'center',
@@ -314,9 +336,9 @@ export function AdminPortal() {
                         }}
                       >
                         <div style={{ fontSize: '0.84rem' }}>
-                          <strong>#{ord.number}</strong> • {ord.customer_name}
-                          <div style={{ color: 'var(--slate-500)', fontSize: '0.76rem' }}>
-                            {ord.branch_name} • {formatVnd(ord.total_vnd)} ({ord.payment_method})
+                          <strong style={{ color: 'var(--ink-900)' }}>#{ord.number}</strong> · {ord.customer_name}
+                          <div style={{ color: 'var(--ink-500)', fontSize: '0.76rem', marginTop: 2 }}>
+                            {ord.branch_name} · {formatVnd(ord.total_vnd)} ({ord.payment_method})
                           </div>
                         </div>
                         <OrderStateBadge state={ord.state} />
@@ -326,37 +348,41 @@ export function AdminPortal() {
                 </section>
 
                 <section className="card card-pad">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                    <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Lô hàng cận hạn & Tồn kho FEFO</h2>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                    <h2 style={{ margin: 0, fontSize: '1rem', color: 'var(--ink-900)' }}>
+                      Theo dõi lô hàng FEFO
+                    </h2>
                     <AppLink to="/admin/catalog" className="btn btn-sm btn-outline">
-                      Quản lý lô →
+                      Quản lý kho
                     </AppLink>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     {db.inventoryLots.slice(0, 4).map((lot) => (
                       <div
                         key={lot.id}
+                        className="tabular"
                         style={{
-                          padding: 10,
-                          border: '1px solid var(--slate-200)',
-                          borderRadius: 8,
+                          padding: '10px 12px',
+                          border: '1px solid var(--border)',
+                          borderRadius: 'var(--radius-sm)',
                           display: 'flex',
                           justifyContent: 'space-between',
                           alignItems: 'center',
+                          gap: 8,
                           fontSize: '0.83rem',
                         }}
                       >
                         <div>
-                          <strong>{lot.lot_code}</strong> • {lot.sku_name}
-                          <div style={{ fontSize: '0.75rem', color: 'var(--slate-500)' }}>
-                            {lot.branch_name} • Tồn thực: {lot.on_hand_qty} (Giữ: {lot.reserved_qty}) • HSD:{' '}
+                          <strong style={{ color: 'var(--ink-900)' }}>{lot.lot_code}</strong> · {lot.sku_name}
+                          <div style={{ fontSize: '0.75rem', color: 'var(--ink-500)', marginTop: 2 }}>
+                            {lot.branch_name} · Tồn: {lot.on_hand_qty} (Giữ: {lot.reserved_qty}) · HSD:{' '}
                             {formatDateVn(lot.expires_at)}
                           </div>
                         </div>
                         <span
                           className={`badge ${lot.status === 'near_expiry' ? 'badge-amber' : 'badge-emerald'}`}
                         >
-                          {lot.status === 'near_expiry' ? 'Cận hạn' : 'Đủ chuẩn bán'}
+                          {lot.status === 'near_expiry' ? 'Cận hạn' : 'Đạt chuẩn'}
                         </span>
                       </div>
                     ))}
@@ -366,27 +392,27 @@ export function AdminPortal() {
             </div>
           )}
 
-          {/* 2. ĐƠN HÀNG, ĐIỀU PHỐI GIAO & ĐỔI TRẢ */}
+          {/* 2. ĐƠN HÀNG & ĐỔI TRẢ */}
           {subPath.startsWith('orders') && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
               <section className="card card-pad">
-                <h2 style={{ margin: '0 0 6px', fontSize: '1.12rem' }}>
-                  Điều phối vòng đời đơn hàng & Đối soát COD
+                <h2 style={{ margin: '0 0 6px', fontSize: '1.05rem', color: 'var(--ink-900)' }}>
+                  Xử lý đơn hàng & Đối soát tiền thu hộ (COD)
                 </h2>
-                <p style={{ margin: '0 0 14px', fontSize: '0.82rem', color: 'var(--slate-500)' }}>
-                  Khi chưa bật App Shipper ở Phase 2, Quản lý điều phối trực tiếp bàn giao, xác nhận giao hàng và thu quỹ COD ngay tại đây. Quản lý CN Quận 1 bị chặn nếu cố sửa đơn CN Quận 3 (Kịch bản T11).
+                <p style={{ margin: '0 0 14px', fontSize: '0.82rem', color: 'var(--ink-500)' }}>
+                  Nhân sự chỉ được phép chuyển trạng thái đơn thuộc phạm vi chi nhánh được phân công.
                 </p>
 
                 <div className="table-wrap">
-                  <table className="data-table">
+                  <table className="data-table tabular">
                     <thead>
                       <tr>
                         <th>Mã đơn / Chi nhánh</th>
                         <th>Khách hàng</th>
-                        <th>Tổng tiền / Thu</th>
+                        <th>Thanh toán</th>
                         <th>Trạng thái</th>
-                        <th>Shipper & COD</th>
-                        <th>Thao tác chuyển bước</th>
+                        <th>Giao nhận & COD</th>
+                        <th>Cập nhật</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -403,21 +429,21 @@ export function AdminPortal() {
                         return (
                           <tr key={ord.id}>
                             <td>
-                              <strong>#{ord.number}</strong>
-                              <div style={{ fontSize: '0.76rem', color: 'var(--slate-500)' }}>
+                              <strong style={{ color: 'var(--ink-900)' }}>#{ord.number}</strong>
+                              <div style={{ fontSize: '0.76rem', color: 'var(--ink-500)' }}>
                                 {ord.branch_name}
                               </div>
                             </td>
                             <td>
                               {ord.customer_name}
-                              <div style={{ fontSize: '0.76rem', color: 'var(--slate-500)' }}>
+                              <div style={{ fontSize: '0.76rem', color: 'var(--ink-500)' }}>
                                 {ord.customer_phone}
                               </div>
                             </td>
                             <td>
                               <strong>{formatVnd(ord.total_vnd)}</strong>
-                              <div style={{ fontSize: '0.75rem', color: 'var(--slate-500)' }}>
-                                {ord.payment_method} • {ord.payment_status}
+                              <div style={{ fontSize: '0.75rem', color: 'var(--ink-500)' }}>
+                                {ord.payment_method} · {ord.payment_status}
                               </div>
                             </td>
                             <td>
@@ -427,21 +453,21 @@ export function AdminPortal() {
                               {ord.delivery ? (
                                 <>
                                   <div>
-                                    🛵 {ord.delivery.shipper_name} ({ord.delivery.status})
+                                    {ord.delivery.shipper_name} ({ord.delivery.status})
                                   </div>
-                                  <div>
+                                  <div style={{ marginTop: 2 }}>
                                     COD: <strong>{formatVnd(ord.delivery.cod_vnd)}</strong>{' '}
                                     {ord.delivery.cod_vnd > 0 && (
                                       <span
                                         className={`badge ${ord.delivery.cod_settled ? 'badge-emerald' : 'badge-amber'}`}
                                       >
-                                        {ord.delivery.cod_settled ? 'Đã nộp quỹ' : 'Chưa nộp'}
+                                        {ord.delivery.cod_settled ? 'Đã nộp' : 'Chưa nộp'}
                                       </span>
                                     )}
                                   </div>
                                 </>
                               ) : (
-                                <span style={{ color: 'var(--slate-400)' }}>Chưa tạo nhiệm vụ giao</span>
+                                <span style={{ color: 'var(--ink-400)' }}>Chưa phân công</span>
                               )}
                             </td>
                             <td>
@@ -451,7 +477,7 @@ export function AdminPortal() {
                                     key={st}
                                     type="button"
                                     className={`btn btn-sm ${st === 'CANCELLED' || st === 'DELIVERY_EXCEPTION' ? 'btn-danger' : 'btn-primary'}`}
-                                    title={hasScope ? '' : 'Thử bấm để kiểm tra chặn quyền chéo chi nhánh T11'}
+                                    title={hasScope ? '' : 'Ngoài phạm vi chi nhánh được phân công'}
                                     onClick={() =>
                                       adminTransitionOrderState(
                                         ord.id,
@@ -461,7 +487,7 @@ export function AdminPortal() {
                                       )
                                     }
                                   >
-                                    → {st}
+                                    {st}
                                   </button>
                                 ))}
 
@@ -471,10 +497,10 @@ export function AdminPortal() {
                                   ord.state === 'COMPLETED' && (
                                     <button
                                       type="button"
-                                      className="btn btn-sm btn-amber"
+                                      className="btn btn-sm btn-outline"
                                       onClick={() => adminSettleOrderCod(ord.id)}
                                     >
-                                      ✓ Nhận tiền COD vào quỹ
+                                      Xác nhận nộp COD
                                     </button>
                                   )}
                               </div>
@@ -487,21 +513,20 @@ export function AdminPortal() {
                 </div>
               </section>
 
-              {/* Duyệt phiếu Đổi / Trả hàng */}
               <section className="card card-pad">
-                <h2 style={{ margin: '0 0 10px', fontSize: '1.1rem' }}>
-                  Phê duyệt phiếu Đổi / Trả & Hoàn tiền (/api/v1/admin/returns)
+                <h2 style={{ margin: '0 0 12px', fontSize: '1.05rem', color: 'var(--ink-900)' }}>
+                  Yêu cầu đổi / trả hàng
                 </h2>
                 <div className="table-wrap">
-                  <table className="data-table">
+                  <table className="data-table tabular">
                     <thead>
                       <tr>
                         <th>Mã phiếu / Đơn gốc</th>
                         <th>Khách hàng & Lý do</th>
-                        <th>Món trả</th>
-                        <th>Tiền hoàn dự kiến</th>
+                        <th>Sản phẩm trả</th>
+                        <th>Tiền hoàn</th>
                         <th>Trạng thái</th>
-                        <th>Quyết định</th>
+                        <th>Xử lý</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -509,13 +534,13 @@ export function AdminPortal() {
                         <tr key={ret.id}>
                           <td>
                             <strong>#{ret.id}</strong>
-                            <div style={{ fontSize: '0.76rem', color: 'var(--slate-500)' }}>
-                              Đơn #{ret.order_number}
+                            <div style={{ fontSize: '0.76rem', color: 'var(--ink-500)' }}>
+                              #{ret.order_number}
                             </div>
                           </td>
                           <td>
                             <strong>{ret.customer_name}</strong>
-                            <div style={{ fontSize: '0.78rem', color: 'var(--slate-600)' }}>
+                            <div style={{ fontSize: '0.78rem', color: 'var(--ink-600)' }}>
                               {ret.reason}
                             </div>
                           </td>
@@ -523,9 +548,7 @@ export function AdminPortal() {
                             {ret.items.map((i) => `${i.name} (x${i.qty})`).join(', ')}
                           </td>
                           <td>
-                            <strong style={{ color: 'var(--emerald-700)' }}>
-                              {formatVnd(ret.refund_vnd)}
-                            </strong>
+                            <strong>{formatVnd(ret.refund_vnd)}</strong>
                           </td>
                           <td>
                             <span
@@ -537,7 +560,7 @@ export function AdminPortal() {
                                     : 'badge-amber'
                               }`}
                             >
-                              {ret.status.toUpperCase()}
+                              {ret.status}
                             </span>
                           </td>
                           <td>
@@ -548,7 +571,7 @@ export function AdminPortal() {
                                   className="btn btn-sm btn-primary"
                                   onClick={() => adminReviewReturnRequest(ret.id, true)}
                                 >
-                                  Duyệt & Hoàn tiền
+                                  Duyệt hoàn tiền
                                 </button>
                                 <button
                                   type="button"
@@ -559,8 +582,8 @@ export function AdminPortal() {
                                 </button>
                               </div>
                             ) : (
-                              <span style={{ fontSize: '0.78rem', color: 'var(--slate-500)' }}>
-                                Duyệt bởi {ret.reviewed_by}
+                              <span style={{ fontSize: '0.78rem', color: 'var(--ink-500)' }}>
+                                {ret.reviewed_by}
                               </span>
                             )}
                           </td>
@@ -573,17 +596,17 @@ export function AdminPortal() {
             </div>
           )}
 
-          {/* 3. CATALOG GIÁ CHI NHÁNH & KHO LÔ FEFO */}
+          {/* 3. CATALOG & KHO FEFO */}
           {subPath.startsWith('catalog') && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
               <section className="card card-pad">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
                   <div>
-                    <h2 style={{ margin: 0, fontSize: '1.12rem' }}>
-                      Bảng giá SKU & Tồn bán được theo Chi nhánh
+                    <h2 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--ink-900)' }}>
+                      Giá bán & Tồn kho theo Chi nhánh
                     </h2>
-                    <div style={{ fontSize: '0.8rem', color: 'var(--slate-500)' }}>
-                      Chỉnh sửa giá niêm yết, giá giờ vàng hoặc tồn kho tại đây sẽ cập nhật ngay trên Storefront.
+                    <div style={{ fontSize: '0.8rem', color: 'var(--ink-500)' }}>
+                      Thay đổi sẽ được áp dụng ngay trên trang mua hàng của chi nhánh tương ứng.
                     </div>
                   </div>
 
@@ -602,15 +625,15 @@ export function AdminPortal() {
                 </div>
 
                 <div className="table-wrap">
-                  <table className="data-table">
+                  <table className="data-table tabular">
                     <thead>
                       <tr>
-                        <th>SKU / Tên sản phẩm</th>
+                        <th>Sản phẩm</th>
                         <th>Giá niêm yết</th>
-                        <th>Giá ưu đãi hiện hành</th>
+                        <th>Giá ưu đãi</th>
                         <th>Tồn bán được</th>
                         <th>Trạng thái</th>
-                        <th>Chỉnh sửa</th>
+                        <th>Thao tác</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -626,17 +649,17 @@ export function AdminPortal() {
                         return (
                           <tr key={sku.id}>
                             <td>
-                              <strong>{sku.name}</strong>
-                              <div style={{ fontSize: '0.75rem', color: 'var(--slate-500)' }}>
-                                {sku.sku} • Barcode: {sku.barcode}
+                              <strong style={{ color: 'var(--ink-900)' }}>{sku.name}</strong>
+                              <div style={{ fontSize: '0.75rem', color: 'var(--ink-500)' }}>
+                                {sku.sku} · {sku.barcode}
                               </div>
                             </td>
                             <td>
                               {isEditing ? (
                                 <input
                                   type="number"
-                                  className="input"
-                                  style={{ width: 105 }}
+                                  className="input tabular"
+                                  style={{ width: 104 }}
                                   value={editListPrice}
                                   onChange={(e) =>
                                     setEditListPrice(Number.parseInt(e.target.value, 10) || 0)
@@ -651,23 +674,23 @@ export function AdminPortal() {
                                 <div style={{ display: 'flex', gap: 6 }}>
                                   <input
                                     type="number"
-                                    className="input"
-                                    style={{ width: 100 }}
-                                    placeholder="Bỏ trống = ko giảm"
+                                    className="input tabular"
+                                    style={{ width: 96 }}
+                                    placeholder="Không giảm"
                                     value={editPromoPrice}
                                     onChange={(e) => setEditPromoPrice(e.target.value)}
                                   />
                                   <input
                                     className="input"
-                                    style={{ width: 130 }}
-                                    placeholder="Nhãn ưu đãi"
+                                    style={{ width: 120 }}
+                                    placeholder="Nhãn"
                                     value={editPromoBadge}
                                     onChange={(e) => setEditPromoBadge(e.target.value)}
                                   />
                                 </div>
                               ) : ov.promo_price_vnd ? (
-                                <span style={{ color: 'var(--emerald-700)', fontWeight: 700 }}>
-                                  {formatVnd(ov.promo_price_vnd)} ({ov.promo_badge})
+                                <span style={{ color: 'var(--sale)', fontWeight: 600 }}>
+                                  {formatVnd(ov.promo_price_vnd)}
                                 </span>
                               ) : (
                                 '—'
@@ -677,7 +700,7 @@ export function AdminPortal() {
                               {isEditing ? (
                                 <input
                                   type="number"
-                                  className="input"
+                                  className="input tabular"
                                   style={{ width: 80 }}
                                   value={editAvailQty}
                                   onChange={(e) =>
@@ -686,7 +709,7 @@ export function AdminPortal() {
                                 />
                               ) : (
                                 <strong>
-                                  {ov.available_qty} {sku.unit.name}
+                                  {ov.available_qty} {sku.unit.name.toLowerCase()}
                                 </strong>
                               )}
                             </td>
@@ -694,7 +717,7 @@ export function AdminPortal() {
                               <span
                                 className={`badge ${ov.is_active ? 'badge-emerald' : 'badge-slate'}`}
                               >
-                                {ov.is_active ? 'Đang mở bán' : 'Ẩn kệ'}
+                                {ov.is_active ? 'Đang bán' : 'Tạm ẩn'}
                               </span>
                             </td>
                             <td>
@@ -714,7 +737,7 @@ export function AdminPortal() {
                                           listPriceVnd: editListPrice,
                                           promoPriceVnd: promoNum,
                                           promoBadge: promoNum
-                                            ? editPromoBadge || 'Ưu đãi tại quầy'
+                                            ? editPromoBadge || 'Giá ưu đãi'
                                             : null,
                                           availableQty: editAvailQty,
                                           isActive: ov.is_active,
@@ -747,7 +770,7 @@ export function AdminPortal() {
                                     setEditAvailQty(ov.available_qty)
                                   }}
                                 >
-                                  Sửa giá / tồn
+                                  Chỉnh sửa
                                 </button>
                               )}
                             </td>
@@ -759,11 +782,10 @@ export function AdminPortal() {
                 </div>
               </section>
 
-              {/* Nhập lô hàng mới FEFO */}
               <div className="grid-2">
                 <section className="card card-pad">
-                  <h2 style={{ margin: '0 0 10px', fontSize: '1.06rem' }}>
-                    + Nhập lô hàng mới theo hạn dùng FEFO
+                  <h2 style={{ margin: '0 0 12px', fontSize: '1.02rem', color: 'var(--ink-900)' }}>
+                    Nhập lô hàng mới (FEFO)
                   </h2>
                   <form
                     onSubmit={(e) => {
@@ -779,7 +801,7 @@ export function AdminPortal() {
                     }}
                   >
                     <div className="field-group">
-                      <label className="field-label">Sản phẩm nhập kho</label>
+                      <label className="field-label">Sản phẩm</label>
                       <select
                         className="select"
                         value={lotSkuId}
@@ -787,14 +809,14 @@ export function AdminPortal() {
                       >
                         {db.baseSkus.map((s) => (
                           <option key={s.id} value={s.id}>
-                            {s.sku} • {s.name}
+                            {s.sku} · {s.name}
                           </option>
                         ))}
                       </select>
                     </div>
                     <div className="grid-2">
                       <div className="field-group">
-                        <label className="field-label">Mã Lô (Lot Code)</label>
+                        <label className="field-label">Mã lô</label>
                         <input
                           className="input"
                           value={lotCode}
@@ -816,7 +838,7 @@ export function AdminPortal() {
                         <label className="field-label">Số lượng nhập</label>
                         <input
                           type="number"
-                          className="input"
+                          className="input tabular"
                           min={1}
                           value={lotQty}
                           onChange={(e) =>
@@ -828,7 +850,7 @@ export function AdminPortal() {
                         <label className="field-label">Giá vốn đơn vị (VND)</label>
                         <input
                           type="number"
-                          className="input"
+                          className="input tabular"
                           value={lotCost}
                           onChange={(e) =>
                             setLotCost(Number.parseInt(e.target.value, 10) || 0)
@@ -837,29 +859,30 @@ export function AdminPortal() {
                       </div>
                     </div>
                     <button type="submit" className="btn btn-primary btn-sm">
-                      Ghi phiếu nhập lô & Tăng tồn bán được
+                      Xác nhận nhập kho
                     </button>
                   </form>
                 </section>
 
                 <section className="card card-pad">
-                  <h2 style={{ margin: '0 0 10px', fontSize: '1.06rem' }}>
-                    Danh sách Lô tồn hiện hành
+                  <h2 style={{ margin: '0 0 12px', fontSize: '1.02rem', color: 'var(--ink-900)' }}>
+                    Lô hàng đang lưu kho
                   </h2>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     {db.inventoryLots.map((lot) => (
                       <div
                         key={lot.id}
+                        className="tabular"
                         style={{
-                          padding: 10,
-                          border: '1px solid var(--slate-200)',
-                          borderRadius: 8,
+                          padding: '10px 12px',
+                          border: '1px solid var(--border)',
+                          borderRadius: 'var(--radius-sm)',
                           fontSize: '0.82rem',
                         }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                          <strong>
-                            {lot.lot_code} • {lot.sku_code}
+                          <strong style={{ color: 'var(--ink-900)' }}>
+                            {lot.lot_code} · {lot.sku_code}
                           </strong>
                           <span
                             className={`badge ${lot.status === 'near_expiry' ? 'badge-amber' : 'badge-emerald'}`}
@@ -867,9 +890,9 @@ export function AdminPortal() {
                             HSD: {formatDateVn(lot.expires_at)}
                           </span>
                         </div>
-                        <div style={{ color: 'var(--slate-600)', marginTop: 3 }}>
-                          {lot.branch_name} • Tồn thực: <strong>{lot.on_hand_qty}</strong> • Đang giữ:{' '}
-                          <strong>{lot.reserved_qty}</strong> • Giá vốn: {formatVnd(lot.cost_vnd)}
+                        <div style={{ color: 'var(--ink-600)', marginTop: 3 }}>
+                          {lot.branch_name} · Tồn thực: <strong>{lot.on_hand_qty}</strong> · Đang giữ:{' '}
+                          <strong>{lot.reserved_qty}</strong> · Giá vốn: {formatVnd(lot.cost_vnd)}
                         </div>
                       </div>
                     ))}
@@ -879,20 +902,18 @@ export function AdminPortal() {
             </div>
           )}
 
-          {/* 4. CHI NHÁNH & VÙNG GIAO */}
+          {/* 4. CHI NHÁNH */}
           {subPath.startsWith('branches') && (
             <div className="grid-2">
               {db.branches.map((branch) => (
                 <section key={branch.id} className="card card-pad">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-                    <div>
-                      <span className="badge badge-slate" style={{ marginRight: 6 }}>
-                        {branch.code}
-                      </span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <span className="badge badge-slate">{branch.code}</span>
                       <span
                         className={`badge ${branch.online_enabled ? 'badge-emerald' : 'badge-amber'}`}
                       >
-                        {branch.online_enabled ? 'Đang mở bán Online' : 'Tạm ngưng Online'}
+                        {branch.online_enabled ? 'Nhận đơn Online' : 'Tạm ngưng Online'}
                       </span>
                     </div>
                     <button
@@ -902,41 +923,40 @@ export function AdminPortal() {
                         adminToggleBranchOnline(
                           branch.id,
                           !branch.online_enabled,
-                          'Tạm ngưng nhận đơn để kiểm kê giữa ca',
+                          'Tạm ngưng nhận đơn để kiểm kê định kỳ',
                         )
                       }
                     >
-                      {branch.online_enabled ? 'Tạm ngưng nhận đơn' : 'Mở nhận đơn lại'}
+                      {branch.online_enabled ? 'Tạm ngưng đơn' : 'Mở nhận đơn'}
                     </button>
                   </div>
 
-                  <h3 style={{ margin: '10px 0 4px', color: 'var(--slate-900)' }}>
+                  <h3 style={{ margin: '12px 0 4px', fontSize: '1.02rem', color: 'var(--ink-900)' }}>
                     {branch.name}
                   </h3>
-                  <div style={{ fontSize: '0.84rem', color: 'var(--slate-600)' }}>
-                    📍 {branch.address} • ☎️ {branch.phone}
+                  <div style={{ fontSize: '0.84rem', color: 'var(--ink-600)' }}>
+                    {branch.address} · {branch.phone}
                   </div>
-                  <div style={{ fontSize: '0.82rem', color: 'var(--slate-500)', marginTop: 6 }}>
-                    Vùng giao cấu hình:{' '}
+                  <div className="tabular" style={{ fontSize: '0.81rem', color: 'var(--ink-500)', marginTop: 8 }}>
                     {branch.delivery_zones
                       .map(
                         (z) =>
                           `${z.name}: phí ${formatVnd(z.fee_vnd)}, tối thiểu ${formatVnd(z.min_order_vnd)}`,
                       )
-                      .join(' | ')}
+                      .join(' · ')}
                   </div>
                 </section>
               ))}
             </div>
           )}
 
-          {/* 5. CMS TIN TỨC & KIỂM DUYỆT BÌNH LUẬN */}
+          {/* 5. CMS TIN TỨC & BÌNH LUẬN */}
           {subPath.startsWith('cms') && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
               <div className="grid-2">
                 <section className="card card-pad">
-                  <h2 style={{ margin: '0 0 10px', fontSize: '1.08rem' }}>
-                    Soạn & Xuất bản bài viết CMS mới
+                  <h2 style={{ margin: '0 0 12px', fontSize: '1.04rem', color: 'var(--ink-900)' }}>
+                    Đăng bài viết mới
                   </h2>
                   <form
                     onSubmit={(e) => {
@@ -971,16 +991,16 @@ export function AdminPortal() {
                       </select>
                     </div>
                     <div className="field-group">
-                      <label className="field-label">Tiêu đề bài viết</label>
+                      <label className="field-label">Tiêu đề</label>
                       <input
                         className="input"
-                        placeholder="VD: Khai trương quầy thức ăn nóng 24/7 tại Quận 3"
+                        placeholder="Nhập tiêu đề bài viết..."
                         value={postTitle}
                         onChange={(e) => setPostTitle(e.target.value)}
                       />
                     </div>
                     <div className="field-group">
-                      <label className="field-label">Mô tả tóm tắt</label>
+                      <label className="field-label">Tóm tắt ngắn</label>
                       <input
                         className="input"
                         value={postExcerpt}
@@ -988,7 +1008,7 @@ export function AdminPortal() {
                       />
                     </div>
                     <div className="field-group">
-                      <label className="field-label">Nội dung bài viết</label>
+                      <label className="field-label">Nội dung chi tiết</label>
                       <textarea
                         className="textarea"
                         rows={4}
@@ -997,14 +1017,14 @@ export function AdminPortal() {
                       />
                     </div>
                     <button type="submit" className="btn btn-primary btn-sm">
-                      Xuất bản công khai ngay
+                      Xuất bản bài viết
                     </button>
                   </form>
                 </section>
 
                 <section className="card card-pad">
-                  <h2 style={{ margin: '0 0 10px', fontSize: '1.08rem' }}>
-                    Hàng chờ kiểm duyệt bình luận ({pendingComments.length} chờ duyệt)
+                  <h2 style={{ margin: '0 0 12px', fontSize: '1.04rem', color: 'var(--ink-900)' }}>
+                    Kiểm duyệt bình luận ({pendingComments.length} chờ duyệt)
                   </h2>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                     {db.posts.flatMap((p) =>
@@ -1012,16 +1032,20 @@ export function AdminPortal() {
                         <div
                           key={cm.id}
                           style={{
-                            border: '1px solid var(--slate-200)',
-                            borderRadius: 9,
-                            padding: 10,
-                            background: cm.status === 'pending' ? 'var(--amber-50)' : '#fff',
+                            border: '1px solid var(--border)',
+                            borderRadius: 'var(--radius-sm)',
+                            padding: '11px 13px',
+                            background:
+                              cm.status === 'pending' ? 'var(--warn-soft)' : 'var(--bg-surface)',
                             fontSize: '0.83rem',
                           }}
                         >
                           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
-                            <strong>
-                              {cm.author_name} • <span style={{ fontWeight: 400 }}>{p.title.slice(0, 36)}...</span>
+                            <strong style={{ color: 'var(--ink-900)' }}>
+                              {cm.author_name}{' '}
+                              <span style={{ fontWeight: 400, color: 'var(--ink-500)' }}>
+                                · {p.title.slice(0, 34)}...
+                              </span>
                             </strong>
                             <span
                               className={`badge ${
@@ -1035,7 +1059,9 @@ export function AdminPortal() {
                               {cm.status}
                             </span>
                           </div>
-                          <div style={{ margin: '5px 0 8px' }}>{cm.content}</div>
+                          <div style={{ margin: '6px 0 8px', color: 'var(--ink-700)' }}>
+                            {cm.content}
+                          </div>
                           <div style={{ display: 'flex', gap: 6 }}>
                             {cm.status !== 'approved' && (
                               <button
@@ -1043,7 +1069,7 @@ export function AdminPortal() {
                                 className="btn btn-sm btn-primary"
                                 onClick={() => adminModerateComment(p.id, cm.id, 'approved')}
                               >
-                                ✓ Duyệt hiển thị
+                                Duyệt
                               </button>
                             )}
                             {cm.status !== 'hidden' && (
@@ -1052,7 +1078,7 @@ export function AdminPortal() {
                                 className="btn btn-sm btn-danger"
                                 onClick={() => adminModerateComment(p.id, cm.id, 'hidden')}
                               >
-                                Ẩn bình luận
+                                Ẩn
                               </button>
                             )}
                           </div>
@@ -1064,8 +1090,8 @@ export function AdminPortal() {
               </div>
 
               <section className="card card-pad">
-                <h2 style={{ margin: '0 0 10px', fontSize: '1.08rem' }}>
-                  Danh sách bài viết CMS (Gỡ bài có hiệu lực tức thì)
+                <h2 style={{ margin: '0 0 12px', fontSize: '1.04rem', color: 'var(--ink-900)' }}>
+                  Danh sách bài viết
                 </h2>
                 <div className="table-wrap">
                   <table className="data-table">
@@ -1081,8 +1107,8 @@ export function AdminPortal() {
                       {db.posts.map((p) => (
                         <tr key={p.id}>
                           <td>
-                            <strong>{p.title}</strong>
-                            <div style={{ fontSize: '0.75rem', color: 'var(--slate-500)' }}>
+                            <strong style={{ color: 'var(--ink-900)' }}>{p.title}</strong>
+                            <div style={{ fontSize: '0.75rem', color: 'var(--ink-500)' }}>
                               /tin-tuc/{p.slug}
                             </div>
                           </td>
@@ -1101,7 +1127,7 @@ export function AdminPortal() {
                                 className="btn btn-sm btn-danger"
                                 onClick={() => adminTogglePostPublish(p.id, 'archived')}
                               >
-                                Gỡ bài ngay
+                                Gỡ bài
                               </button>
                             ) : (
                               <button
@@ -1109,7 +1135,7 @@ export function AdminPortal() {
                                 className="btn btn-sm btn-primary"
                                 onClick={() => adminTogglePostPublish(p.id, 'published')}
                               >
-                                Xuất bản lại
+                                Xuất bản
                               </button>
                             )}
                           </td>
@@ -1122,13 +1148,13 @@ export function AdminPortal() {
             </div>
           )}
 
-          {/* 6. KHUYẾN MÃI, COUPON & CRM KHÁCH HÀNG */}
+          {/* 6. KHUYẾN MÃI & CRM */}
           {subPath.startsWith('promotions') && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
               <div className="grid-2">
                 <section className="card card-pad">
-                  <h2 style={{ margin: '0 0 10px', fontSize: '1.08rem' }}>
-                    Phát hành Mã giảm giá mới (Chỉ Admin Toàn Chuỗi)
+                  <h2 style={{ margin: '0 0 12px', fontSize: '1.04rem', color: 'var(--ink-900)' }}>
+                    Tạo mã giảm giá mới
                   </h2>
                   <form
                     onSubmit={(e) => {
@@ -1151,16 +1177,16 @@ export function AdminPortal() {
                   >
                     <div className="grid-2">
                       <div className="field-group">
-                        <label className="field-label">Mã Coupon</label>
+                        <label className="field-label">Mã giảm giá</label>
                         <input
                           className="input"
-                          placeholder="VD: TET2027"
+                          placeholder="Ví dụ: TET2027"
                           value={cpCode}
                           onChange={(e) => setCpCode(e.target.value.toUpperCase())}
                         />
                       </div>
                       <div className="field-group">
-                        <label className="field-label">Hạng yêu cầu</label>
+                        <label className="field-label">Hạng áp dụng</label>
                         <select
                           className="select"
                           value={cpTier ?? ''}
@@ -1172,7 +1198,7 @@ export function AdminPortal() {
                             )
                           }
                         >
-                          <option value="">Tất cả hạng</option>
+                          <option value="">Mọi khách hàng</option>
                           <option value="SILVER">Từ Hạng Bạc</option>
                           <option value="GOLD">Chỉ Hạng Vàng</option>
                         </select>
@@ -1180,7 +1206,7 @@ export function AdminPortal() {
                     </div>
                     <div className="grid-3">
                       <div className="field-group">
-                        <label className="field-label">Loại giảm</label>
+                        <label className="field-label">Hình thức</label>
                         <select
                           className="select"
                           value={cpType}
@@ -1193,10 +1219,10 @@ export function AdminPortal() {
                         </select>
                       </div>
                       <div className="field-group">
-                        <label className="field-label">Giá trị</label>
+                        <label className="field-label">Mức giảm</label>
                         <input
                           type="number"
-                          className="input"
+                          className="input tabular"
                           value={cpVal}
                           onChange={(e) =>
                             setCpVal(Number.parseInt(e.target.value, 10) || 0)
@@ -1204,10 +1230,10 @@ export function AdminPortal() {
                         />
                       </div>
                       <div className="field-group">
-                        <label className="field-label">Trần giảm (VND)</label>
+                        <label className="field-label">Giảm tối đa</label>
                         <input
                           type="number"
-                          className="input"
+                          className="input tabular"
                           value={cpMax}
                           onChange={(e) =>
                             setCpMax(Number.parseInt(e.target.value, 10) || 0)
@@ -1219,7 +1245,7 @@ export function AdminPortal() {
                       <label className="field-label">Đơn hàng tối thiểu (VND)</label>
                       <input
                         type="number"
-                        className="input"
+                        className="input tabular"
                         value={cpMin}
                         onChange={(e) =>
                           setCpMin(Number.parseInt(e.target.value, 10) || 0)
@@ -1227,33 +1253,34 @@ export function AdminPortal() {
                       />
                     </div>
                     <button type="submit" className="btn btn-primary btn-sm">
-                      Tạo mã giảm giá
+                      Phát hành mã
                     </button>
                   </form>
                 </section>
 
                 <section className="card card-pad">
-                  <h2 style={{ margin: '0 0 10px', fontSize: '1.08rem' }}>
-                    Danh sách Mã giảm giá đang hoạt động
+                  <h2 style={{ margin: '0 0 12px', fontSize: '1.04rem', color: 'var(--ink-900)' }}>
+                    Mã giảm giá đang mở
                   </h2>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     {db.coupons.map((cp) => (
                       <div
                         key={cp.id}
+                        className="tabular"
                         style={{
-                          padding: 10,
-                          border: '1px solid var(--slate-200)',
-                          borderRadius: 8,
+                          padding: '10px 12px',
+                          border: '1px solid var(--border)',
+                          borderRadius: 'var(--radius-sm)',
                           fontSize: '0.82rem',
                         }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                          <strong>{cp.code}</strong>
-                          <span className="badge badge-emerald">
+                          <strong style={{ color: 'var(--ink-900)' }}>{cp.code}</strong>
+                          <span className="badge badge-slate">
                             Đã dùng {cp.used_count}/{cp.usage_limit}
                           </span>
                         </div>
-                        <div style={{ color: 'var(--slate-600)', marginTop: 2 }}>
+                        <div style={{ color: 'var(--ink-600)', marginTop: 3 }}>
                           {cp.description}
                         </div>
                       </div>
@@ -1263,18 +1290,18 @@ export function AdminPortal() {
               </div>
 
               <section className="card card-pad">
-                <h2 style={{ margin: '0 0 10px', fontSize: '1.08rem' }}>
-                  Hồ sơ Khách hàng Thành viên CRM (/api/v1/admin/customers)
+                <h2 style={{ margin: '0 0 12px', fontSize: '1.04rem', color: 'var(--ink-900)' }}>
+                  Khách hàng thành viên (CRM)
                 </h2>
                 <div className="table-wrap">
-                  <table className="data-table">
+                  <table className="data-table tabular">
                     <thead>
                       <tr>
-                        <th>Mã KH / Họ tên</th>
-                        <th>Hạng & Chi tiêu 365 ngày</th>
+                        <th>Khách hàng</th>
+                        <th>Hạng & Chi tiêu năm</th>
                         <th>Điểm khả dụng</th>
-                        <th>Tags & Ghi chú CRM</th>
-                        <th>Chăm sóc điểm</th>
+                        <th>Ghi chú chăm sóc</th>
+                        <th>Điều chỉnh</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1285,9 +1312,9 @@ export function AdminPortal() {
                           return (
                             <tr key={u.user_id}>
                               <td>
-                                <strong>{c.full_name}</strong>
-                                <div style={{ fontSize: '0.75rem', color: 'var(--slate-500)' }}>
-                                  {c.customer_code} • {c.phone}
+                                <strong style={{ color: 'var(--ink-900)' }}>{c.full_name}</strong>
+                                <div style={{ fontSize: '0.75rem', color: 'var(--ink-500)' }}>
+                                  {c.customer_code} · {c.phone}
                                 </div>
                               </td>
                               <td>
@@ -1303,8 +1330,8 @@ export function AdminPortal() {
                                 (Giữ: {c.loyalty.reserved_points})
                               </td>
                               <td style={{ fontSize: '0.78rem' }}>
-                                <div>{c.tags.join(' • ')}</div>
-                                <div style={{ color: 'var(--slate-500)' }}>
+                                <div>{c.tags.join(' · ')}</div>
+                                <div style={{ color: 'var(--ink-500)' }}>
                                   {c.crm_notes[0] ?? '—'}
                                 </div>
                               </td>
@@ -1316,11 +1343,11 @@ export function AdminPortal() {
                                     adminAdjustCustomerPoints(
                                       u.user_id,
                                       10,
-                                      'Tri ân khách hàng thân thiết CSKH',
+                                      'Cộng điểm chăm sóc khách hàng',
                                     )
                                   }
                                 >
-                                  +10 điểm CSKH
+                                  +10 điểm
                                 </button>
                               </td>
                             </tr>
@@ -1333,16 +1360,16 @@ export function AdminPortal() {
             </div>
           )}
 
-          {/* 7. NHÂN SỰ, CA POS, SETING_SYSTEM & AUDIT LOGS */}
+          {/* 7. SYSTEM SETTINGS & POS */}
           {subPath.startsWith('system') && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
               <div className="grid-2">
                 <section className="card card-pad">
-                  <h2 style={{ margin: '0 0 6px', fontSize: '1.08rem' }}>
-                    Cấu hình Hệ thống <code>seting_system</code> (DB + Cache-first)
+                  <h2 style={{ margin: '0 0 6px', fontSize: '1.04rem', color: 'var(--ink-900)' }}>
+                    Tham số vận hành hệ thống
                   </h2>
-                  <p style={{ margin: '0 0 12px', fontSize: '0.8rem', color: 'var(--slate-500)' }}>
-                    Khớp trực tiếp với module <code>/api/v1/admin/seting-system</code> vừa thêm trên nhánh <code>feature/api</code>. Thử đổi giá trị 1 điểm sang VND rồi quay lại trang Thanh toán để thấy Quote đổi tức thì!
+                  <p style={{ margin: '0 0 12px', fontSize: '0.8rem', color: 'var(--ink-500)' }}>
+                    Đồng bộ với bảng cấu hình trung tâm và áp dụng ngay cho công thức tính giá.
                   </p>
 
                   <form
@@ -1369,13 +1396,13 @@ export function AdminPortal() {
                       ))}
                     </select>
                     <input
-                      className="input"
-                      style={{ width: 110 }}
+                      className="input tabular"
+                      style={{ width: 104 }}
                       value={settingVal}
                       onChange={(e) => setSettingVal(e.target.value)}
                     />
                     <button type="submit" className="btn btn-primary btn-sm">
-                      Lưu & Sync Cache
+                      Cập nhật
                     </button>
                   </form>
 
@@ -1383,18 +1410,19 @@ export function AdminPortal() {
                     {db.systemSettings.map((s) => (
                       <div
                         key={s.id}
+                        className="tabular"
                         style={{
-                          padding: '8px 10px',
-                          background: 'var(--slate-50)',
-                          borderRadius: 8,
+                          padding: '9px 11px',
+                          background: 'var(--bg-subtle)',
+                          borderRadius: 'var(--radius-sm)',
                           fontSize: '0.81rem',
                         }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                          <code>{s.key}</code>
+                          <span style={{ fontWeight: 600, color: 'var(--ink-900)' }}>{s.key}</span>
                           <strong>{s.value}</strong>
                         </div>
-                        <div style={{ color: 'var(--slate-500)', fontSize: '0.75rem' }}>
+                        <div style={{ color: 'var(--ink-500)', fontSize: '0.75rem', marginTop: 2 }}>
                           {s.description}
                         </div>
                       </div>
@@ -1403,40 +1431,41 @@ export function AdminPortal() {
                 </section>
 
                 <section className="card card-pad">
-                  <h2 style={{ margin: '0 0 8px', fontSize: '1.08rem' }}>
-                    Đối soát két tiền Ca máy POS (Trang 15 Đặc tả)
+                  <h2 style={{ margin: '0 0 6px', fontSize: '1.04rem', color: 'var(--ink-900)' }}>
+                    Đối soát két tiền mặt POS
                   </h2>
-                  <p style={{ margin: '0 0 12px', fontSize: '0.8rem', color: 'var(--slate-500)' }}>
-                    Công thức: <code>Kỳ vọng = Đầu ca + Bán tiền mặt + COD nộp máy − Chi hoàn tiền mặt</code> (Không cộng doanh số QR vào két tiền mặt).
+                  <p style={{ margin: '0 0 12px', fontSize: '0.8rem', color: 'var(--ink-500)' }}>
+                    Tiền kỳ vọng = Đầu ca + Bán tiền mặt + COD nộp quầy − Hoàn tiền mặt.
                   </p>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                     {db.posShifts.map((sh) => (
                       <div
                         key={sh.id}
+                        className="tabular"
                         style={{
-                          border: '1px solid var(--slate-200)',
-                          borderRadius: 10,
-                          padding: 12,
+                          border: '1px solid var(--border)',
+                          borderRadius: 'var(--radius-sm)',
+                          padding: '12px 14px',
                           fontSize: '0.83rem',
                         }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                          <strong>
-                            {sh.terminal_code} • {sh.branch_name}
+                          <strong style={{ color: 'var(--ink-900)' }}>
+                            {sh.terminal_code} · {sh.branch_name}
                           </strong>
                           <span
                             className={`badge ${sh.status === 'open' ? 'badge-emerald' : 'badge-slate'}`}
                           >
-                            Ca {sh.status.toUpperCase()}
+                            {sh.status === 'open' ? 'Đang mở ca' : 'Đã chốt ca'}
                           </span>
                         </div>
-                        <div style={{ marginTop: 4, color: 'var(--slate-600)' }}>
-                          Thu ngân: {sh.cashier_name} • Đầu ca: {formatVnd(sh.opening_cash_vnd)} • Bán TM:{' '}
-                          {formatVnd(sh.cash_sales_vnd)} • COD nộp: {formatVnd(sh.cod_deposited_vnd)} • Hoàn TM: −
+                        <div style={{ marginTop: 5, color: 'var(--ink-600)' }}>
+                          Thu ngân: {sh.cashier_name} · Đầu ca: {formatVnd(sh.opening_cash_vnd)} · Bán TM:{' '}
+                          {formatVnd(sh.cash_sales_vnd)} · COD: {formatVnd(sh.cod_deposited_vnd)} · Hoàn: −
                           {formatVnd(sh.cash_refunds_vnd)}
                         </div>
-                        <div style={{ marginTop: 4, fontWeight: 700, color: 'var(--emerald-700)' }}>
-                          Tiền kỳ vọng trong két: {formatVnd(sh.expected_cash_vnd)}
+                        <div style={{ marginTop: 5, fontWeight: 700, color: 'var(--brand)' }}>
+                          Số dư kỳ vọng: {formatVnd(sh.expected_cash_vnd)}
                         </div>
                       </div>
                     ))}
@@ -1446,28 +1475,28 @@ export function AdminPortal() {
 
               <div className="grid-2">
                 <section className="card card-pad">
-                  <h2 style={{ margin: '0 0 10px', fontSize: '1.08rem' }}>
-                    Nhân sự & Phân công Ca làm việc
+                  <h2 style={{ margin: '0 0 12px', fontSize: '1.04rem', color: 'var(--ink-900)' }}>
+                    Nhân sự trong ca
                   </h2>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     {db.staff.map((st) => (
                       <div
                         key={st.id}
                         style={{
-                          padding: 10,
-                          border: '1px solid var(--slate-200)',
-                          borderRadius: 8,
+                          padding: '10px 12px',
+                          border: '1px solid var(--border)',
+                          borderRadius: 'var(--radius-sm)',
                           fontSize: '0.82rem',
                         }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                          <strong>
-                            {st.name} ({st.role_name})
+                          <strong style={{ color: 'var(--ink-900)' }}>
+                            {st.name} · {st.role_name}
                           </strong>
-                          <span className="badge badge-emerald">{st.scope_type}</span>
+                          <span className="badge badge-slate">{st.scope_type}</span>
                         </div>
-                        <div style={{ color: 'var(--slate-500)', marginTop: 2 }}>
-                          {st.branch_name} • {st.shift_label}
+                        <div style={{ color: 'var(--ink-500)', marginTop: 3 }}>
+                          {st.branch_name} · {st.shift_label}
                         </div>
                       </div>
                     ))}
@@ -1475,29 +1504,30 @@ export function AdminPortal() {
                 </section>
 
                 <section className="card card-pad">
-                  <h2 style={{ margin: '0 0 10px', fontSize: '1.08rem' }}>
-                    Nhật ký Kiểm toán <code>audit_logs</code>
+                  <h2 style={{ margin: '0 0 12px', fontSize: '1.04rem', color: 'var(--ink-900)' }}>
+                    Nhật ký thao tác quản trị
                   </h2>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     {db.auditLogs.slice(0, 8).map((log) => (
                       <div
                         key={log.id}
+                        className="tabular"
                         style={{
-                          padding: '8px 10px',
-                          background: 'var(--slate-50)',
-                          borderRadius: 8,
+                          padding: '9px 11px',
+                          background: 'var(--bg-subtle)',
+                          borderRadius: 'var(--radius-sm)',
                           fontSize: '0.79rem',
                         }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                          <strong>{log.action}</strong>
-                          <code>{log.request_id}</code>
+                          <strong style={{ color: 'var(--ink-900)' }}>{log.action}</strong>
+                          <span style={{ color: 'var(--ink-400)' }}>{log.request_id}</span>
                         </div>
-                        <div style={{ color: 'var(--slate-700)', marginTop: 2 }}>
+                        <div style={{ color: 'var(--ink-700)', marginTop: 2 }}>
                           {log.target_label}
                         </div>
-                        <div style={{ color: 'var(--slate-400)', fontSize: '0.73rem', marginTop: 2 }}>
-                          {log.actor_name} • {log.branch_label} • {formatDateTimeVn(log.created_at)}
+                        <div style={{ color: 'var(--ink-400)', fontSize: '0.73rem', marginTop: 2 }}>
+                          {log.actor_name} · {log.branch_label} · {formatDateTimeVn(log.created_at)}
                         </div>
                       </div>
                     ))}
@@ -1509,6 +1539,7 @@ export function AdminPortal() {
         </main>
       </div>
 
+      <DemoIntegrationBar />
       <ToastViewport />
     </>
   )

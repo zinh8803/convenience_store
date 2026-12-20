@@ -1,6 +1,8 @@
+import { createProductIllustration, type ProductVisualKind } from './productArtwork'
+
 export function formatVnd(amount: number): string {
   const rounded = Math.round(amount)
-  return `${rounded.toLocaleString('vi-VN')} ₫`
+  return `${rounded.toLocaleString('vi-VN')}₫`
 }
 
 export function formatDateTimeVn(isoString: string | null | undefined): string {
@@ -75,37 +77,12 @@ export function generateRequestId(): string {
 }
 
 export function createArtworkSvg(
-  emoji: string,
+  _legacyIcon: string,
   title: string,
-  accentStart: string,
-  accentEnd: string,
+  _accentStart?: string,
+  _accentEnd?: string,
   tag?: string,
+  visualKind: ProductVisualKind = 'editorial_lunch',
 ): string {
-  const safeTitle = title
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .slice(0, 28)
-  const safeTag = (tag ?? 'FRESHMART 24/7')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280" width="400" height="280">
-    <defs>
-      <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="${accentStart}" />
-        <stop offset="100%" stop-color="${accentEnd}" />
-      </linearGradient>
-    </defs>
-    <rect width="400" height="280" rx="20" fill="url(#bg)" />
-    <circle cx="330" cy="52" r="76" fill="rgba(255,255,255,0.14)" />
-    <circle cx="64" cy="238" r="64" fill="rgba(255,255,255,0.1)" />
-    <rect x="24" y="22" width="136" height="28" rx="14" fill="rgba(255,255,255,0.22)" />
-    <text x="92" y="40" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">${safeTag}</text>
-    <text x="200" y="152" font-family="Segoe UI Emoji, Apple Color Emoji, sans-serif" font-size="74" text-anchor="middle">${emoji}</text>
-    <text x="200" y="236" font-family="Segoe UI, system-ui, sans-serif" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle">${safeTitle}</text>
-  </svg>`
-
-  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
+  return createProductIllustration(visualKind, tag ?? title.slice(0, 18))
 }

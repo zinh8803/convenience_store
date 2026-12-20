@@ -23,7 +23,7 @@ import type {
   StorefrontSku,
   SystemSettingRecord,
 } from '../types/domain'
-import { createArtworkSvg } from '../utils/format'
+import { createProductIllustration } from '../utils/productArtwork'
 
 export interface BranchSkuOverride {
   branch_id: string
@@ -442,11 +442,11 @@ export function createInitialMockDatabase(): MockDatabaseState {
       parent_id: null,
       name: 'Đồ ăn chế biến sẵn',
       slug: 'do-an-che-bien',
-      icon: '🍱',
+      icon: 'utensils',
       sort_order: 1,
       children: [
-        { id: 'cat-11', parent_id: 'cat-1', name: 'Cơm hộp nóng', slug: 'com-hop-nong', icon: '🍛', sort_order: 1 },
-        { id: 'cat-12', parent_id: 'cat-1', name: 'Bánh mì & Onigiri', slug: 'banh-mi-onigiri', icon: '🍙', sort_order: 2 },
+        { id: 'cat-11', parent_id: 'cat-1', name: 'Cơm hộp nóng', slug: 'com-hop-nong', icon: 'utensils', sort_order: 1 },
+        { id: 'cat-12', parent_id: 'cat-1', name: 'Bánh mì & Onigiri', slug: 'banh-mi-onigiri', icon: 'utensils', sort_order: 2 },
       ],
     },
     {
@@ -454,11 +454,11 @@ export function createInitialMockDatabase(): MockDatabaseState {
       parent_id: null,
       name: 'Đồ uống & Giải khát',
       slug: 'do-uong-giai-khat',
-      icon: '🥤',
+      icon: 'cup',
       sort_order: 2,
       children: [
-        { id: 'cat-21', parent_id: 'cat-2', name: 'Nước ép & Trà lạnh', slug: 'nuoc-ep-tra-lanh', icon: '🍊', sort_order: 1 },
-        { id: 'cat-22', parent_id: 'cat-2', name: 'Cà phê & Nước khoáng', slug: 'ca-phe-nuoc-khoang', icon: '☕', sort_order: 2 },
+        { id: 'cat-21', parent_id: 'cat-2', name: 'Nước ép & Trà lạnh', slug: 'nuoc-ep-tra-lanh', icon: 'cup', sort_order: 1 },
+        { id: 'cat-22', parent_id: 'cat-2', name: 'Cà phê & Nước khoáng', slug: 'ca-phe-nuoc-khoang', icon: 'cup', sort_order: 2 },
       ],
     },
     {
@@ -466,7 +466,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
       parent_id: null,
       name: 'Đồ đóng hộp & Mì gói',
       slug: 'do-dong-hop-mi-goi',
-      icon: '🥫',
+      icon: 'can',
       sort_order: 3,
     },
     {
@@ -474,7 +474,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
       parent_id: null,
       name: 'Sữa & Tráng miệng lạnh',
       slug: 'sua-trang-mieng',
-      icon: '🍮',
+      icon: 'dairy',
       sort_order: 4,
     },
     {
@@ -482,7 +482,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
       parent_id: null,
       name: 'Đồ dùng tiện lợi 24/7',
       slug: 'do-dung-tien-loi',
-      icon: '🧻',
+      icon: 'home',
       sort_order: 5,
     },
   ]
@@ -513,7 +513,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
           'Đùi gà áp chảo sốt Teriyaki đậm đà ăn kèm cơm gạo Nhật dẻo, bông cải xanh và trứng cuộn tamago chế biến mới trong ngày.',
         images: [
           {
-            file_path: createArtworkSvg('🍱', 'Cơm gà sốt Teriyaki', '#059669', '#047857', 'GIỜ VÀNG -25%'),
+            file_path: createProductIllustration('bento_teriyaki', '380G'),
             alt_text: 'Cơm gà sốt Teriyaki hộp 380g',
           },
         ],
@@ -543,7 +543,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
         description: 'Nước khoáng thiên nhiên đóng chai tại nguồn, bù khoáng nhẹ nhàng sảng khoái cả ngày.',
         images: [
           {
-            file_path: createArtworkSvg('💧', 'FreshAqua 500ml', '#0284c7', '#0369a1', 'ƯỚP LẠNH SẴN'),
+            file_path: createProductIllustration('water_bottle', '500ML'),
             alt_text: 'Nước khoáng FreshAqua 500ml',
           },
         ],
@@ -573,7 +573,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
         description: 'Nước ép cam Valencia giàu Vitamin C tự nhiên, không thêm đường tinh luyện.',
         images: [
           {
-            file_path: createArtworkSvg('🍊', 'Nước ép cam 250ml', '#ea580c', '#c2410c', '100% CAM TƯƠI'),
+            file_path: createProductIllustration('orange_juice', '250ML'),
             alt_text: 'Nước ép cam Valencia 250ml',
           },
         ],
@@ -603,7 +603,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
         description: 'Thịt bò Úc cắt vuông xào lửa lớn cùng ớt chuông, hành tây, sốt tiêu đen và trứng ốp la lòng đào.',
         images: [
           {
-            file_path: createArtworkSvg('🍛', 'Cơm bò lúc lắc', '#b45309', '#92400e', 'MÓN NÓNG BÁN CHẠY'),
+            file_path: createProductIllustration('bento_beef', '400G'),
             alt_text: 'Cơm bò lúc lắc tiêu đen',
           },
         ],
@@ -633,7 +633,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
         description: 'Gạo Koshihikari dẻo thơm bọc nhân cá hồi Na Uy nướng xé phay trộn sốt mayonnaise béo nhẹ.',
         images: [
           {
-            file_path: createArtworkSvg('🍙', 'Onigiri Cá hồi Mayo', '#0f766e', '#115e59', 'BỮA SÁNG NHANH'),
+            file_path: createProductIllustration('onigiri', '120G'),
             alt_text: 'Cơm nắm Onigiri cá hồi nướng',
           },
         ],
@@ -663,7 +663,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
         description: 'Bánh mì baguette tươi kẹp jambon xông khói, phô mai cheddar tan chảy và sốt bơ tỏi thơm lừng.',
         images: [
           {
-            file_path: createArtworkSvg('🥖', 'Bánh mì phô mai bơ tỏi', '#d97706', '#b45309', 'NƯỚNG GIÒN 2 PHÚT'),
+            file_path: createProductIllustration('banh_mi', '160G'),
             alt_text: 'Bánh mì thịt nguội bơ tỏi',
           },
         ],
@@ -693,7 +693,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
         description: 'Hạt Robusta Buôn Ma Thuột rang mộc đậm vị kết hợp sữa đặc béo thơm chuẩn gu Sài Gòn.',
         images: [
           {
-            file_path: createArtworkSvg('☕', 'Cà phê sữa đá Sài Gòn', '#78350f', '#451a03', 'TÁCH ĐÁ RIÊNG'),
+            file_path: createProductIllustration('iced_coffee', '450ML'),
             alt_text: 'Cà phê sữa đá Sài Gòn',
           },
         ],
@@ -723,7 +723,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
         description: 'Lốc tiết kiệm 6 chai trà Ô Long thanh mát chứa OTPP giảm hấp thu chất béo, không đường.',
         images: [
           {
-            file_path: createArtworkSvg('🍵', 'Lốc 6 Trà Ô Long 0đ', '#15803d', '#166534', 'LỐC TIẾT KIỆM'),
+            file_path: createProductIllustration('tea_pack6', '6 x 450ML'),
             alt_text: 'Lốc 6 chai trà ô long',
           },
         ],
@@ -753,7 +753,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
         description: 'Thịt cá ngừ phi lê nguyên miếng giàu Omega-3 & đạm, tiện lợi trộn salad hoặc ăn kèm bánh mì.',
         images: [
           {
-            file_path: createArtworkSvg('🥫', 'Cá ngừ hộp 155g', '#1d4ed8', '#1e40af', 'XUẤT THEO FEFO'),
+            file_path: createProductIllustration('tuna_can', '155G'),
             alt_text: 'Cá ngừ ngâm dầu 155g',
           },
         ],
@@ -783,7 +783,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
         description: 'Sợi mì dai to quyện sốt tương đen Chunjang rang thơm dịu, tiện dùng cho bữa khuya.',
         images: [
           {
-            file_path: createArtworkSvg('🍜', 'Mì trộn tương đen tô', '#4338ca', '#3730a3', 'ĂN KHỦYA 24/7'),
+            file_path: createProductIllustration('ramen_bowl', '140G'),
             alt_text: 'Mì trộn tương đen tô 140g',
           },
         ],
@@ -813,7 +813,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
         description: '100% sữa tươi thanh trùng công nghệ Nhật Bản giữ trọn hương vị béo thanh tự nhiên.',
         images: [
           {
-            file_path: createArtworkSvg('🥛', 'Sữa thanh trùng 946ml', '#0369a1', '#075985', 'CHUỖI LẠNH 4°C'),
+            file_path: createProductIllustration('milk_carton', '946ML'),
             alt_text: 'Sữa tươi thanh trùng 946ml',
           },
         ],
@@ -843,7 +843,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
         description: 'Bánh flan mềm mịn núng nính hòa quyện lớp sốt caramel cà phê thơm nhẹ.',
         images: [
           {
-            file_path: createArtworkSvg('🍮', 'Bánh Flan Caramel x2', '#ca8a04', '#a16207', 'TRÁNG MIỆNG MÁT'),
+            file_path: createProductIllustration('flan_duo', '2 x 90G'),
             alt_text: 'Bánh flan caramel bộ 2 hũ',
           },
         ],
@@ -873,7 +873,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
         description: 'Vải không dệt mềm mịn, chiết xuất trà xanh dịu nhẹ an toàn cho da tay.',
         images: [
           {
-            file_path: createArtworkSvg('🧻', 'Khăn ướt trà xanh 80 tờ', '#0d9488', '#0f766e', 'KHÔNG CỒN'),
+            file_path: createProductIllustration('wet_wipes', '80 SHEETS'),
             alt_text: 'Khăn giấy ướt 80 tờ',
           },
         ],
@@ -903,7 +903,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
         description: 'Pin kiềm chuẩn 1.5V bền bỉ gấp 5 lần pin thường cho thiết bị gia dụng hàng ngày.',
         images: [
           {
-            file_path: createArtworkSvg('🔋', 'Pin kiềm AA (Vỉ 4)', '#475569', '#334155', 'TIỆN ÍCH 24/7'),
+            file_path: createProductIllustration('batteries', 'AA x 4'),
             alt_text: 'Vỉ 4 viên pin kiềm AA',
           },
         ],
@@ -1198,7 +1198,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
       subtitle:
         'Chế biến mới mỗi sáng tại bếp chi nhánh, cộng dồn mã Thành viên Bạc (BAC10) & hỗ trợ phí giao siêu tốc 18 phút!',
       badge: 'FLASH LUNCH 11:00 – 13:00',
-      image_path: createArtworkSvg('🍱', 'Combo Trưa Nóng Hổi -25%', '#047857', '#065f46', 'ƯU ĐÃI TOÀN CHUỖI'),
+      image_path: createProductIllustration('editorial_lunch', 'LUNCH OFFER'),
       target_url: '/san-pham?category=cat-1',
       placement: 'hero',
       branch_id: null,
@@ -1213,7 +1213,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
       subtitle:
         'Mua tại Web, App hoặc đọc số điện thoại tại quầy POS đều tích điểm tới 3% và đổi điểm an toàn qua xác thực OTP.',
       badge: 'FRESHMART REWARDS',
-      image_path: createArtworkSvg('🎁', 'Đặc Quyền Thành Viên Bạc & Vàng', '#b45309', '#78350f', 'CRM LOYALTY'),
+      image_path: createProductIllustration('editorial_fefo', 'MEMBER REWARDS'),
       target_url: '/tai-khoan',
       placement: 'promo_strip',
       branch_id: null,
@@ -1239,7 +1239,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
         'Kết hợp chương trình Giờ vàng trưa giảm 25%, mã BAC10 cho hạng Bạc và đổi 16 điểm thưởng giúp tiết kiệm ngay 31.000đ.',
       content:
         'Từ 11:00 đến trước 13:00 hàng ngày, toàn bộ dòng Cơm hộp Nhật Bản FreshKitchen được giảm tự động 25% ngay tại chi nhánh bạn chọn.\n\nĐặc biệt, hệ thống tính giá của FreshMart cho phép cộng dồn ưu đãi theo giờ với 01 mã thành viên (ví dụ BAC10 giảm thêm 10% trên phần giá sau giờ vàng) và đổi điểm thưởng tối đa 20% giá trị đơn hàng.\n\nMọi thực phẩm tươi đều được quản lý theo lô FEFO (First Expired, First Out), đảm bảo thời hạn sử dụng an toàn và giao nóng tận sảnh văn phòng chỉ trong 18–25 phút.',
-      cover_path: createArtworkSvg('🍱', 'Combo Trưa 74.000đ', '#059669', '#0f766e', 'CẨM NANG MUA SẮM'),
+      cover_path: createProductIllustration('editorial_lunch', 'FRESHMART GUIDE'),
       status: 'published',
       allow_comments: true,
       published_at: '2026-12-18T02:30:00Z',
@@ -1293,7 +1293,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
         'Ghé FreshMart bất kỳ khung giờ nào để thưởng thức cơm nắm rong biển giòn rụm cùng ly cà phê Robusta đậm đà.',
       content:
         'Hiểu nhịp sống bận rộn tại TP.HCM, đội ngũ bếp trung tâm FreshKitchen vừa chính thức lên kệ dòng Onigiri cá hồi nướng sốt Mayo và bánh mì phô mai bơ tỏi nướng nóng tại quầy.\n\nTất cả các lô sản phẩm chế biến đều có tem giờ xuất xưởng và tự động khóa bán trên hệ thống trước mốc hết hạn an toàn để khách hàng yên tâm tuyệt đối khi đặt qua Web và App.',
-      cover_path: createArtworkSvg('🍙', 'Onigiri & Cà Phê Sáng', '#0f766e', '#1e3a8a', 'THỰC ĐƠN MỚI'),
+      cover_path: createProductIllustration('editorial_morning', 'NEW MENU'),
       status: 'published',
       allow_comments: true,
       published_at: '2026-12-19T01:00:00Z',
@@ -1310,7 +1310,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
         'Mọi sản phẩm sữa thanh trùng, nước ép tươi và cơm hộp đều được kiểm tra hạn lô tự động ngay từ bước giữ hàng.',
       content:
         'Khác với cách trừ tồn kho tổng thông thường, FreshMart theo dõi tồn kho chi tiết tới từng mã lô (Lot) và hạn sử dụng.\n\nKhi bạn đặt đơn trực tuyến, hệ thống tự động giữ chỗ từ lô hợp lệ còn đủ thời gian sử dụng an toàn tính tới thời điểm giao dự kiến, tuyệt đối không xuất thực phẩm cận hạn bị cách ly.',
-      cover_path: createArtworkSvg('🛡️', 'Chuẩn Kho Lô FEFO An Toàn', '#1d4ed8', '#1e3a8a', 'CHẤT LƯỢNG CHUỖI'),
+      cover_path: createProductIllustration('editorial_fefo', 'QUALITY CONTROL'),
       status: 'published',
       allow_comments: true,
       published_at: '2026-12-16T03:00:00Z',
@@ -1963,7 +1963,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
   }
 }
 
-const MOCK_STORAGE_KEY = 'freshmart_mock_db_v1'
+const MOCK_STORAGE_KEY = 'freshmart_mock_db_v2'
 
 export function loadMockDatabase(): MockDatabaseState {
   if (typeof window === 'undefined') {

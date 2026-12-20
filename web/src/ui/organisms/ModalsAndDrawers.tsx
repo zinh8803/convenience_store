@@ -1,3 +1,18 @@
+import {
+  AlertTriangle,
+  ArrowRight,
+  Clock,
+  Database,
+  MapPin,
+  Package,
+  RefreshCw,
+  ShieldAlert,
+  ShoppingBag,
+  SlidersHorizontal,
+  Store,
+  X,
+} from 'lucide-react'
+import { useState } from 'react'
 import { DEMO_ACCOUNTS } from '../../data/mockDatabase'
 import { useStore } from '../../state/storeContext'
 import type { StorefrontSku } from '../../types/domain'
@@ -16,80 +31,130 @@ export function DemoIntegrationBar() {
     resetAllDemoData,
   } = useStore()
   const { location } = useRouterLocation()
+  const [open, setOpen] = useState(false)
   const isAdminRoute = location.pathname.startsWith('/admin')
 
   return (
-    <div className="demo-bar">
-      <div className="demo-bar-inner">
-        <div className="demo-bar-group">
-          <span style={{ fontWeight: 700, color: '#6ee7b7' }}>
-            ● Nhánh feature/web
-          </span>
-          <span>Nguồn dữ liệu:</span>
-          <button
-            type="button"
-            className={`demo-pill-btn ${apiMode === 'mock' ? 'active' : ''}`}
-            onClick={() => void toggleApiMode('mock')}
-          >
-            Fake Data (Mock)
-          </button>
-          <button
-            type="button"
-            className={`demo-pill-btn ${apiMode === 'api' ? 'active' : ''}`}
-            onClick={() => void toggleApiMode('api')}
-            title="Thử ping /api/v1/health của nhánh dev sau khi merge MR API"
-          >
-            Laravel API (/api/v1)
-            {apiMode === 'api' && apiLiveStatus === 'connected' ? ' ✓' : ''}
-            {apiMode === 'api' && apiLiveStatus === 'unreachable' ? ' (Fallback)' : ''}
-          </button>
-        </div>
-
-        <div className="demo-bar-group">
-          <label htmlFor="demo-persona-select">Vai trò thử nhanh:</label>
-          <select
-            id="demo-persona-select"
-            className="demo-select"
-            value={currentUser?.user_id ?? ''}
-            onChange={(e) => {
-              const val = e.target.value
-              if (val) switchDemoAccount(val)
+    <div className="dev-dock">
+      {open && (
+        <div className="dev-dock-popover">
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: 10,
             }}
           >
-            {!currentUser && <option value="">-- Khách vãng lai (Chưa đăng nhập) --</option>}
-            {DEMO_ACCOUNTS.map((acc) => (
-              <option key={acc.id} value={acc.id}>
-                {acc.label}
-              </option>
-            ))}
-          </select>
+            <strong style={{ fontSize: '0.84rem', color: 'var(--ink-900)' }}>
+              Cấu hình môi trường Demo
+            </strong>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              style={{
+                border: 'none',
+                background: 'transparent',
+                color: 'var(--ink-500)',
+                padding: 2,
+                display: 'inline-flex',
+              }}
+            >
+              <X size={15} />
+            </button>
+          </div>
 
-          <button
-            type="button"
-            className="demo-pill-btn amber"
-            onClick={() => {
-              if (isAdminRoute) {
-                navigateTo('/')
-              } else {
-                if (!currentUser || currentUser.audience !== 'ADMIN_WEB') {
-                  switchDemoAccount('1')
+          <div className="field-group">
+            <span className="field-label">Nguồn dữ liệu</span>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+              <button
+                type="button"
+                className={`btn btn-sm ${apiMode === 'mock' ? 'btn-primary' : 'btn-outline'}`}
+                onClick={() => void toggleApiMode('mock')}
+              >
+                Fake Data
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${apiMode === 'api' ? 'btn-primary' : 'btn-outline'}`}
+                onClick={() => void toggleApiMode('api')}
+              >
+                API /api/v1
+                {apiMode === 'api' && apiLiveStatus === 'connected' ? ' (OK)' : ''}
+              </button>
+            </div>
+          </div>
+
+          <div className="field-group">
+            <label className="field-label" htmlFor="dev-persona-select">
+              Chuyển nhanh tài khoản
+            </label>
+            <select
+              id="dev-persona-select"
+              className="select"
+              style={{ fontSize: '0.82rem', padding: '6px 9px' }}
+              value={currentUser?.user_id ?? ''}
+              onChange={(e) => {
+                if (e.target.value) switchDemoAccount(e.target.value)
+              }}
+            >
+              {!currentUser && <option value="">Khách chưa đăng nhập</option>}
+              {DEMO_ACCOUNTS.map((acc) => (
+                <option key={acc.id} value={acc.id}>
+                  {acc.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline"
+              style={{ flex: 1 }}
+              onClick={() => {
+                if (isAdminRoute) {
+                  navigateTo('/')
+                } else {
+                  if (!currentUser || currentUser.audience !== 'ADMIN_WEB') {
+                    switchDemoAccount('1')
+                  }
+                  navigateTo('/admin')
                 }
-                navigateTo('/admin')
-              }
-            }}
-          >
-            {isAdminRoute ? '← Về Web Mua Hàng' : '⚙️ Mở Cổng Quản Trị (/admin)'}
-          </button>
+                setOpen(false)
+              }}
+            >
+              <SlidersHorizontal size={13} />
+              <span>{isAdminRoute ? 'Về Cửa hàng' : 'Mở Quản trị'}</span>
+            </button>
 
-          <button
-            type="button"
-            className="demo-pill-btn"
-            onClick={resetAllDemoData}
-          >
-            ↺ Reset Fake Data
-          </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline"
+              onClick={() => {
+                resetAllDemoData()
+                setOpen(false)
+              }}
+              title="Khôi phục dữ liệu mẫu"
+            >
+              <RefreshCw size={13} />
+              <span>Reset</span>
+            </button>
+          </div>
         </div>
-      </div>
+      )}
+
+      <button
+        type="button"
+        className="dev-dock-trigger"
+        onClick={() => setOpen((v) => !v)}
+      >
+        <Database size={13} />
+        <span>
+          {apiMode === 'mock' ? 'Demo: Fake Data' : 'Demo: API /v1'} ·{' '}
+          {currentUser ? currentUser.display_name.split(' ').slice(-2).join(' ') : 'Khách'}
+        </span>
+      </button>
     </div>
   )
 }
@@ -115,24 +180,26 @@ export function BranchPickerModal() {
           style={{
             display: 'flex',
             justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: 14,
+            alignItems: 'flex-start',
+            gap: 12,
+            marginBottom: 16,
           }}
         >
           <div>
-            <h2 style={{ margin: 0, fontSize: '1.2rem', color: 'var(--slate-900)' }}>
-              Chọn cửa hàng FreshMart phục vụ bạn
+            <h2 style={{ margin: 0, fontSize: '1.15rem', color: 'var(--ink-900)' }}>
+              Chọn cửa hàng phục vụ
             </h2>
-            <p style={{ margin: '3px 0 0', fontSize: '0.84rem', color: 'var(--slate-500)' }}>
-              Giá, ưu đãi giờ vàng, tồn kho theo lô và phí giao phụ thuộc chi nhánh bạn chọn.
+            <p style={{ margin: '4px 0 0', fontSize: '0.84rem', color: 'var(--ink-500)' }}>
+              Giá bán, ưu đãi theo khung giờ và lượng hàng tồn được cập nhật riêng theo từng điểm bán.
             </p>
           </div>
           <button
             type="button"
-            className="btn btn-sm btn-outline"
+            className="btn btn-sm btn-ghost"
             onClick={() => setIsBranchModalOpen(false)}
+            aria-label="Đóng"
           >
-            Đóng
+            <X size={16} />
           </button>
         </div>
 
@@ -144,9 +211,9 @@ export function BranchPickerModal() {
                 key={branch.id}
                 className="card"
                 style={{
-                  padding: 14,
-                  borderColor: isSelected ? 'var(--emerald-600)' : 'var(--slate-200)',
-                  background: isSelected ? 'var(--emerald-50)' : '#fff',
+                  padding: '14px 16px',
+                  borderColor: isSelected ? 'var(--brand)' : 'var(--border)',
+                  background: isSelected ? 'var(--brand-soft)' : 'var(--bg-surface)',
                 }}
               >
                 <div
@@ -154,34 +221,56 @@ export function BranchPickerModal() {
                     display: 'flex',
                     flexWrap: 'wrap',
                     justifyContent: 'space-between',
-                    gap: 8,
+                    gap: 10,
                     alignItems: 'center',
                   }}
                 >
-                  <div>
+                  <div style={{ flex: 1, minWidth: 220 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <strong style={{ color: 'var(--slate-900)' }}>{branch.name}</strong>
+                      <strong style={{ color: 'var(--ink-900)', fontSize: '0.94rem' }}>
+                        {branch.name}
+                      </strong>
                       {branch.online_enabled ? (
                         <span className="badge badge-emerald">
-                          {branch.is_24h ? 'Mở 24/7' : 'Đang nhận đơn'}
+                          {branch.is_24h ? 'Mở cửa 24/7' : 'Đang hoạt động'}
                         </span>
                       ) : (
                         <span className="badge badge-amber">Tạm ngưng đơn online</span>
                       )}
                       {branch.distance_km != null && (
-                        <span className="badge badge-slate">~{branch.distance_km} km</span>
+                        <span className="badge badge-slate tabular">{branch.distance_km} km</span>
                       )}
                     </div>
-                    <div style={{ fontSize: '0.83rem', color: 'var(--slate-600)', marginTop: 4 }}>
-                      📍 {branch.address}
+                    <div
+                      style={{
+                        fontSize: '0.82rem',
+                        color: 'var(--ink-600)',
+                        marginTop: 5,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 5,
+                      }}
+                    >
+                      <MapPin size={13} />
+                      <span>{branch.address}</span>
                     </div>
-                    <div style={{ fontSize: '0.8rem', color: 'var(--slate-500)', marginTop: 3 }}>
-                      Phí giao từ <strong>{formatVnd(branch.fee_vnd)}</strong> • Đơn tối thiểu{' '}
-                      <strong>{formatVnd(branch.min_order_vnd)}</strong> • Soạn ~{branch.prep_minutes} phút
+                    <div className="tabular" style={{ fontSize: '0.79rem', color: 'var(--ink-500)', marginTop: 4 }}>
+                      Phí giao từ <strong>{formatVnd(branch.fee_vnd)}</strong> · Đơn tối thiểu{' '}
+                      <strong>{formatVnd(branch.min_order_vnd)}</strong> · Chuẩn bị ~{branch.prep_minutes} phút
                     </div>
                     {branch.pause_reason && (
-                      <div style={{ fontSize: '0.79rem', color: 'var(--amber-700)', marginTop: 4 }}>
-                        ⚠️ {branch.pause_reason}
+                      <div
+                        style={{
+                          fontSize: '0.79rem',
+                          color: 'var(--warn)',
+                          marginTop: 5,
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 5,
+                        }}
+                      >
+                        <AlertTriangle size={13} />
+                        <span>{branch.pause_reason}</span>
                       </div>
                     )}
                   </div>
@@ -191,7 +280,7 @@ export function BranchPickerModal() {
                     className={`btn btn-sm ${isSelected ? 'btn-outline' : 'btn-primary'}`}
                     onClick={() => requestSelectBranch(branch.id)}
                   >
-                    {isSelected ? 'Đang chọn ✓' : 'Chọn cửa hàng này'}
+                    {isSelected ? 'Đang chọn' : 'Chọn cửa hàng'}
                   </button>
                 </div>
               </div>
@@ -215,50 +304,49 @@ export function BranchSwitchConfirmModal() {
   return (
     <div className="overlay-backdrop">
       <div className="modal-panel">
-        <span className="badge badge-amber" style={{ marginBottom: 8 }}>
-          Kiểm tra chênh lệch giỏ hàng khi đổi chi nhánh (Kịch bản T02)
+        <span className="badge badge-amber" style={{ marginBottom: 10 }}>
+          Thay đổi cửa hàng phục vụ
         </span>
-        <h2 style={{ margin: '0 0 6px', fontSize: '1.18rem', color: 'var(--slate-900)' }}>
-          Chuyển từ {pendingBranchSwitch.from_branch.name} sang{' '}
-          {pendingBranchSwitch.to_branch.name}?
+        <h2 style={{ margin: '0 0 6px', fontSize: '1.14rem', color: 'var(--ink-900)' }}>
+          Chuyển giỏ hàng sang {pendingBranchSwitch.to_branch.name}?
         </h2>
-        <p style={{ margin: '0 0 14px', fontSize: '0.86rem', color: 'var(--slate-600)' }}>
-          Hệ thống đã đối chiếu giá và tồn kho thực tế tại chi nhánh mới. Nếu từ chối, giỏ hàng cũ vẫn được giữ nguyên.
+        <p style={{ margin: '0 0 16px', fontSize: '0.86rem', color: 'var(--ink-600)' }}>
+          Một số mặt hàng có sự thay đổi về giá bán hoặc số lượng tồn tại cửa hàng mới. Bạn có thể xác nhận chuyển hoặc giữ nguyên giỏ cũ.
         </p>
 
-        <div className="table-wrap" style={{ marginBottom: 14 }}>
+        <div className="table-wrap" style={{ marginBottom: 16 }}>
           <table className="data-table">
             <thead>
               <tr>
                 <th>Sản phẩm</th>
-                <th>SL cũ → mới</th>
-                <th>Đơn giá cũ → mới</th>
-                <th>Trạng thái</th>
+                <th>Số lượng</th>
+                <th>Đơn giá</th>
+                <th>Tình trạng</th>
               </tr>
             </thead>
             <tbody>
               {pendingBranchSwitch.items.map((item) => (
                 <tr key={item.sku_id}>
-                  <td style={{ fontWeight: 600 }}>{item.name}</td>
-                  <td>
+                  <td style={{ fontWeight: 600, color: 'var(--ink-900)' }}>{item.name}</td>
+                  <td className="tabular">
                     {item.old_qty} → <strong>{item.new_qty}</strong>
                   </td>
-                  <td>
+                  <td className="tabular">
                     {formatVnd(item.old_unit_vnd)} →{' '}
                     <strong>{formatVnd(item.new_unit_vnd)}</strong>
                   </td>
                   <td>
                     {item.issue === 'ok' && (
-                      <span className="badge badge-emerald">Đủ hàng & giữ giá</span>
+                      <span className="badge badge-emerald">Đủ hàng, giữ giá</span>
                     )}
                     {item.issue === 'price_changed' && (
-                      <span className="badge badge-amber">Đổi giá chi nhánh</span>
+                      <span className="badge badge-amber">Khác giá chi nhánh</span>
                     )}
                     {item.issue === 'reduced_qty' && (
                       <span className="badge badge-amber">Giảm theo tồn còn lại</span>
                     )}
                     {item.issue === 'out_of_stock' && (
-                      <span className="badge badge-red">Hết hàng (bỏ khỏi giỏ mới)</span>
+                      <span className="badge badge-red">Hết hàng tại điểm mới</span>
                     )}
                   </td>
                 </tr>
@@ -268,42 +356,45 @@ export function BranchSwitchConfirmModal() {
         </div>
 
         <div
+          className="tabular"
           style={{
             display: 'flex',
+            flexWrap: 'wrap',
             justifyContent: 'space-between',
             alignItems: 'center',
-            background: 'var(--slate-50)',
-            padding: '10px 14px',
-            borderRadius: 10,
-            marginBottom: 16,
-            fontSize: '0.88rem',
+            gap: 8,
+            background: 'var(--bg-subtle)',
+            padding: '11px 14px',
+            borderRadius: 'var(--radius-sm)',
+            marginBottom: 18,
+            fontSize: '0.87rem',
           }}
         >
           <span>
             Tạm tính cũ: <strong>{formatVnd(pendingBranchSwitch.old_subtotal_vnd)}</strong>
           </span>
           <span>
-            Tạm tính tại chi nhánh mới:{' '}
-            <strong style={{ color: 'var(--emerald-700)' }}>
+            Tạm tính mới:{' '}
+            <strong style={{ color: 'var(--brand)' }}>
               {formatVnd(pendingBranchSwitch.new_subtotal_vnd)}
             </strong>
           </span>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, flexWrap: 'wrap' }}>
           <button
             type="button"
             className="btn btn-outline"
             onClick={cancelPendingBranchSwitch}
           >
-            Giữ nguyên {pendingBranchSwitch.from_branch.name}
+            Giữ cửa hàng cũ
           </button>
           <button
             type="button"
             className="btn btn-primary"
             onClick={confirmPendingBranchSwitch}
           >
-            Đồng ý chuyển sang chi nhánh mới
+            Xác nhận chuyển cửa hàng
           </button>
         </div>
       </div>
@@ -331,34 +422,37 @@ export function QuickCartDrawer() {
         <div
           style={{
             padding: '16px 18px',
-            borderBottom: '1px solid var(--slate-200)',
+            borderBottom: '1px solid var(--border)',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
           }}
         >
           <div>
-            <h3 style={{ margin: 0, fontSize: '1.08rem', color: 'var(--slate-900)' }}>
-              🛒 Giỏ hàng ({currentCart.items.length} món)
+            <h3 style={{ margin: 0, fontSize: '1.02rem', color: 'var(--ink-900)' }}>
+              Giỏ hàng ({currentCart.items.length})
             </h3>
-            <div style={{ fontSize: '0.78rem', color: 'var(--slate-500)' }}>
-              {selectedBranch.name} • Phiên bản giỏ v{currentCart.version}
+            <div style={{ fontSize: '0.78rem', color: 'var(--ink-500)', marginTop: 2 }}>
+              {selectedBranch.name}
             </div>
           </div>
           <button
             type="button"
-            className="btn btn-sm btn-outline"
+            className="btn btn-sm btn-ghost"
             onClick={() => setIsCartDrawerOpen(false)}
+            aria-label="Đóng giỏ hàng"
           >
-            Đóng
+            <X size={16} />
           </button>
         </div>
 
         <div style={{ flex: 1, overflowY: 'auto', padding: 16 }}>
           {currentCart.items.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '44px 12px', color: 'var(--slate-500)' }}>
-              <div style={{ fontSize: '2.2rem', marginBottom: 8 }}>🧺</div>
-              <p style={{ margin: '0 0 14px' }}>Chưa có sản phẩm nào trong giỏ tại chi nhánh này.</p>
+            <div style={{ textAlign: 'center', padding: '56px 16px', color: 'var(--ink-500)' }}>
+              <ShoppingBag size={32} strokeWidth={1.5} style={{ margin: '0 auto 12px' }} />
+              <p style={{ margin: '0 0 16px', fontSize: '0.88rem' }}>
+                Giỏ hàng của bạn đang trống.
+              </p>
               <button
                 type="button"
                 className="btn btn-primary btn-sm"
@@ -367,18 +461,18 @@ export function QuickCartDrawer() {
                   navigateTo('/san-pham')
                 }}
               >
-                Khám phá thực đơn 24/7
+                Xem danh mục hàng hóa
               </button>
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {currentCart.items.map((item) => {
                 const qty = Number.parseInt(item.qty, 10) || 1
                 return (
                   <div
                     key={item.id}
                     className="card"
-                    style={{ padding: 12, display: 'flex', gap: 10 }}
+                    style={{ padding: 12, display: 'flex', gap: 12 }}
                   >
                     <img
                       src={item.image_url}
@@ -386,24 +480,29 @@ export function QuickCartDrawer() {
                       style={{
                         width: 64,
                         height: 64,
-                        borderRadius: 8,
+                        borderRadius: 6,
                         objectFit: 'cover',
                         flexShrink: 0,
+                        background: '#f4f5f7',
                       }}
                     />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div
                         style={{
-                          fontWeight: 700,
+                          fontWeight: 600,
                           fontSize: '0.86rem',
-                          color: 'var(--slate-900)',
+                          color: 'var(--ink-900)',
+                          lineHeight: 1.35,
                         }}
                       >
                         {item.name}
                       </div>
-                      <div style={{ fontSize: '0.78rem', color: 'var(--slate-500)', margin: '2px 0 6px' }}>
+                      <div
+                        className="tabular"
+                        style={{ fontSize: '0.77rem', color: 'var(--ink-500)', margin: '3px 0 8px' }}
+                      >
                         {formatVnd(item.unit_vnd)} / {item.unit_name}
-                        {item.note && ` • "${item.note}"`}
+                        {item.note && ` · "${item.note}"`}
                       </div>
                       <div
                         style={{
@@ -417,7 +516,7 @@ export function QuickCartDrawer() {
                           maxQty={item.available_qty}
                           onChange={(next) => setCartItemQuantity(item.sku_id, next)}
                         />
-                        <strong style={{ color: 'var(--emerald-700)', fontSize: '0.9rem' }}>
+                        <strong className="tabular" style={{ color: 'var(--ink-900)', fontSize: '0.9rem' }}>
                           {formatVnd(item.line_subtotal_vnd)}
                         </strong>
                       </div>
@@ -433,20 +532,21 @@ export function QuickCartDrawer() {
           <div
             style={{
               padding: 16,
-              borderTop: '1px solid var(--slate-200)',
-              background: 'var(--slate-50)',
+              borderTop: '1px solid var(--border)',
+              background: 'var(--bg-subtle)',
             }}
           >
             <div
+              className="tabular"
               style={{
                 display: 'flex',
                 justifyContent: 'space-between',
-                marginBottom: 10,
-                fontSize: '0.95rem',
+                marginBottom: 12,
+                fontSize: '0.92rem',
               }}
             >
-              <span>Tạm tính (đã áp giờ vàng):</span>
-              <strong style={{ color: 'var(--emerald-700)', fontSize: '1.08rem' }}>
+              <span style={{ color: 'var(--ink-600)' }}>Tạm tính</span>
+              <strong style={{ color: 'var(--ink-900)', fontSize: '1.06rem' }}>
                 {formatVnd(currentCart.subtotal_vnd)}
               </strong>
             </div>
@@ -459,7 +559,8 @@ export function QuickCartDrawer() {
                 navigateTo('/thanh-toan')
               }}
             >
-              Áp mã giảm giá, đổi điểm & Thanh toán →
+              <span>Tiến hành thanh toán</span>
+              <ArrowRight size={15} />
             </button>
           </div>
         )}
@@ -491,8 +592,8 @@ export function ProductDetailModal({
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
-            gap: 18,
+            gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+            gap: 20,
           }}
         >
           <div>
@@ -501,27 +602,34 @@ export function ProductDetailModal({
               alt={sku.name}
               style={{
                 width: '100%',
-                borderRadius: 12,
-                aspectRatio: '16 / 12',
+                borderRadius: 8,
+                aspectRatio: '4 / 3',
                 objectFit: 'cover',
+                background: '#f4f5f7',
+                border: '1px solid var(--border)',
               }}
             />
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
-              <span className="badge badge-slate">SKU: {sku.sku}</span>
-              <span className="badge badge-slate">Barcode: {sku.barcode}</span>
-              <span className="badge badge-emerald">Đơn vị: {sku.unit.name}</span>
+              <span className="badge badge-slate">Mã: {sku.sku}</span>
+              <span className="badge badge-slate tabular">EAN: {sku.barcode}</span>
+              <span className="badge badge-slate">Quy cách: {sku.unit.name}</span>
             </div>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start' }}>
-              <span className="badge badge-blue">{sku.category_name}</span>
-              <button type="button" className="btn btn-sm btn-outline" onClick={onClose}>
-                ✕
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span className="badge badge-emerald">{sku.category_name}</span>
+              <button
+                type="button"
+                className="btn btn-sm btn-ghost"
+                onClick={onClose}
+                aria-label="Đóng"
+              >
+                <X size={16} />
               </button>
             </div>
 
-            <h2 style={{ margin: 0, fontSize: '1.22rem', color: 'var(--slate-900)' }}>
+            <h2 style={{ margin: 0, fontSize: '1.18rem', color: 'var(--ink-900)', lineHeight: 1.32 }}>
               {sku.name}
             </h2>
 
@@ -530,62 +638,72 @@ export function ProductDetailModal({
               listVnd={sku.default_price_vnd}
             />
 
-            <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--slate-600)' }}>
+            <p style={{ margin: 0, fontSize: '0.87rem', color: 'var(--ink-600)' }}>
               {sku.product.description}
             </p>
 
             <div
               style={{
-                background: 'var(--slate-50)',
-                border: '1px solid var(--slate-200)',
-                borderRadius: 10,
-                padding: 10,
-                fontSize: '0.81rem',
+                background: 'var(--bg-subtle)',
+                border: '1px solid var(--border)',
+                borderRadius: 'var(--radius-sm)',
+                padding: '10px 12px',
+                fontSize: '0.8rem',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: 4,
+                gap: 6,
+                color: 'var(--ink-700)',
               }}
             >
-              <div>
-                🏪 Chi nhánh: <strong>{selectedBranch.name}</strong> (Tồn bán được:{' '}
-                <strong>{available} {sku.unit.name}</strong>)
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Store size={13} />
+                <span>
+                  {selectedBranch.name} · Còn <strong>{available} {sku.unit.name.toLowerCase()}</strong>
+                </span>
               </div>
               {sku.nearest_lot_code && (
-                <div>
-                  📦 Lô xuất ưu tiên (FEFO): <strong>{sku.nearest_lot_code}</strong> • HSD:{' '}
-                  <strong>{formatDateVn(sku.nearest_expiry_date)}</strong>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <Package size={13} />
+                  <span>
+                    Lô xuất FEFO: <strong>{sku.nearest_lot_code}</strong> · HSD:{' '}
+                    <strong>{formatDateVn(sku.nearest_expiry_date)}</strong>
+                  </span>
                 </div>
               )}
               {sku.prep_minutes !== null && (
-                <div>⏱️ Thời gian làm nóng / chuẩn bị: ~{sku.prep_minutes} phút</div>
-              )}
-              {sku.allergens.length > 0 && (
-                <div style={{ color: 'var(--amber-700)' }}>
-                  ⚠️ Cảnh báo dị ứng: <strong>{sku.allergens.join(', ')}</strong>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <Clock size={13} />
+                  <span>Thời gian làm nóng tại quầy: ~{sku.prep_minutes} phút</span>
                 </div>
               )}
-              <div>❄️ Bảo quản: {sku.storage_note}</div>
+              {sku.allergens.length > 0 && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--warn)' }}>
+                  <ShieldAlert size={13} />
+                  <span>Thành phần lưu ý dị ứng: {sku.allergens.join(', ')}</span>
+                </div>
+              )}
+              <div style={{ color: 'var(--ink-500)' }}>{sku.storage_note}</div>
             </div>
 
             {inCartQty > 0 && (
               <div className="field-group" style={{ marginBottom: 4 }}>
                 <label className="field-label" htmlFor="sku-detail-note">
-                  Ghi chú chế biến / đóng gói cho cửa hàng:
+                  Ghi chú cho nhân viên quầy
                 </label>
                 <input
                   id="sku-detail-note"
                   className="input"
-                  placeholder="VD: Hâm nóng kỹ, tách đá riêng, lấy muỗng đũa..."
+                  placeholder="Ví dụ: Hâm nóng kỹ, tách đá riêng..."
                   value={cartLine?.note ?? ''}
                   onChange={(e) => updateCartItemNote(sku.id, e.target.value)}
                 />
               </div>
             )}
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 'auto' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 'auto', paddingTop: 6 }}>
               {available <= 0 ? (
                 <button type="button" className="btn btn-outline" disabled>
-                  Tạm hết hàng tại chi nhánh này
+                  Tạm hết hàng tại cửa hàng này
                 </button>
               ) : inCartQty > 0 ? (
                 <>
@@ -597,12 +715,13 @@ export function ProductDetailModal({
                   <button
                     type="button"
                     className="btn btn-primary"
+                    style={{ flex: 1 }}
                     onClick={() => {
                       onClose()
                       navigateTo('/thanh-toan')
                     }}
                   >
-                    Đến thanh toán →
+                    Thanh toán ngay
                   </button>
                 </>
               ) : (
@@ -612,7 +731,7 @@ export function ProductDetailModal({
                   style={{ width: '100%' }}
                   onClick={() => setCartItemQuantity(sku.id, 1)}
                 >
-                  + Thêm vào giỏ ({formatVnd(sku.price_vnd)})
+                  Thêm vào giỏ · {formatVnd(sku.price_vnd)}
                 </button>
               )}
             </div>

@@ -1,3 +1,12 @@
+import {
+  AlertTriangle,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  LocateFixed,
+  MapPin,
+  Phone,
+} from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { filterBranchesByLocation } from '../../services/storeGateway'
 import { useStore } from '../../state/storeContext'
@@ -14,7 +23,7 @@ export function StoreFinderPage() {
   const { db, selectedBranch, requestSelectBranch, pushToast } = useStore()
   const [query, setQuery] = useState('')
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null)
-  const [activeLocLabel, setActiveLocLabel] = useState<string>('Mặc định trung tâm Q1')
+  const [activeLocLabel, setActiveLocLabel] = useState<string>('Trung tâm Quận 1')
 
   const branches = useMemo(() => {
     return filterBranchesByLocation(db.branches, query, coords)
@@ -29,174 +38,195 @@ export function StoreFinderPage() {
       (pos) => {
         setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude })
         setActiveLocLabel(
-          `GPS thiết bị (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`,
+          `Vị trí của bạn (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`,
         )
-        pushToast('success', 'Đã tính khoảng cách Haversine từ vị trí GPS của bạn')
+        pushToast('success', 'Đã cập nhật khoảng cách từ vị trí hiện tại')
       },
       () => {
         pushToast(
           'info',
-          'Không lấy được quyền GPS thiết bị',
-          'Bạn vẫn có thể chọn tọa độ mẫu TP.HCM hoặc tìm theo tên đường/quận.',
+          'Chưa cấp quyền truy cập vị trí',
+          'Bạn có thể chọn khu vực mẫu bên dưới hoặc tìm theo tên đường.',
         )
       },
     )
   }
 
   return (
-    <div className="container">
-      <section className="section-block">
-        <div className="section-head">
-          <div>
-            <h1 className="section-title">Tìm cửa hàng & Tra cứu vùng giao</h1>
-            <p className="section-sub">
-              Tính khoảng cách Haversine, đối chiếu lịch tuần, lịch ngày đặc biệt và vùng giao nhỏ nhất bao phủ điểm nhận
-            </p>
-          </div>
-          <span className="badge badge-blue">Điểm mốc: {activeLocLabel}</span>
+    <div className="page-shell">
+      <div className="section-head">
+        <div>
+          <h1 className="section-title">Hệ thống cửa hàng & Vùng giao</h1>
+          <p className="section-sub">
+            Tra cứu cửa hàng gần bạn, khung giờ mở cửa và điều kiện phí giao theo bán kính phục vụ
+          </p>
+        </div>
+        <span className="badge badge-slate">Điểm tính khoảng cách: {activeLocLabel}</span>
+      </div>
+
+      <div className="card card-pad" style={{ marginBottom: 20 }}>
+        <div className="store-search-row">
+          <input
+            className="input"
+            placeholder="Tìm theo tên đường, quận hoặc mã cửa hàng (ví dụ: Nguyễn Huệ, Quận 3, Thảo Điền)..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={handleBrowserGeolocation}
+          >
+            <LocateFixed size={15} />
+            <span>Định vị của tôi</span>
+          </button>
         </div>
 
-        <div className="card card-pad" style={{ marginBottom: 18 }}>
-          <div className="store-search-row">
-            <input
-              className="input"
-              placeholder="Nhập tên đường, quận, mã cửa hàng (VD: Nguyễn Huệ, Quận 3, Thảo Điền)..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+          <span style={{ fontSize: '0.8rem', color: 'var(--ink-500)', fontWeight: 500 }}>
+            Chọn nhanh khu vực:
+          </span>
+          {PRESET_LOCATIONS.map((loc) => (
             <button
+              key={loc.label}
               type="button"
-              className="btn btn-outline"
-              onClick={handleBrowserGeolocation}
+              className={`btn btn-sm ${activeLocLabel === loc.label ? 'btn-primary' : 'btn-outline'}`}
+              onClick={() => {
+                setCoords({ lat: loc.lat, lng: loc.lng })
+                setActiveLocLabel(loc.label)
+              }}
             >
-              📍 Dùng vị trí thiết bị
+              <MapPin size={13} />
+              <span>{loc.label}</span>
             </button>
-          </div>
-
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-            <span style={{ fontSize: '0.82rem', color: 'var(--slate-500)', fontWeight: 600 }}>
-              Thử định vị nhanh tại TP.HCM:
-            </span>
-            {PRESET_LOCATIONS.map((loc) => (
-              <button
-                key={loc.label}
-                type="button"
-                className="btn btn-sm btn-outline"
-                onClick={() => {
-                  setCoords({ lat: loc.lat, lng: loc.lng })
-                  setActiveLocLabel(loc.label)
-                }}
-              >
-                📌 {loc.label}
-              </button>
-            ))}
-          </div>
+          ))}
         </div>
+      </div>
 
-        <div className="grid-2">
-          {branches.map((branch) => {
-            const isCurrent = branch.id === selectedBranch.id
-            const dist = branch.distance_km ?? 99
-            const matchedZone =
-              branch.delivery_zones
-                .filter((z) => dist <= z.radius_km)
-                .sort((a, b) => a.radius_km - b.radius_km)[0] ?? null
+      <div className="grid-2">
+        {branches.map((branch) => {
+          const isCurrent = branch.id === selectedBranch.id
+          const dist = branch.distance_km ?? 99
+          const matchedZone =
+            branch.delivery_zones
+              .filter((z) => dist <= z.radius_km)
+              .sort((a, b) => a.radius_km - b.radius_km)[0] ?? null
 
-            return (
-              <article
-                key={branch.id}
-                className="card card-pad"
-                style={{
-                  borderColor: isCurrent ? 'var(--emerald-600)' : 'var(--slate-200)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 10,
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-                  <div>
-                    <span className="badge badge-slate" style={{ marginRight: 6 }}>
-                      {branch.code}
+          return (
+            <article
+              key={branch.id}
+              className="card card-pad"
+              style={{
+                borderColor: isCurrent ? 'var(--brand)' : 'var(--border)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 12,
+                height: '100%',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  <span className="badge badge-slate">{branch.code}</span>
+                  {branch.online_enabled ? (
+                    <span className="badge badge-emerald">
+                      {branch.is_24h ? 'Mở cửa 24/7' : 'Đang nhận đơn'}
                     </span>
-                    {branch.online_enabled ? (
-                      <span className="badge badge-emerald">
-                        {branch.is_24h ? 'Mở cửa 24/7' : 'Đang nhận đơn'}
-                      </span>
-                    ) : (
-                      <span className="badge badge-amber">Tạm ngưng đơn online</span>
-                    )}
-                  </div>
-                  {branch.distance_km != null && (
-                    <span className="badge badge-blue">Cách ~{branch.distance_km} km</span>
-                  )}
-                </div>
-
-                <h2 style={{ margin: 0, fontSize: '1.12rem', color: 'var(--slate-900)' }}>
-                  {branch.name}
-                </h2>
-
-                <div style={{ fontSize: '0.86rem', color: 'var(--slate-600)' }}>
-                  <div>📍 {branch.address}</div>
-                  <div>☎️ {branch.phone} • Giờ mở cửa: {branch.is_24h ? '00:00 – 23:59 (24/7)' : `${branch.business_hours[0]?.opens_at} – ${branch.business_hours[0]?.closes_at}`}</div>
-                </div>
-
-                {/* Kết quả đối chiếu vùng giao nhỏ nhất */}
-                <div
-                  style={{
-                    background: matchedZone ? 'var(--emerald-50)' : 'var(--slate-50)',
-                    border: '1px solid var(--slate-200)',
-                    borderRadius: 10,
-                    padding: '10px 12px',
-                    fontSize: '0.82rem',
-                  }}
-                >
-                  {matchedZone ? (
-                    <>
-                      <strong style={{ color: 'var(--emerald-800)' }}>
-                        ✓ Thuộc vùng giao: {matchedZone.name}
-                      </strong>
-                      <div style={{ marginTop: 3 }}>
-                        Phí giao: <strong>{formatVnd(matchedZone.fee_vnd)}</strong> • Đơn tối thiểu:{' '}
-                        <strong>{formatVnd(matchedZone.min_order_vnd)}</strong> • Dự kiến giao:{' '}
-                        <strong>~{matchedZone.eta_minutes} phút</strong>
-                      </div>
-                    </>
                   ) : (
-                    <div>
-                      <strong>Ngoài bán kính giao tiêu chuẩn ({branch.delivery_zones.map((z) => `≤${z.radius_km}km`).join(', ')})</strong>
-                      <div style={{ color: 'var(--slate-500)', marginTop: 2 }}>
-                        Bạn vẫn có thể đặt hình thức <strong>Nhận tại cửa hàng (Pickup)</strong> miễn phí giao.
-                      </div>
-                    </div>
+                    <span className="badge badge-amber">Tạm ngưng đơn online</span>
                   )}
                 </div>
-
-                {branch.date_overrides.length > 0 && (
-                  <div style={{ fontSize: '0.78rem', color: 'var(--blue-700)' }}>
-                    📅 Lịch đặc biệt sắp tới: {branch.date_overrides[0].date} ({branch.date_overrides[0].opens_at}–{branch.date_overrides[0].closes_at}: {branch.date_overrides[0].reason})
-                  </div>
+                {branch.distance_km != null && (
+                  <span className="badge badge-slate tabular">Cách {branch.distance_km} km</span>
                 )}
+              </div>
 
-                {branch.pause_reason && (
-                  <div style={{ fontSize: '0.8rem', color: 'var(--amber-700)' }}>
-                    ⚠️ {branch.pause_reason}
-                  </div>
-                )}
+              <h2 style={{ margin: 0, fontSize: '1.08rem', color: 'var(--ink-900)' }}>
+                {branch.name}
+              </h2>
 
-                <div style={{ marginTop: 'auto', paddingTop: 4 }}>
-                  <button
-                    type="button"
-                    className={`btn btn-sm ${isCurrent ? 'btn-outline' : 'btn-primary'}`}
-                    onClick={() => requestSelectBranch(branch.id)}
-                  >
-                    {isCurrent ? 'Đang là cửa hàng phục vụ hiện tại ✓' : 'Chọn mua tại cửa hàng này'}
-                  </button>
+              <div style={{ fontSize: '0.84rem', color: 'var(--ink-600)', display: 'flex', flexDirection: 'column', gap: 5 }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 7 }}>
+                  <MapPin size={14} style={{ marginTop: 3, flexShrink: 0 }} />
+                  <span>{branch.address}</span>
                 </div>
-              </article>
-            )
-          })}
-        </div>
-      </section>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                    <Phone size={13} />
+                    {branch.phone}
+                  </span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                    <Clock size={13} />
+                    {branch.is_24h
+                      ? 'Phục vụ 24/7'
+                      : `${branch.business_hours[0]?.opens_at} – ${branch.business_hours[0]?.closes_at}`}
+                  </span>
+                </div>
+              </div>
+
+              <div
+                className="tabular"
+                style={{
+                  background: matchedZone ? 'var(--brand-soft)' : 'var(--bg-subtle)',
+                  border: `1px solid ${matchedZone ? 'var(--brand-border)' : 'var(--border)'}`,
+                  borderRadius: 'var(--radius-sm)',
+                  padding: '10px 12px',
+                  fontSize: '0.81rem',
+                }}
+              >
+                {matchedZone ? (
+                  <>
+                    <div style={{ fontWeight: 600, color: 'var(--brand)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <CheckCircle2 size={14} />
+                      <span>Trong phạm vi giao: {matchedZone.name}</span>
+                    </div>
+                    <div style={{ marginTop: 4, color: 'var(--ink-700)' }}>
+                      Phí giao <strong>{formatVnd(matchedZone.fee_vnd)}</strong> · Đơn tối thiểu{' '}
+                      <strong>{formatVnd(matchedZone.min_order_vnd)}</strong> · Dự kiến{' '}
+                      <strong>~{matchedZone.eta_minutes} phút</strong>
+                    </div>
+                  </>
+                ) : (
+                  <div>
+                    <strong style={{ color: 'var(--ink-800)' }}>
+                      Ngoài bán kính giao tận nơi ({branch.delivery_zones.map((z) => `≤${z.radius_km}km`).join(', ')})
+                    </strong>
+                    <div style={{ color: 'var(--ink-500)', marginTop: 2 }}>
+                      Hỗ trợ đặt trước và nhận trực tiếp tại quầy miễn phí giao.
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {branch.date_overrides.length > 0 && (
+                <div style={{ fontSize: '0.78rem', color: 'var(--info)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <Calendar size={13} />
+                  <span>
+                    Lịch ngày lễ {branch.date_overrides[0].date}: {branch.date_overrides[0].opens_at}–
+                    {branch.date_overrides[0].closes_at} ({branch.date_overrides[0].reason})
+                  </span>
+                </div>
+              )}
+
+              {branch.pause_reason && (
+                <div style={{ fontSize: '0.79rem', color: 'var(--warn)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <AlertTriangle size={13} />
+                  <span>{branch.pause_reason}</span>
+                </div>
+              )}
+
+              <div style={{ marginTop: 'auto', paddingTop: 4 }}>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${isCurrent ? 'btn-outline' : 'btn-primary'}`}
+                  onClick={() => requestSelectBranch(branch.id)}
+                >
+                  {isCurrent ? 'Đang là cửa hàng hiện tại' : 'Chọn mua tại cửa hàng này'}
+                </button>
+              </div>
+            </article>
+          )
+        })}
+      </div>
     </div>
   )
 }
