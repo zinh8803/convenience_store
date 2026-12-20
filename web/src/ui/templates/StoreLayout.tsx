@@ -50,7 +50,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
       <header className="store-header">
         <div className="container">
           <div className="store-header-top">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <div className="header-brand-cluster">
               <AppLink to="/" className="brand-logo">
                 <span className="brand-logo-mark">24</span>
                 <span>FreshMart</span>
@@ -63,10 +63,8 @@ export function StoreLayout({ children }: { children: ReactNode }) {
                 title="Đổi cửa hàng phục vụ"
               >
                 <span>📍</span>
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 230 }}>
-                  {selectedBranch.name}
-                </span>
-                <span style={{ opacity: 0.75 }}>▾</span>
+                <span className="branch-selector-text">{selectedBranch.name}</span>
+                <span style={{ opacity: 0.75, flexShrink: 0 }}>▾</span>
               </button>
             </div>
 

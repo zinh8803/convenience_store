@@ -57,14 +57,7 @@ export function StoreFinderPage() {
         </div>
 
         <div className="card card-pad" style={{ marginBottom: 18 }}>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'minmax(0, 1fr) auto',
-              gap: 10,
-              marginBottom: 12,
-            }}
-          >
+          <div className="store-search-row">
             <input
               className="input"
               placeholder="Nhập tên đường, quận, mã cửa hàng (VD: Nguyễn Huệ, Quận 3, Thảo Điền)..."

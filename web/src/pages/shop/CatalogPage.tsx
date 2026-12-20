@@ -90,14 +90,7 @@ export function CatalogPage() {
             ))}
           </div>
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-              gap: 12,
-              alignItems: 'center',
-            }}
-          >
+          <div className="catalog-filter-row">
             <input
               className="input"
               placeholder="Lọc theo tên món, thương hiệu, SKU, mã vạch..."

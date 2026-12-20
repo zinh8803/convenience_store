@@ -61,7 +61,7 @@ export function OrdersPage({ orderId }: { orderId?: string }) {
         </AppLink>
       </div>
 
-      <div className="checkout-layout">
+      <div className="orders-layout">
         {/* Danh sách đơn */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {myOrders.map((ord) => {

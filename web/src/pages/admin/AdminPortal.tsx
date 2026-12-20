@@ -156,7 +156,7 @@ export function AdminPortal() {
 
       <div className="admin-shell">
         <aside className="admin-sidebar">
-          <div style={{ padding: '6px 10px 14px', borderBottom: '1px solid rgba(255,255,255,0.1)', marginBottom: 6 }}>
+          <div className="admin-sidebar-brand">
             <div style={{ fontWeight: 800, fontSize: '1.08rem', color: '#fff' }}>
               FreshMart Admin
             </div>
@@ -165,23 +165,25 @@ export function AdminPortal() {
             </div>
           </div>
 
-          {adminNav.map((item) => {
-            const active =
-              item.key === 'dashboard'
-                ? subPath === 'dashboard'
-                : subPath.startsWith(item.key)
-            return (
-              <AppLink
-                key={item.key}
-                to={item.to}
-                className={`admin-nav-item ${active ? 'active' : ''}`}
-              >
-                {item.label}
-              </AppLink>
-            )
-          })}
+          <div className="admin-nav-list">
+            {adminNav.map((item) => {
+              const active =
+                item.key === 'dashboard'
+                  ? subPath === 'dashboard'
+                  : subPath.startsWith(item.key)
+              return (
+                <AppLink
+                  key={item.key}
+                  to={item.to}
+                  className={`admin-nav-item ${active ? 'active' : ''}`}
+                >
+                  {item.label}
+                </AppLink>
+              )
+            })}
+          </div>
 
-          <div style={{ marginTop: 'auto', paddingTop: 14 }}>
+          <div style={{ marginTop: 'auto', paddingTop: 10 }}>
             <AppLink
               to="/"
               className="admin-nav-item"

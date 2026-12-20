@@ -124,23 +124,13 @@ export function CheckoutPage() {
                 const qty = Number.parseInt(item.qty, 10) || 1
                 const hasAutoPromo = item.list_unit_vnd > item.unit_vnd
                 return (
-                  <div
-                    key={item.id}
-                    style={{
-                      border: '1px solid var(--slate-200)',
-                      borderRadius: 10,
-                      padding: 12,
-                      display: 'flex',
-                      gap: 12,
-                      flexWrap: 'wrap',
-                    }}
-                  >
+                  <div key={item.id} className="cart-line-row">
                     <img
                       src={item.image_url}
                       alt={item.name}
                       style={{ width: 68, height: 68, borderRadius: 8, objectFit: 'cover' }}
                     />
-                    <div style={{ flex: 1, minWidth: 200 }}>
+                    <div style={{ minWidth: 0 }}>
                       <div style={{ fontWeight: 700, color: 'var(--slate-900)' }}>
                         {item.name}
                       </div>
@@ -156,15 +146,7 @@ export function CheckoutPage() {
                       />
                     </div>
 
-                    <div
-                      style={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'flex-end',
-                        justifyContent: 'space-between',
-                        gap: 6,
-                      }}
-                    >
+                    <div className="cart-line-actions">
                       <div style={{ textAlign: 'right' }}>
                         <strong style={{ color: 'var(--emerald-700)', fontSize: '0.96rem' }}>
                           {formatVnd(item.line_subtotal_vnd)}
@@ -533,7 +515,7 @@ export function CheckoutPage() {
         </div>
 
         {/* Cột phải: Bảng tính Báo giá (Quote) chuẩn trang 10 & 12 đặc tả */}
-        <aside className="card card-pad" style={{ position: 'sticky', top: 116 }}>
+        <aside className="card card-pad checkout-summary-sticky">
           <h2 style={{ margin: '0 0 4px', fontSize: '1.14rem', color: 'var(--slate-900)' }}>
             Chi tiết Báo giá (Server Quote)
           </h2>

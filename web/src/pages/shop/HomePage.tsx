@@ -202,13 +202,7 @@ export function HomePage() {
           </AppLink>
         </div>
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-            gap: 12,
-          }}
-        >
+        <div className="grid-categories">
           {db.categories.map((cat) => (
             <AppLink
               key={cat.id}
