@@ -20,7 +20,8 @@ class StoreBannerRequest extends FormRequest
     {
         return [
             'title' => ['required', 'string', 'max:180'],
-            'image_path' => ['required', 'string', 'max:512'],
+            'resource_id' => ['required_without:image_path', 'prohibits:image_path', 'integer', 'exists:resources,id'],
+            'image_path' => ['required_without:resource_id', 'string', 'max:512'],
             'target_url' => ['nullable', 'string', 'max:512'],
             'placement' => ['required', 'string', 'max:60'],
             'sort_order' => ['nullable', 'integer', 'min:0'],

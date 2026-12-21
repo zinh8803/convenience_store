@@ -20,7 +20,8 @@ class UpdateBannerRequest extends FormRequest
     {
         return [
             'title' => ['sometimes', 'string', 'max:180'],
-            'image_path' => ['sometimes', 'string', 'max:512'],
+            'resource_id' => ['sometimes', 'required', 'prohibits:image_path', 'integer', 'exists:resources,id'],
+            'image_path' => ['sometimes', 'required', 'string', 'max:512'],
             'target_url' => ['nullable', 'string', 'max:512'],
             'placement' => ['sometimes', 'string', 'max:60'],
             'sort_order' => ['sometimes', 'integer', 'min:0'],

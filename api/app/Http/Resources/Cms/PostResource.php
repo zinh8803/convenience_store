@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Cms;
 
+use App\Models\Post;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * @mixin \App\Models\Post
+ * @mixin Post
  */
 class PostResource extends JsonResource
 {
@@ -23,7 +24,8 @@ class PostResource extends JsonResource
             'title' => $this->title,
             'excerpt' => $this->excerpt,
             'content' => $this->content,
-            'cover_path' => $this->cover_path,
+            'resource_id' => $this->imageLink ? (string) $this->imageLink->resource_id : null,
+            'cover_path' => $this->imageLink?->file_path,
             'status' => $this->status,
             'published_at' => $this->published_at?->toIso8601String(),
             'seo_title' => $this->seo_title,

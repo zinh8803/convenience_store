@@ -11,8 +11,8 @@ use App\Models\Category;
 use App\Models\InventoryBalance;
 use App\Models\Product;
 use App\Models\ProductBarcode;
-use App\Models\ProductImage;
 use App\Models\ProductVariant;
+use App\Models\ResourceLink;
 use App\Models\Unit;
 use App\Repositories\Contracts\CatalogRepositoryInterface;
 use Carbon\CarbonInterface;
@@ -136,9 +136,9 @@ class CatalogRepository extends BaseRepository implements CatalogRepositoryInter
         return ProductBarcode::query()->create($attributes);
     }
 
-    public function addImage(array $attributes): ProductImage
+    public function addImage(array $attributes): ResourceLink
     {
-        return ProductImage::query()->create($attributes);
+        return ResourceLink::query()->create($attributes);
     }
 
     public function upsertBranchProduct(int $branchId, int $variantId, array $attributes): BranchProduct

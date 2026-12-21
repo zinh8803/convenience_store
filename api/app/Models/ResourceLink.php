@@ -7,14 +7,28 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class ProductImage extends Model
+class ResourceLink extends Model
 {
-    protected $table = 'product_images';
+    protected $with = ['resource'];
+
+    protected $hidden = ['resource'];
+
+    protected $appends = ['file_path'];
+
+    public function resource(): BelongsTo
+    {
+        return $this->belongsTo(ImageResource::class);
+    }
+
+    public function getFilePathAttribute(): string
+    {
+        return $this->resource->file_path;
+    }
 
     protected $fillable = [
         'product_id',
         'variant_id',
-        'file_path',
+        'resource_id',
         'alt_text',
         'sort_order',
     ];
@@ -24,6 +38,16 @@ class ProductImage extends Model
         return [
             'sort_order' => 'integer',
         ];
+    }
+
+    public function post(): BelongsTo
+    {
+        return $this->belongsTo(Post::class);
+    }
+
+    public function banner(): BelongsTo
+    {
+        return $this->belongsTo(Banner::class);
     }
 
     public function product(): BelongsTo

@@ -50,7 +50,7 @@ class ProductVariant extends Model
 
     public function images(): HasMany
     {
-        return $this->hasMany(ProductImage::class, 'variant_id');
+        return $this->hasMany(ResourceLink::class, 'variant_id')->orderBy('sort_order')->orderBy('id');
     }
 
     public function branchProducts(): HasMany

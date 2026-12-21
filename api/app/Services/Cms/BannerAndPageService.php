@@ -8,6 +8,7 @@ use App\Models\Banner;
 use App\Models\ContentPage;
 use App\Repositories\Contracts\CatalogRepositoryInterface;
 use App\Repositories\Contracts\CmsRepositoryInterface;
+use App\Services\ImageLibrary;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 class BannerAndPageService
 {
     public function __construct(
+        private readonly ImageLibrary $images,
         private readonly CmsRepositoryInterface $cms,
         private readonly CatalogRepositoryInterface $catalog,
     ) {}
@@ -45,16 +47,15 @@ class BannerAndPageService
      */
     public function createBanner(array $data): Banner
     {
-        return $this->cms->createBanner([
-            'title' => $data['title'],
-            'image_path' => $data['image_path'],
-            'target_url' => $data['target_url'] ?? null,
-            'placement' => $data['placement'],
-            'sort_order' => (int) ($data['sort_order'] ?? 0),
-            'starts_at' => $data['starts_at'] ?? null,
-            'ends_at' => $data['ends_at'] ?? null,
-            'status' => $data['status'] ?? 'active',
-        ]);
+        return $this->images->saveContent($data, fn (array $fields) => $this->cms->createBanner([
+            'title' => $fields['title'],
+            'target_url' => $fields['target_url'] ?? null,
+            'placement' => $fields['placement'],
+            'sort_order' => (int) ($fields['sort_order'] ?? 0),
+            'starts_at' => $fields['starts_at'] ?? null,
+            'ends_at' => $fields['ends_at'] ?? null,
+            'status' => $fields['status'] ?? 'active',
+        ]));
     }
 
     /**
@@ -62,7 +63,7 @@ class BannerAndPageService
      */
     public function updateBanner(int|string $bannerId, array $data): Banner
     {
-        return $this->cms->updateBanner($bannerId, $data);
+        return $this->images->saveContent($data, fn (array $fields) => $this->cms->updateBanner($bannerId, $fields));
     }
 
     public function deleteBanner(int|string $bannerId): void
@@ -83,7 +84,7 @@ class BannerAndPageService
         $page = $this->cms->findPublishedContentPageBySlug($slug);
 
         if ($page === null) {
-            throw (new ModelNotFoundException())->setModel(ContentPage::class, [$slug]);
+            throw (new ModelNotFoundException)->setModel(ContentPage::class, [$slug]);
         }
 
         return $page;

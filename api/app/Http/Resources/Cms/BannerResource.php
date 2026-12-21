@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Cms;
 
+use App\Models\Banner;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * @mixin \App\Models\Banner
+ * @mixin Banner
  */
 class BannerResource extends JsonResource
 {
@@ -20,7 +21,8 @@ class BannerResource extends JsonResource
         return [
             'id' => (string) $this->id,
             'title' => $this->title,
-            'image_path' => $this->image_path,
+            'resource_id' => $this->imageLink ? (string) $this->imageLink->resource_id : null,
+            'image_path' => $this->imageLink?->file_path,
             'target_url' => $this->target_url,
             'placement' => $this->placement,
             'sort_order' => $this->sort_order,
