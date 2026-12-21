@@ -1,3 +1,4 @@
+import { remainingQty } from '../../services/orderRules'
 import {
   Award,
   Bell,
@@ -299,10 +300,7 @@ export function OrdersPage({ orderId }: { orderId?: string }) {
                   onClick={() => {
                     const initQtys: Record<string, number> = {}
                     for (const i of selectedOrder.items) {
-                      const remain = Math.max(
-                        0,
-                        (Number.parseInt(i.qty, 10) || 0) - i.returned_qty,
-                      )
+                      const remain = remainingQty(i, selectedOrder.id, db.returns)
                       initQtys[i.id] = remain > 0 ? 1 : 0
                     }
                     setReturnQtys(initQtys)
@@ -336,7 +334,7 @@ export function OrdersPage({ orderId }: { orderId?: string }) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 14 }}>
               {returnTarget.items.map((item) => {
                 const bought = Number.parseInt(item.qty, 10) || 0
-                const remain = Math.max(0, bought - item.returned_qty)
+                const remain = remainingQty(item, returnTarget.id, db.returns)
                 return (
                   <div
                     key={item.id}

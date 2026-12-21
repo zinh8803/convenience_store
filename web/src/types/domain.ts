@@ -1,4 +1,3 @@
-export type ApiMode = 'mock' | 'api'
 
 export type AudienceType =
   | 'CUSTOMER_WEB'

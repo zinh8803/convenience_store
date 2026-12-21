@@ -1,7 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { MockDatabaseState } from '../data/mockDatabase'
 import type {
-  ApiMode,
   AuthSession,
   BranchSwitchPreview,
   Cart,
@@ -26,7 +25,6 @@ export interface ToastMessage {
 }
 
 export interface StoreContextValue {
-  apiMode: ApiMode
   apiLiveStatus: 'idle' | 'checking' | 'connected' | 'unreachable'
   db: MockDatabaseState
   currentUser: CurrentUserIdentity | null
@@ -47,7 +45,7 @@ export interface StoreContextValue {
   setIsCartDrawerOpen: (open: boolean) => void
   dismissToast: (id: string) => void
   pushToast: (tone: ToastMessage['tone'], title: string, detail?: string) => void
-  toggleApiMode: (mode: ApiMode) => Promise<void>
+  checkApiHealth: () => Promise<void>
   resetAllDemoData: () => void
 
   // Chọn & chuyển chi nhánh (T02)

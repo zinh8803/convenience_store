@@ -1,0 +1,38 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { stockCovers, orderPayload, remainingQty, canReturn } from '../src/services/orderRules.ts'
+
+test('Laravel checkout uses validated payment fields and coupon_code', () => {
+  for (const [method, expected, provider] of [
+    ['COD', 'cod'], ['BANK_QR', 'bank_transfer'], ['MOMO', 'gateway', 'momo'], ['ZALOPAY', 'gateway', 'zalopay'],
+  ]) {
+    const result = orderPayload({ cart_id: '3', payment_method: method, coupon: 'BAC10' })
+    assert.equal(result.payment_method, expected)
+    assert.equal(result.payment_provider, provider)
+    assert.equal(result.coupon_code, 'BAC10')
+    assert.equal('coupon' in result, false)
+  }
+  assert.throws(() => orderPayload({ points: 10 }))
+})
+
+test('stock must be active, local and sufficient for all lines', () => {
+  const line = { sku_id: 'a', qty: '1' }
+  const stock = [{ branch_id: '1', sku_id: 'a', available_qty: 1, is_active: true }]
+  assert.equal(stockCovers('1', [line], stock), true)
+  assert.equal(stockCovers('1', [line, line], stock), false)
+  assert.equal(stockCovers('2', [line], stock), false)
+  assert.equal(stockCovers('1', [line], [{ ...stock[0], is_active: false }]), false)
+})
+
+test('a pending return consumes capacity until rejected, and a refund cannot be approved twice', () => {
+  const line = { id: 'a', qty: '1', returned_qty: 0 }
+  const order = { id: '1', state: 'COMPLETED', items: [line] }
+  const items = [{ order_item_id: 'a', qty: 1 }]
+  const claim = { order_id: '1', status: 'pending', items }
+  assert.equal(remainingQty(line, order.id, [claim]), 0)
+  assert.equal(canReturn(order, items, [claim]), false)
+  assert.equal(canReturn(order, items, [{ ...claim, status: 'rejected' }]), true)
+  assert.equal(canReturn(order, [...items, ...items], []), false)
+  line.returned_qty = 1
+  assert.equal(canReturn(order, items, []), false)
+})

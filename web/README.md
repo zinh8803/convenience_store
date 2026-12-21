@@ -23,13 +23,6 @@ cd web
 pnpm dev
 ```
 
-## Kết hợp với Laravel API sau khi merge MR `feature/api` vào `dev`
+## Kiểm tra kết nối Laravel
 
-Ứng dụng đã chuẩn bị sẵn `src/api/httpClient.ts` (Sanctum SPA CSRF `/sanctum/csrf-cookie`, `X-XSRF-TOKEN`, `Idempotency-Key`, xử lý `204 No Content` & `419`), proxy Vite (`/api` và `/sanctum` → `http://127.0.0.1:8000`) và hợp đồng TypeScript khớp các `JsonResource` của nhánh `feature/api`.
-
-Sau khi merge hai nhánh vào `dev`, tạo `web/.env` từ `web/.env.example`:
-
-```env
-VITE_API_MODE=api
-VITE_API_BASE_URL=
-```
+Web chỉ dùng dữ liệu mẫu lưu tại trình duyệt. Nút “Kiểm tra API” gọi GET /api/v1/health qua proxy Vite (127.0.0.1:8000). Đăng nhập, đặt hàng và quản trị vẫn chạy cục bộ kể cả khi kết nối thành công. Không có chế độ giao dịch thật. Có thể đặt VITE_API_BASE_URL để thay đổi địa chỉ kiểm tra.

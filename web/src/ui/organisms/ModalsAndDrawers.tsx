@@ -23,11 +23,10 @@ import { QuantityPicker } from '../molecules/Controls'
 
 export function DemoIntegrationBar() {
   const {
-    apiMode,
     apiLiveStatus,
     currentUser,
     switchDemoAccount,
-    toggleApiMode,
+    checkApiHealth,
     resetAllDemoData,
   } = useStore()
   const { location } = useRouterLocation()
@@ -65,24 +64,15 @@ export function DemoIntegrationBar() {
           </div>
 
           <div className="field-group">
-            <span className="field-label">Nguồn dữ liệu</span>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-              <button
-                type="button"
-                className={`btn btn-sm ${apiMode === 'mock' ? 'btn-primary' : 'btn-outline'}`}
-                onClick={() => void toggleApiMode('mock')}
-              >
-                Fake Data
-              </button>
-              <button
-                type="button"
-                className={`btn btn-sm ${apiMode === 'api' ? 'btn-primary' : 'btn-outline'}`}
-                onClick={() => void toggleApiMode('api')}
-              >
-                API /api/v1
-                {apiMode === 'api' && apiLiveStatus === 'connected' ? ' (OK)' : ''}
-              </button>
-            </div>
+            <span className="field-label">Dữ liệu mẫu · Đơn chỉ lưu trên máy</span>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline"
+              disabled={apiLiveStatus === 'checking'}
+              onClick={() => void checkApiHealth()}
+            >
+              Kiểm tra API {apiLiveStatus === 'connected' ? '(OK)' : ''}
+            </button>
           </div>
 
           <div className="field-group">
@@ -151,7 +141,7 @@ export function DemoIntegrationBar() {
       >
         <Database size={13} />
         <span>
-          {apiMode === 'mock' ? 'Demo: Fake Data' : 'Demo: API /v1'} ·{' '}
+          Demo · Dữ liệu mẫu ·{' '}
           {currentUser ? currentUser.display_name.split(' ').slice(-2).join(' ') : 'Khách'}
         </span>
       </button>

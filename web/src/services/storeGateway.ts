@@ -1,8 +1,8 @@
+import { orderPayload } from './orderRules'
 import { apiRequest, ensureSanctumCsrfCookie } from '../api/httpClient'
 import type { MockDatabaseState } from '../data/mockDatabase'
 import type {
   ApiEnvelope,
-  ApiMode,
   BranchSwitchDiffItem,
   BranchSwitchPreview,
   Cart,
@@ -394,7 +394,7 @@ export const realApiConnector = {
     const res = await apiRequest<ApiEnvelope<CustomerOrder>>('/api/v1/orders', {
       method: 'POST',
       idempotencyKey: input.idempotency_key,
-      body: input,
+      body: orderPayload(input),
     })
     return res.data
   },
@@ -432,13 +432,6 @@ export function filterBranchesByLocation(
   )
 }
 
-export function getInitialApiMode(): ApiMode {
-  const envMode = (import.meta.env.VITE_API_MODE as string | undefined)?.toLowerCase()
-  if (envMode === 'api') {
-    return 'api'
-  }
-  return 'mock'
-}
 
 export function appendAuditLog(
   db: MockDatabaseState,

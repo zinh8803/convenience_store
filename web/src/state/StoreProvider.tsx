@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   loadMockDatabase,
   resetMockDatabase,
@@ -12,13 +12,11 @@ import {
   computeMockQuote,
   createMockCouponRecord,
   createMockPostRecord,
-  getInitialApiMode,
   getOrCreateMockCart,
   realApiConnector,
   resolveBranchSkusFromMock,
 } from '../services/storeGateway'
 import type {
-  ApiMode,
   BranchSwitchPreview,
   CartQuoteRequest,
   CouponRecord,
@@ -27,13 +25,14 @@ import type {
   OrderState,
   PlaceOrderInput,
 } from '../types/domain'
-import { formatVnd } from '../utils/format'
+import { canReturn, remainingQty, stockCovers } from '../services/orderRules'
+import { formatVnd, generateUuid } from '../utils/format'
 import { navigateTo } from '../utils/router'
 import { StoreContext, type StoreContextValue, type ToastMessage } from './storeContext'
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [db, setDb] = useState<MockDatabaseState>(() => loadMockDatabase())
-  const [apiMode, setApiMode] = useState<ApiMode>(() => getInitialApiMode())
+  const latest = useRef(db)
   const [apiLiveStatus, setApiLiveStatus] = useState<StoreContextValue['apiLiveStatus']>('idle')
   const [isBranchModalOpen, setIsBranchModalOpen] = useState(false)
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false)
@@ -41,11 +40,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastMessage[]>([])
 
   const commitDb = useCallback((updater: (prev: MockDatabaseState) => MockDatabaseState) => {
-    setDb((prev) => {
-      const next = updater(prev)
-      saveMockDatabase(next)
-      return next
-    })
+    const next = updater(latest.current)
+    if (next === latest.current) return false
+    saveMockDatabase(next)
+    latest.current = next
+    setDb(next)
+    return true
   }, [])
 
   const dismissToast = useCallback((id: string) => {
@@ -114,20 +114,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return userNotifications.filter((n) => n.read_at === null).length
   }, [userNotifications])
 
-  const toggleApiMode = useCallback(
-    async (mode: ApiMode) => {
-      if (mode === 'mock') {
-        setApiMode('mock')
-        setApiLiveStatus('idle')
-        pushToast(
-          'info',
-          'Đang chạy chế độ Fake Data (Mock)',
-          'Toàn bộ thao tác mua hàng & quản trị dùng dữ liệu giả lập trên nhánh feature/web.',
-        )
-        return
-      }
-
-      setApiMode('api')
+  const checkApiHealth = useCallback(
+    async () => {
       setApiLiveStatus('checking')
       try {
         const health = await realApiConnector.checkHealth()
@@ -142,7 +130,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         pushToast(
           'warning',
           'API Laravel (/api/v1) chưa chạy hoặc chưa merge vào nhánh hiện tại',
-          'Ứng dụng tự động giữ lớp Fake Data dự phòng để bạn tiếp tục trải nghiệm đầy đủ giao diện.',
+          'Dữ liệu mẫu vẫn được lưu trên máy.',
         )
       }
     },
@@ -151,6 +139,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const resetAllDemoData = useCallback(() => {
     const fresh = resetMockDatabase()
+    latest.current = fresh
     setDb(fresh)
     setPendingBranchSwitch(null)
     pushToast(
@@ -778,7 +767,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
 
       // Chống tạo lặp theo Idempotency-Key (A09)
-      const existingByKey = db.orders.find(
+      const existingByKey = latest.current.orders.find(
         (o) => o.idempotency_key === input.idempotency_key,
       )
       if (existingByKey) {
@@ -829,8 +818,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return null
       }
 
-      const orderId = String(Math.floor(810 + Math.random() * 180))
-      const orderNumber = `ORD-20261220-${orderId}`
+      const orderId = generateUuid()
+      const orderNumber = 'ORD-' + orderId.slice(0, 13).toUpperCase()
       const now = new Date().toISOString()
       const isOnlinePrepaid = input.payment_method !== 'COD'
       const initialState: OrderState = 'PLACED'
@@ -917,16 +906,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
       const cartKey = `${userCartKey}:${selectedBranch.id}`
 
-      commitDb((prev) => {
+      const saved = commitDb((prev) => {
+        if (!stockCovers(selectedBranch.id, currentCart.items, prev.branchOverrides) ||
+          prev.orders.some(o => o.id === orderId || o.number === orderNumber) ||
+          getOrCreateMockCart(prev, userCartKey, selectedBranch.id).version !== currentCart.version) return prev
         // Trừ tồn kho bán được tại chi nhánh
         const nextOverrides = prev.branchOverrides.map((ov) => {
           if (ov.branch_id !== selectedBranch.id) return ov
-          const orderedLine = currentCart.items.find((i) => i.sku_id === ov.sku_id)
-          if (!orderedLine) return ov
-          const orderedQty = Number.parseInt(orderedLine.qty, 10) || 0
+          const orderedQty = currentCart.items.reduce(
+            (sum, item) => item.sku_id === ov.sku_id ? sum + Number(item.qty) : sum, 0,
+          )
+          if (!orderedQty) return ov
           return {
             ...ov,
-            available_qty: Math.max(0, ov.available_qty - orderedQty),
+            available_qty: ov.available_qty - orderedQty,
           }
         })
 
@@ -997,9 +990,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
       })
 
+      if (!saved) {
+        pushToast('warning', 'Không thể tạo đơn', 'Kiểm tra lại giỏ hàng và số lượng còn bán tại chi nhánh.')
+        return null
+      }
       pushToast(
         'success',
-        `Đặt đơn #${orderNumber} thành công!`,
+        `Đơn demo #${orderNumber} thành công!`,
         `Tổng thanh toán ${formatVnd(quote.total_vnd)} • Bạn có thể qua cổng /admin để duyệt & giao thử đơn này ngay.`,
       )
       return newOrder
@@ -1188,8 +1185,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const oi = order.items.find((i) => i.id === line.orderItemId)
           if (!oi) return null
           const boughtQty = Number.parseInt(oi.qty, 10) || 1
-          const remainQty = Math.max(0, boughtQty - oi.returned_qty)
-          const actualQty = Math.min(line.qty, remainQty)
+          const remainQty = remainingQty(oi, order.id, db.returns)
+          if (line.qty > remainQty) return null
+          const actualQty = line.qty
           if (actualQty <= 0) return null
           const refundLineVnd = Math.round((oi.line_total_vnd / boughtQty) * actualQty)
           totalRefundVnd += refundLineVnd
@@ -1202,7 +1200,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         })
         .filter((x): x is NonNullable<typeof x> => x !== null)
 
-      if (mappedItems.length === 0) {
+      if (mappedItems.length !== validLines.length) {
         pushToast('error', 'Số lượng yêu cầu trả vượt quá số lượng còn lại trên đơn')
         return false
       }
@@ -1212,27 +1210,35 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           ? Math.round((totalRefundVnd / Math.max(1, order.total_vnd - order.shipping_fee_vnd)) * order.points_redeemed)
           : 0
 
-      commitDb((prev) => ({
-        ...prev,
-        returns: [
-          {
-            id: `ret-${Date.now()}`,
-            order_id: order.id,
-            order_number: order.number,
-            branch_id: order.branch_id,
-            customer_name: order.customer_name,
-            reason: input.reason.trim(),
-            status: 'pending',
-            refund_vnd: totalRefundVnd,
-            points_restored: pointsRatio,
-            restock_approved: true,
-            created_at: new Date().toISOString(),
-            reviewed_by: null,
-            items: mappedItems,
-          },
-          ...prev.returns,
-        ],
-      }))
+      const saved = commitDb((prev) => {
+        const current = prev.orders.find(o => o.id === order.id)
+        if (!canReturn(current, mappedItems, prev.returns)) return prev
+        return {
+          ...prev,
+          returns: [
+            {
+              id: generateUuid(),
+              order_id: order.id,
+              order_number: order.number,
+              branch_id: order.branch_id,
+              customer_name: order.customer_name,
+              reason: input.reason.trim(),
+              status: 'pending',
+              refund_vnd: totalRefundVnd,
+              points_restored: pointsRatio,
+              restock_approved: true,
+              created_at: new Date().toISOString(),
+              reviewed_by: null,
+              items: mappedItems,
+            },
+            ...prev.returns,
+          ],
+        }
+      })
+      if (!saved) {
+        pushToast('warning', 'Phiếu vượt số lượng còn có thể trả')
+        return false
+      }
       pushToast(
         'success',
         `Đã gửi yêu cầu đổi/trả đơn #${order.number}`,
@@ -1240,7 +1246,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       )
       return true
     },
-    [commitDb, db.orders, pushToast],
+    [commitDb, db.orders, db.returns, pushToast],
   )
 
   const submitPostComment = useCallback(
@@ -1470,12 +1476,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const adminReviewReturnRequest = useCallback(
     (returnId: string, approve: boolean): boolean => {
       const ret = db.returns.find((r) => r.id === returnId)
-      if (!ret || !currentUser) return false
+      if (!ret || ret.status !== 'pending' || !currentUser) return false
       if (!canStaffManageBranch(currentUser, ret.branch_id)) {
         pushToast('error', '403 FORBIDDEN', 'Không có quyền duyệt phiếu trả của chi nhánh khác.')
         return false
       }
-      commitDb((prev) => {
+      const saved = commitDb((prev) => {
+        const pending = prev.returns.find(r => r.id === returnId)
+        if (pending?.status !== 'pending') return prev
+        if (approve && !canReturn(prev.orders.find(o => o.id === pending.order_id), pending.items, [])) return prev
         const nextReturns = prev.returns.map((r) =>
           r.id === returnId
             ? {
@@ -1508,6 +1517,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           `Branch#${ret.branch_id}`,
         )
       })
+      if (!saved) {
+        pushToast('warning', 'Phiếu đã xử lý hoặc vượt số lượng có thể trả')
+        return false
+      }
       pushToast(
         approve ? 'success' : 'info',
         approve
@@ -1873,7 +1886,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   )
 
   const value: StoreContextValue = {
-    apiMode,
     apiLiveStatus,
     db,
     currentUser,
@@ -1893,7 +1905,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setIsCartDrawerOpen,
     dismissToast,
     pushToast,
-    toggleApiMode,
+    checkApiHealth,
     resetAllDemoData,
     requestSelectBranch,
     confirmPendingBranchSwitch,
