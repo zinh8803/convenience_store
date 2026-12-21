@@ -9,3 +9,6 @@ Web demo dùng dữ liệu mẫu. Chỉ kiểm tra health của API. Chưa chạ
 ## Kho ảnh API
 
 Đã triển khai resources và resource_links cho sản phẩm, SKU, bài viết và banner. Xem api/IMAGE_LIBRARY.md. Migration 000016 chưa áp dụng trên store_data vì 127.0.0.1:3307 từ chối kết nối.
+
+## PR #4
+Đã sửa ảnh chi tiết SKU, gắn ảnh lặp và rollback ảnh upload. Xem api/IMAGE_LIBRARY.md để giữ thư mục public/catalog-images khi hạ phiên bản.

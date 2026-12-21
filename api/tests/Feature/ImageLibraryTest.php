@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\ImageResource;
 use App\Models\Product;
 use App\Models\Role;
 use App\Models\User;
@@ -78,11 +79,91 @@ class ImageLibraryTest extends TestCase
         $this->assertDatabaseCount('resource_links', 2);
     }
 
-    public function test_variant_belongs_to_the_target_product(): void
+    private function seedSkus(): void
     {
         $dates = ['created_at' => now(), 'updated_at' => now()];
+        DB::table('branches')->insert($dates + ['code' => 'A', 'name' => 'Shop', 'address' => 'Hanoi', 'timezone' => 'UTC', 'status' => 'active']);
         DB::table('units')->insert($dates + ['code' => 'box', 'name' => 'Box', 'allows_fraction' => false]);
-        DB::table('product_variants')->insert($dates + ['product_id' => 1, 'sku' => 'TEA', 'name' => 'Box', 'unit_id' => 1, 'default_price' => 1000, 'track_lot' => false, 'track_expiry' => false, 'status' => 'active']);
+        foreach ([1, 2] as $id) {
+            DB::table('product_variants')->insert($dates + [
+                'product_id' => 1, 'sku' => 'TEA'.$id, 'name' => 'Tea '.$id, 'unit_id' => 1,
+                'default_price' => 1000, 'track_lot' => false, 'track_expiry' => false, 'status' => 'active',
+            ]);
+            DB::table('branch_products')->insert($dates + ['branch_id' => 1, 'variant_id' => $id, 'is_active' => true]);
+        }
+    }
+
+    public function test_detail_and_listing_show_the_same_ordered_gallery_per_sku(): void
+    {
+        $this->seedSkus();
+        foreach ([null, 1, 2] as $id) {
+            $image = ImageResource::forPath('/tea'.($id ?? 'All').'.jpg');
+            $this->postJson('/api/v1/admin/products/1/images', [
+                'variant_id' => $id, 'resource_id' => $image->id, 'sort_order' => $id ?? 10,
+            ])->assertCreated();
+        }
+        $url = '/api/v1/branches/1/skus';
+        $list = $this->getJson($url)->assertOk()->assertJsonCount(2, 'data')->json('data');
+        foreach ($list as $sku) {
+            $id = $sku['id'];
+            $detail = $this->getJson($url.'/'.$id)->assertOk()->json('data.product.images');
+            $this->assertSame(['/tea'.$id.'.jpg', '/teaAll.jpg'], array_column($sku['product']['images'], 'file_path'));
+            $this->assertSame($sku['product']['images'], $detail);
+        }
+    }
+
+    public function test_attach_retries_reuse_links_only_within_the_same_product_and_variant(): void
+    {
+        $this->seedSkus();
+        Product::create(['name' => 'Coffee', 'slug' => 'coffee', 'status' => 'active']);
+        $image = $this->upload()->assertCreated()->json('data.id');
+        foreach ([[1, null], [1, 1], [1, 2], [2, null]] as [$product, $variant]) {
+            $url = "/api/v1/admin/products/{$product}/images";
+            $payload = ['resource_id' => $image, 'variant_id' => $variant];
+            $id = $this->postJson($url, $payload + ['sort_order' => 5])->assertCreated()->json('data.id');
+            $this->postJson($url, $payload)->assertOk()->assertJsonPath('data.id', $id)->assertJsonPath('data.sort_order', 5);
+        }
+        $this->assertDatabaseCount('resource_links', 4);
+    }
+
+    public function test_missing_upload_stops_rollback_before_schema_changes(): void
+    {
+        $this->app->usePublicPath(Storage::fake('legacy')->path(''));
+        $image = $this->upload()->assertCreated()->json('data');
+        $this->postJson('/api/v1/admin/products/1/images', ['resource_id' => $image['id']])->assertCreated();
+        Storage::disk('local')->delete('images/'.basename($image['file_path']));
+        $migration = require database_path('migrations/2026_12_20_000016_share_image_resources.php');
+        try {
+            $migration->down();
+            $this->fail('Rollback must stop if the upload cannot be exported.');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('Missing or corrupt upload', $e->getMessage());
+        }
+        $this->assertFalse(DB::connection()->getSchemaBuilder()->hasTable('product_images'));
+        $this->assertDatabaseCount('resource_links', 1);
+        $this->assertDatabaseCount('resources', 1);
+    }
+
+    public function test_rollback_preserves_uploaded_bytes_for_all_legacy_consumers(): void
+    {
+        $this->app->usePublicPath(Storage::fake('legacy')->path(''));
+        $image = $this->upload()->assertCreated()->json('data');
+        $ref = ['resource_id' => $image['id']];
+        $this->postJson('/api/v1/admin/products/1/images', $ref)->assertCreated();
+        $this->postJson('/api/v1/cms/posts', $ref + ['title' => 'Tea', 'slug' => 'tea', 'content' => 'Tea'])->assertCreated();
+        $this->postJson('/api/v1/cms/banners', $ref + ['title' => 'Tea', 'placement' => 'home'])->assertCreated();
+        $migration = require database_path('migrations/2026_12_20_000016_share_image_resources.php');
+        $migration->down();
+        $path = DB::table('product_images')->value('file_path');
+        $this->assertSame('/catalog-images/'.basename($image['file_path']), $path);
+        $this->assertSame($path, DB::table('posts')->value('cover_path'));
+        $this->assertSame($path, DB::table('banners')->value('image_path'));
+        $this->assertFileEquals(Storage::disk('local')->path('images/'.basename($path)), public_path(ltrim($path, '/')));
+    }
+
+    public function test_variant_belongs_to_the_target_product(): void
+    {
+        $this->seedSkus();
         Product::create(['name' => 'Coffee', 'slug' => 'coffee', 'status' => 'active']);
         $payload = ['resource_id' => $this->upload()->assertCreated()->json('data.id'), 'variant_id' => 1];
         $this->postJson('/api/v1/admin/products/2/images', $payload)->assertUnprocessable();

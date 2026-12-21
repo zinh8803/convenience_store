@@ -51,7 +51,9 @@ class ImageController extends ApiController
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:2147483647'],
         ]);
 
-        return $this->created($catalog->addImage($productId, $data));
+        $link = $catalog->addImage($productId, $data);
+
+        return $this->ok($link, $link->wasRecentlyCreated ? 201 : 200);
     }
 
     public function detach(string $productId, string $linkId): Response

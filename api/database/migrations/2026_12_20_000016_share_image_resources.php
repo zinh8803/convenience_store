@@ -3,7 +3,9 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 
 return new class extends Migration
 {
@@ -60,6 +62,31 @@ return new class extends Migration
 
     public function down(): void
     {
+        // MySQL DDL commits implicitly. Verify the static copies before changing any tables.
+        $uploads = DB::table('resources')
+            ->whereIn('id', DB::table('resource_links')->select('resource_id'))
+            ->where('file_path', 'like', '/api/v1/images/%');
+        foreach ($uploads->lazyById(500) as $upload) {
+            $path = $this->legacyPath($upload->file_path);
+            if ($path === $upload->file_path) {
+                continue;
+            }
+
+            $target = public_path(ltrim($path, '/'));
+            $source = Storage::disk('local')->path('images/'.basename($path));
+            $hash = pathinfo($path, PATHINFO_FILENAME);
+            if (is_file($target) && hash_file('sha256', $target) === $hash) {
+                continue;
+            }
+            if (! is_file($source) || hash_file('sha256', $source) !== $hash) {
+                throw new RuntimeException("Missing or corrupt upload: {$upload->file_path}");
+            }
+            File::ensureDirectoryExists(dirname($target));
+            if (! File::copy($source, $target) || hash_file('sha256', $target) !== $hash) {
+                throw new RuntimeException("Failed to export image: {$path}");
+            }
+        }
+
         Schema::create('product_images', function (Blueprint $table) {
             $table->id();
             $table->foreignId('product_id')->constrained()->restrictOnDelete()->restrictOnUpdate();
@@ -76,6 +103,7 @@ return new class extends Migration
 
         foreach (DB::table('resource_links as l')->join('resources as r', 'r.id', '=', 'l.resource_id')
             ->select('l.*', 'r.file_path')->lazyById(500, 'l.id', 'id') as $link) {
+            $link->file_path = $this->legacyPath($link->file_path);
             if ($link->product_id !== null) {
                 unset($link->resource_id, $link->post_id, $link->banner_id);
                 DB::table('product_images')->insert((array) $link);
@@ -87,5 +115,12 @@ return new class extends Migration
         }
         Schema::drop('resource_links');
         Schema::drop('resources');
+    }
+
+    private function legacyPath(string $path): string
+    {
+        return preg_match('~^/api/v1/images/([a-f0-9]{64}\.(?:jpg|jpeg|png|webp|gif))$~D', $path, $matches)
+            ? '/catalog-images/'.$matches[1]
+            : $path;
     }
 };
