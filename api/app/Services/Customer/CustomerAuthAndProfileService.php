@@ -113,7 +113,7 @@ class CustomerAuthAndProfileService
     }
 
     /**
-     * @return array{session: AuthSession, refresh_token: string}
+     * @return array{session: AuthSession, refresh_token: string}|array{reused: true}
      */
     public function rotateRefreshToken(string $rawToken): array
     {
@@ -121,7 +121,6 @@ class CustomerAuthAndProfileService
 
         return DB::transaction(function () use ($tokenHash): array {
             $token = RefreshToken::query()
-                ->with('authSession.user')
                 ->where('token_hash', $tokenHash)
                 ->lockForUpdate()
                 ->first();
@@ -132,7 +131,7 @@ class CustomerAuthAndProfileService
                 ]);
             }
 
-            $session = $token->authSession;
+            $session = AuthSession::query()->lockForUpdate()->findOrFail($token->auth_session_id);
 
             // Reuse detection: if token was already used, immediately revoke the entire session!
             if ($token->used_at !== null) {
@@ -142,9 +141,8 @@ class CustomerAuthAndProfileService
                 ])->save();
                 $session->refreshTokens()->whereNull('revoked_at')->update(['revoked_at' => now()]);
 
-                throw ValidationException::withMessages([
-                    'refresh_token' => ['Phát hiện refresh token đã dùng lại; phiên đăng nhập đã bị thu hồi.'],
-                ]);
+                // Commit revocation before returning 401.
+                return ['reused' => true];
             }
 
             if ($token->revoked_at !== null || $token->expires_at->isPast() || $session->revoked_at !== null || $session->expires_at->isPast()) {
@@ -269,6 +267,10 @@ class CustomerAuthAndProfileService
             'last_seen_at' => $now,
             'expires_at' => $now->copy()->addDays(30),
         ]);
+
+        if ($clientType === 'web') {
+            return [$session, ''];
+        }
 
         $plainRefresh = Str::random(64);
         RefreshToken::query()->create([

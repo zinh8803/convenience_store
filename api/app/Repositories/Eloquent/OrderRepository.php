@@ -28,6 +28,7 @@ class OrderRepository extends BaseRepository implements OrderRepositoryInterface
     {
         return $this->query()
             ->with(['branch', 'customer', 'items', 'payments.refunds', 'delivery'])
+            ->when(isset($filters['allowed_branches']), fn ($q) => $q->whereIn('branch_id', $filters['allowed_branches']))
             ->when(! empty($filters['branch_id']), fn ($q) => $q->where('branch_id', (int) $filters['branch_id']))
             ->when(! empty($filters['customer_id']), fn ($q) => $q->where('customer_id', (int) $filters['customer_id']))
             ->when(! empty($filters['status']), fn ($q) => $q->where('status', $filters['status']))

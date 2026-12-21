@@ -492,7 +492,13 @@ class CartAndCheckoutService
                 }
 
                 $qty = (float) $reqItem['quantity'];
-                if ($qty <= 0 || $qty > (float) $orderItem->quantity) {
+                // The order lock serializes competing requests for the same line.
+                $claimed = \App\Models\ReturnItem::query()
+                    ->where('order_item_id', $orderItemId)
+                    ->whereHas('orderReturn', fn ($query) => $query->whereNotIn('status', ['rejected', 'cancelled']))
+                    ->sum('quantity');
+                $remaining = round((float) $orderItem->quantity - (float) $claimed, 3);
+                if ($qty <= 0 || $qty > $remaining) {
                     throw ValidationException::withMessages([
                         'items' => ["Số lượng trả vượt quá số lượng đã mua trên dòng #{$orderItemId}."],
                     ]);

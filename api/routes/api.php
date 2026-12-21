@@ -22,6 +22,8 @@ use App\Http\Controllers\Customer\CartController as CustomerCartController;
 use App\Http\Controllers\Customer\CatalogController as CustomerCatalogController;
 use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
 use App\Http\Controllers\Customer\ProfileAndAddressController as CustomerProfileController;
+use App\Http\Middleware\ApiSession;
+use App\Http\Middleware\StaffAccess;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
@@ -54,13 +56,13 @@ Route::prefix('v1')->group(function (): void {
     |--------------------------------------------------------------------------
     */
     Route::prefix('auth')->group(function (): void {
-        Route::post('/register', [CustomerAuthController::class, 'register'])->name('customer.auth.register');
-        Route::post('/web/login', [CustomerAuthController::class, 'login'])->name('customer.auth.web_login');
+        Route::post('/register', [CustomerAuthController::class, 'register'])->middleware('web')->name('customer.auth.register');
+        Route::post('/web/login', [CustomerAuthController::class, 'login'])->middleware('web')->name('customer.auth.web_login');
         Route::post('/mobile/login', [CustomerAuthController::class, 'login'])->name('customer.auth.mobile_login');
         Route::post('/mobile/refresh', [CustomerAuthController::class, 'refresh'])->name('customer.auth.mobile_refresh');
     });
 
-    Route::middleware('auth')->group(function (): void {
+    Route::middleware(ApiSession::class)->group(function (): void {
         Route::get('/me', [CustomerAuthController::class, 'me'])->name('customer.me');
         Route::post('/auth/logout', [CustomerAuthController::class, 'logout'])->name('customer.auth.logout');
         Route::get('/auth/sessions', [CustomerAuthController::class, 'sessions'])->name('customer.auth.sessions');
@@ -99,7 +101,7 @@ Route::prefix('v1')->group(function (): void {
     | 3. CMS Management Endpoints (/api/v1/cms/*)
     |--------------------------------------------------------------------------
     */
-    Route::prefix('cms')->middleware('auth')->name('cms.')->group(function (): void {
+    Route::prefix('cms')->middleware([ApiSession::class, StaffAccess::class])->name('cms.')->group(function (): void {
         Route::get('/categories', [CmsPostCategoryController::class, 'index'])->name('categories.index');
         Route::post('/categories', [CmsPostCategoryController::class, 'store'])->name('categories.store');
         Route::patch('/categories/{id}', [CmsPostCategoryController::class, 'update'])->name('categories.update');
@@ -130,7 +132,7 @@ Route::prefix('v1')->group(function (): void {
     | 4. Admin Operations Endpoints (/api/v1/admin/*)
     |--------------------------------------------------------------------------
     */
-    Route::prefix('admin')->middleware('auth')->name('admin.')->group(function (): void {
+    Route::prefix('admin')->middleware([ApiSession::class, StaffAccess::class])->name('admin.')->group(function (): void {
         // Branches & Locations
         Route::get('/branches', [AdminBranchController::class, 'index'])->name('branches.index');
         Route::get('/branches/{id}', [AdminBranchController::class, 'show'])->name('branches.show');

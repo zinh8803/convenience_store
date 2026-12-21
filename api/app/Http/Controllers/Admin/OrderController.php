@@ -25,7 +25,9 @@ class OrderController extends ApiController
     public function index(Request $request): JsonResponse
     {
         $paginator = $this->orderService->paginateOrders(
-            $request->only(['branch_id', 'customer_id', 'status', 'channel', 'q']),
+            $request->only(['branch_id', 'customer_id', 'status', 'channel', 'q']) + [
+                'allowed_branches' => $request->attributes->get('allowed_branches'),
+            ],
             (int) $request->integer('per_page', 20)
         );
 

@@ -22,8 +22,8 @@ class CreateReturnRequest extends FormRequest
             'order_id' => ['required', 'integer', 'exists:orders,id'],
             'reason' => ['required', 'string', 'max:255'],
             'items' => ['required', 'array', 'min:1'],
-            'items.*.order_item_id' => ['required', 'integer', 'exists:order_items,id'],
-            'items.*.quantity' => ['required', 'numeric', 'gt:0'],
+            'items.*.order_item_id' => ['required', 'integer', 'distinct', 'exists:order_items,id'],
+            'items.*.quantity' => ['required', 'numeric', 'decimal:0,3', 'gt:0'],
             'items.*.condition' => ['nullable', 'string', 'in:unopened,opened,damaged'],
         ];
     }
