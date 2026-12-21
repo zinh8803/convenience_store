@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Cms;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class StoreBannerRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        return [
+            'title' => ['required', 'string', 'max:180'],
+            'image_path' => ['required', 'string', 'max:512'],
+            'target_url' => ['nullable', 'string', 'max:512'],
+            'placement' => ['required', 'string', 'max:60'],
+            'sort_order' => ['nullable', 'integer', 'min:0'],
+            'starts_at' => ['nullable', 'date'],
+            'ends_at' => ['nullable', 'date', 'after:starts_at'],
+            'status' => ['nullable', 'string', 'in:active,inactive'],
+        ];
+    }
+}

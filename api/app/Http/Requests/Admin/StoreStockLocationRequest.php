@@ -1,0 +1,29 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Admin;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class StoreStockLocationRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        return [
+            'code' => ['required', 'string', 'max:40'],
+            'name' => ['required', 'string', 'max:150'],
+            'type' => ['required', 'string', 'in:sales,damaged,quarantine'],
+            'is_sellable' => ['nullable', 'boolean'],
+            'status' => ['nullable', 'string', 'in:active,inactive'],
+        ];
+    }
+}
