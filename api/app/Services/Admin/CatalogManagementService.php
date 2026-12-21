@@ -10,8 +10,8 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductBarcode;
-use App\Models\ProductImage;
 use App\Models\ProductVariant;
+use App\Models\ResourceLink;
 use App\Models\Unit;
 use App\Repositories\Contracts\BranchRepositoryInterface;
 use App\Repositories\Contracts\CatalogRepositoryInterface;
@@ -222,7 +222,7 @@ class CatalogManagementService
     /**
      * @param  array<string, mixed>  $data
      */
-    public function addImage(int|string $productId, array $data): ProductImage
+    public function addImage(int|string $productId, array $data): ResourceLink
     {
         /** @var Product $product */
         $product = $this->catalog->findOrFail($productId);
@@ -239,7 +239,7 @@ class CatalogManagementService
         return $this->catalog->addImage([
             'product_id' => $product->id,
             'variant_id' => $data['variant_id'] ?? null,
-            'file_path' => $data['file_path'],
+            'resource_id' => $data['resource_id'],
             'alt_text' => $data['alt_text'] ?? null,
             'sort_order' => (int) ($data['sort_order'] ?? 0),
         ]);

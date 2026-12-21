@@ -8,6 +8,7 @@ use App\Models\Comment;
 use App\Models\Post;
 use App\Repositories\Contracts\CmsRepositoryInterface;
 use App\Repositories\Contracts\InfrastructureRepositoryInterface;
+use App\Services\ImageLibrary;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +17,7 @@ use Illuminate\Validation\ValidationException;
 class PostAndCommentService
 {
     public function __construct(
+        private readonly ImageLibrary $images,
         private readonly CmsRepositoryInterface $cms,
         private readonly InfrastructureRepositoryInterface $infrastructure,
     ) {}
@@ -33,7 +35,7 @@ class PostAndCommentService
         $post = $this->cms->findPublishedPostBySlug($slug);
 
         if ($post === null) {
-            throw (new ModelNotFoundException())->setModel(Post::class, [$slug]);
+            throw (new ModelNotFoundException)->setModel(Post::class, [$slug]);
         }
 
         return $post;
@@ -64,19 +66,18 @@ class PostAndCommentService
         $publishedAt = $data['published_at'] ?? ($status === 'published' ? now() : null);
 
         /** @var Post $post */
-        $post = $this->cms->create([
-            'post_category_id' => $data['post_category_id'] ?? null,
+        $post = $this->images->saveContent($data, fn (array $fields) => $this->cms->create([
+            'post_category_id' => $fields['post_category_id'] ?? null,
             'author_id' => $authorId,
-            'title' => $data['title'],
-            'slug' => $data['slug'],
-            'excerpt' => $data['excerpt'] ?? null,
-            'content' => strip_tags((string) $data['content'], '<p><br><strong><em><ul><ol><li><h2><h3><h4><blockquote><a>'),
-            'cover_path' => $data['cover_path'] ?? null,
+            'title' => $fields['title'],
+            'slug' => $fields['slug'],
+            'excerpt' => $fields['excerpt'] ?? null,
+            'content' => strip_tags((string) $fields['content'], '<p><br><strong><em><ul><ol><li><h2><h3><h4><blockquote><a>'),
             'status' => $status,
             'published_at' => $publishedAt,
-            'seo_title' => $data['seo_title'] ?? null,
-            'seo_description' => $data['seo_description'] ?? null,
-        ]);
+            'seo_title' => $fields['seo_title'] ?? null,
+            'seo_description' => $fields['seo_description'] ?? null,
+        ]));
 
         return $post->load(['category', 'author']);
     }
@@ -94,7 +95,7 @@ class PostAndCommentService
         }
 
         /** @var Post $updated */
-        $updated = $this->cms->update($post, $data);
+        $updated = $this->images->saveContent($data, fn (array $fields) => $this->cms->update($post, $fields));
 
         return $updated->load(['category', 'author']);
     }

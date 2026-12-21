@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Customer;
 
+use App\Models\ProductVariant;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * @mixin \App\Models\ProductVariant
+ * @mixin ProductVariant
  */
 class StorefrontSkuResource extends JsonResource
 {
@@ -35,10 +36,13 @@ class StorefrontSkuResource extends JsonResource
                 'slug' => $this->product->slug,
                 'description' => $this->product->description,
                 'images' => $this->product->relationLoaded('images')
-                    ? $this->product->images->map(fn ($img) => [
-                        'file_path' => $img->file_path,
-                        'alt_text' => $img->alt_text,
-                    ])
+                    ? $this->product->images
+                        ->filter(fn ($img) => $img->variant_id === null || (int) $img->variant_id === (int) $this->id)
+                        ->values()->map(fn ($img) => [
+                            'resource_id' => (string) $img->resource_id,
+                            'file_path' => $img->file_path,
+                            'alt_text' => $img->alt_text,
+                        ])
                     : [],
             ]),
         ];

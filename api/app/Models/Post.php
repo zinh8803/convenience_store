@@ -7,10 +7,18 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Post extends Model
 {
     protected $table = 'posts';
+
+    protected $with = ['imageLink'];
+
+    public function imageLink(): HasOne
+    {
+        return $this->hasOne(ResourceLink::class);
+    }
 
     protected $fillable = [
         'post_category_id',
@@ -19,7 +27,6 @@ class Post extends Model
         'slug',
         'excerpt',
         'content',
-        'cover_path',
         'status',
         'published_at',
         'seo_title',

@@ -9,8 +9,8 @@ use App\Models\BranchProduct;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\ProductBarcode;
-use App\Models\ProductImage;
 use App\Models\ProductVariant;
+use App\Models\ResourceLink;
 use App\Models\Unit;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -76,7 +76,7 @@ interface CatalogRepositoryInterface extends BaseRepositoryInterface
     /**
      * @param  array<string, mixed>  $attributes
      */
-    public function addImage(array $attributes): ProductImage;
+    public function addImage(array $attributes): ResourceLink;
 
     /**
      * @param  array<string, mixed>  $attributes

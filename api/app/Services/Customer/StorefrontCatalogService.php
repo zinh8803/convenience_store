@@ -69,6 +69,7 @@ class StorefrontCatalogService
     {
         $branch = $this->branches->findOrFail($branchId);
         $variant = $this->catalog->findVariantOrFail($variantId);
+        $variant->loadMissing('product.images');
 
         $variant->setAttribute('effective_price_vnd', $this->catalog->resolveEffectivePrice((int) $branch->id, $variant));
         $variant->setAttribute('available_qty', $this->catalog->calculateSellableAvailableQty((int) $branch->id, $variant->id));

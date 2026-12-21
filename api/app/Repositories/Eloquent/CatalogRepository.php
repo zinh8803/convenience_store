@@ -11,13 +11,14 @@ use App\Models\Category;
 use App\Models\InventoryBalance;
 use App\Models\Product;
 use App\Models\ProductBarcode;
-use App\Models\ProductImage;
 use App\Models\ProductVariant;
+use App\Models\ResourceLink;
 use App\Models\Unit;
 use App\Repositories\Contracts\CatalogRepositoryInterface;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 class CatalogRepository extends BaseRepository implements CatalogRepositoryInterface
 {
@@ -136,9 +137,20 @@ class CatalogRepository extends BaseRepository implements CatalogRepositoryInter
         return ProductBarcode::query()->create($attributes);
     }
 
-    public function addImage(array $attributes): ProductImage
+    public function addImage(array $attributes): ResourceLink
     {
-        return ProductImage::query()->create($attributes);
+        return DB::transaction(function () use ($attributes) {
+            // Serialize even the first attachment, when no link exists to lock
+            // and a nullable variant_id would bypass a MySQL unique index.
+            Product::query()->lockForUpdate()->findOrFail($attributes['product_id']);
+            $existing = ResourceLink::query()
+                ->where('product_id', $attributes['product_id'])
+                ->where('variant_id', $attributes['variant_id'] ?? null)
+                ->where('resource_id', $attributes['resource_id'])
+                ->lockForUpdate()->first();
+
+            return $existing ?? ResourceLink::query()->create($attributes);
+        }, 3);
     }
 
     public function upsertBranchProduct(int $branchId, int $variantId, array $attributes): BranchProduct

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Admin\BranchController as AdminBranchController;
 use App\Http\Controllers\Admin\CatalogController as AdminCatalogController;
 use App\Http\Controllers\Admin\CrmController as AdminCrmController;
+use App\Http\Controllers\Admin\ImageController;
 use App\Http\Controllers\Admin\InventoryController as AdminInventoryController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\PosController as AdminPosController;
@@ -27,6 +28,9 @@ use App\Http\Middleware\StaffAccess;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
+    Route::get('/images/{name}', [ImageController::class, 'show'])
+        ->where('name', '[a-f0-9]{64}\.(jpg|jpeg|png|webp|gif)')->name('images.show');
+
     Route::get('/health', fn () => response()->json([
         'data' => [
             'status' => 'ok',
@@ -165,6 +169,11 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/categories', [AdminCatalogController::class, 'storeCategory'])->name('categories.store');
         Route::get('/units', [AdminCatalogController::class, 'units'])->name('units.index');
         Route::post('/units', [AdminCatalogController::class, 'storeUnit'])->name('units.store');
+        Route::get('/resources', [ImageController::class, 'index'])->name('resources.index');
+        Route::post('/resources', [ImageController::class, 'store'])->name('resources.store');
+        Route::post('/products/{productId}/images', [ImageController::class, 'attach'])->name('products.images.store');
+        Route::delete('/products/{productId}/images/{linkId}', [ImageController::class, 'detach'])->name('products.images.destroy');
+
         Route::get('/products', [AdminCatalogController::class, 'products'])->name('products.index');
         Route::get('/products/{id}', [AdminCatalogController::class, 'showProduct'])->name('products.show');
         Route::post('/products', [AdminCatalogController::class, 'storeProduct'])->name('products.store');

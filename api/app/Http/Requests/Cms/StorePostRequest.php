@@ -24,6 +24,7 @@ class StorePostRequest extends FormRequest
             'slug' => ['required', 'string', 'max:190', 'unique:posts,slug'],
             'excerpt' => ['nullable', 'string'],
             'content' => ['required', 'string'],
+            'resource_id' => ['nullable', 'prohibits:cover_path', 'integer', 'exists:resources,id'],
             'cover_path' => ['nullable', 'string', 'max:512'],
             'status' => ['nullable', 'string', 'in:draft,published,archived'],
             'published_at' => ['nullable', 'date'],
