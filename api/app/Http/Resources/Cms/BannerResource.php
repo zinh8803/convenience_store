@@ -20,6 +20,7 @@ class BannerResource extends JsonResource
     {
         return [
             'id' => (string) $this->id,
+            'branch_id' => $this->branch_id ? (string) $this->branch_id : null,
             'title' => $this->title,
             'resource_id' => $this->imageLink ? (string) $this->imageLink->resource_id : null,
             'image_path' => $this->imageLink?->file_path,

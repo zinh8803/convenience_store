@@ -22,10 +22,10 @@ class StoreStockTransferRequest extends FormRequest
             'code' => ['nullable', 'string', 'max:50', 'unique:stock_transfers,code'],
             'from_location_id' => ['required', 'integer', 'exists:stock_locations,id'],
             'to_location_id' => ['required', 'integer', 'exists:stock_locations,id', 'different:from_location_id'],
-            'items' => ['required', 'array', 'min:1'],
+            'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.variant_id' => ['required', 'integer', 'exists:product_variants,id'],
             'items.*.lot_id' => ['nullable', 'integer', 'exists:inventory_lots,id'],
-            'items.*.requested_qty' => ['required', 'numeric', 'gt:0'],
+            'items.*.requested_qty' => ['required', 'numeric', 'decimal:0,3', 'gt:0', 'max:999999999'],
         ];
     }
 }

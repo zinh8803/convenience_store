@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280" width="400" height="280">
+    <rect width="400" height="280" fill="#F5F4F0" />
+
+        <rect x="76" y="64" width="248" height="156" rx="18" fill="#1F2937" />
+        <rect x="86" y="74" width="228" height="136" rx="12" fill="#374151" />
+        <rect x="94" y="82" width="110" height="120" rx="8" fill="#FAF8F5" />
+        <circle cx="132" cy="122" r="3.5" fill="#1F2937" />
+        <circle cx="148" cy="134" r="3.5" fill="#1F2937" />
+        <circle cx="164" cy="118" r="3.5" fill="#1F2937" />
+        <circle cx="142" cy="150" r="3.5" fill="#1F2937" />
+        <rect x="212" y="82" width="94" height="72" rx="8" fill="#292524" />
+        <rect x="220" y="92" width="78" height="18" rx="7" fill="#B45309" />
+        <rect x="220" y="114" width="78" height="18" rx="7" fill="#92400E" />
+        <rect x="224" y="135" width="70" height="12" rx="5" fill="#D97706" />
+        <rect x="212" y="160" width="94" height="42" rx="8" fill="#292524" />
+        <circle cx="234" cy="181" r="13" fill="#15803D" />
+        <circle cx="252" cy="181" r="11" fill="#16A34A" />
+        <rect x="272" y="169" width="24" height="24" rx="5" fill="#FACC15" />
+
+    <text x="380" y="264" font-family="system-ui, -apple-system, sans-serif" font-size="10" font-weight="600" fill="#9CA3AF" text-anchor="end">FreshMart</text>
+  </svg>

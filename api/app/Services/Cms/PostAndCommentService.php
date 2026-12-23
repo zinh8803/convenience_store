@@ -69,6 +69,7 @@ class PostAndCommentService
         $post = $this->images->saveContent($data, fn (array $fields) => $this->cms->create([
             'post_category_id' => $fields['post_category_id'] ?? null,
             'author_id' => $authorId,
+            'featured_variant_ids' => $fields['featured_variant_ids'] ?? [],
             'title' => $fields['title'],
             'slug' => $fields['slug'],
             'excerpt' => $fields['excerpt'] ?? null,
@@ -88,16 +89,24 @@ class PostAndCommentService
     public function updatePost(int|string $postId, array $data): Post
     {
         /** @var Post $post */
-        $post = $this->cms->findOrFail($postId);
+        return DB::transaction(function () use ($postId, $data) {
+            $post = $this->cms->findOrFail($postId, [], true);
+            $snapshot = $post->only(['featured_variant_ids', 'title', 'excerpt', 'content', 'post_category_id', 'seo_title', 'seo_description']);
+            $snapshot['resource_id'] = $post->imageLink?->resource_id;
+            DB::table('post_revisions')->insert(['post_id' => $postId, 'snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR), 'created_at' => now(), 'updated_at' => now()]);
 
-        if (isset($data['content'])) {
-            $data['content'] = strip_tags((string) $data['content'], '<p><br><strong><em><ul><ol><li><h2><h3><h4><blockquote><a>');
-        }
+            if (isset($data['status']) && $data['status'] !== 'published') {
+                $data['published_at'] = null;
+            }
+            if (isset($data['content'])) {
+                $data['content'] = strip_tags((string) $data['content'], '<p><br><strong><em><ul><ol><li><h2><h3><h4><blockquote><a>');
+            }
 
-        /** @var Post $updated */
-        $updated = $this->images->saveContent($data, fn (array $fields) => $this->cms->update($post, $fields));
+            /** @var Post $updated */
+            $updated = $this->images->saveContent($data, fn (array $fields) => $this->cms->update($post, $fields));
 
-        return $updated->load(['category', 'author']);
+            return $updated->load(['category', 'author']);
+        });
     }
 
     public function publishPost(int|string $postId, ?string $publishedAt, int $actorId): Post
@@ -172,6 +181,9 @@ class PostAndCommentService
                 throw ValidationException::withMessages([
                     'parent_id' => ['Bình luận cha phải thuộc cùng một bài viết.'],
                 ]);
+            }
+            if ($parent->status !== 'approved') {
+                throw ValidationException::withMessages(['parent_id' => ['Bình luận cha chưa được duyệt hoặc đã bị ẩn.']]);
             }
             if ($parent->parent_id !== null) {
                 throw ValidationException::withMessages([

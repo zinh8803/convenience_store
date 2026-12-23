@@ -11,6 +11,8 @@ use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\OrderReturn;
 use App\Models\ProductVariant;
+use App\Models\Promotion;
+use App\Models\ReturnItem;
 use App\Repositories\Contracts\BranchRepositoryInterface;
 use App\Repositories\Contracts\CartRepositoryInterface;
 use App\Repositories\Contracts\CatalogRepositoryInterface;
@@ -20,6 +22,8 @@ use App\Repositories\Contracts\InfrastructureRepositoryInterface;
 use App\Repositories\Contracts\InventoryRepositoryInterface;
 use App\Repositories\Contracts\OrderRepositoryInterface;
 use App\Repositories\Contracts\PromotionRepositoryInterface;
+use App\Services\SellableStock;
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -38,6 +42,12 @@ class CartAndCheckoutService
         private readonly DeliveryRepositoryInterface $deliveries,
         private readonly InfrastructureRepositoryInterface $infrastructure,
     ) {}
+
+    private function checkVersion(Cart $cart, array $options): void
+    {
+        abort_if(isset($options['version']) && (int) $options['version'] !== (int) $cart->version, 409,
+            'Giỏ hàng đã thay đổi. Vui lòng kiểm tra lại trước khi tiếp tục.');
+    }
 
     public function openOrGetCart(int $customerId, int|string $branchId): Cart
     {
@@ -71,9 +81,9 @@ class CartAndCheckoutService
         return $this->hydrateCartPricing($cart);
     }
 
-    public function setLineQuantity(int $customerId, int|string $cartId, int|string $variantId, float $quantity): Cart
+    public function setLineQuantity(int $customerId, int|string $cartId, int|string $variantId, float $quantity, array $options = []): Cart
     {
-        return DB::transaction(function () use ($customerId, $cartId, $variantId, $quantity): Cart {
+        return DB::transaction(function () use ($customerId, $cartId, $variantId, $quantity, $options): Cart {
             $cart = $this->carts->findCartWithItemsOrFail($cartId, true);
 
             if ((int) $cart->customer_id !== $customerId || $cart->status !== 'active') {
@@ -82,6 +92,7 @@ class CartAndCheckoutService
                 ]);
             }
 
+            $this->checkVersion($cart, $options);
             $variant = $this->catalog->findVariantOrFail($variantId);
 
             if ($quantity <= 0.0001) {
@@ -93,12 +104,17 @@ class CartAndCheckoutService
                     ]);
                 }
 
-                $this->carts->upsertLineItem(
+                $item = $this->carts->upsertLineItem(
                     $cart->id,
                     $variant->id,
                     number_format($quantity, 3, '.', '')
                 );
+                if (array_key_exists('note', $options)) {
+                    $item->note = $options['note'];
+                    $item->save();
+                }
             }
+            $cart->increment('version');
 
             return $this->hydrateCartPricing($this->carts->findCartWithItemsOrFail($cart->id));
         });
@@ -108,9 +124,22 @@ class CartAndCheckoutService
      * @param  array<string, mixed>  $options
      * @return array<string, mixed>
      */
-    public function calculateQuote(int $customerId, int|string $cartId, array $options = []): array
+    public function calculateQuote(int $customerId, int|string $cartId, array $options = [], bool $lockCoupon = false): array
     {
         $cart = $this->getCartForCustomer($customerId, $cartId);
+
+        $this->checkVersion($cart, $options);
+        if ($cart->status !== 'active' || $cart->branch->status !== 'active') {
+            throw ValidationException::withMessages(['cart_id' => ['Giỏ hàng hoặc chi nhánh đã ngừng hoạt động.']]);
+        }
+        $listed = DB::table('branch_products as bp')->join('product_variants as v', 'bp.variant_id', '=', 'v.id')
+            ->join('products as p', 'v.product_id', '=', 'p.id')->join('branches as b', 'bp.branch_id', '=', 'b.id')
+            ->where('bp.branch_id', $cart->branch_id)->where('bp.is_active', true)->where('b.status', 'active')
+            ->where('p.status', 'active')->where('v.status', 'active')->whereIn('bp.variant_id', $cart->items->pluck('variant_id'))
+            ->orderBy('bp.variant_id')->lockForUpdate()->pluck('bp.variant_id');
+        if ($cart->items->pluck('variant_id')->diff($listed)->isNotEmpty()) {
+            throw ValidationException::withMessages(['cart_id' => ['Có sản phẩm đã ngừng bán. Hãy xóa khỏi giỏ hàng.']]);
+        }
 
         if ($cart->items->isEmpty()) {
             throw ValidationException::withMessages([
@@ -131,6 +160,7 @@ class CartAndCheckoutService
 
             $lineSnapshots[] = [
                 'variant' => $variant,
+                'note' => $item->note,
                 'quantity' => (string) $item->quantity,
                 'unit_price' => $unitPrice,
                 'raw_subtotal' => $lineRaw,
@@ -139,40 +169,104 @@ class CartAndCheckoutService
         }
 
         $fulfillmentType = (string) ($options['fulfillment_type'] ?? 'delivery');
+        $address = $fulfillmentType === 'delivery' && ! empty($options['address_id']) ? $this->customers->findAddressForCustomerOrFail($customerId, $options['address_id']) : null;
+        app(BranchCheckout::class)->check($cart->branch, $address);
         $shippingFee = $fulfillmentType === 'delivery'
             ? $this->resolveBranchDeliveryFee((int) $cart->branch_id)
             : 0;
 
-        $discountTotal = 0;
-        $appliedCoupon = null;
-
-        if (! empty($options['coupon_code'])) {
-            $coupon = $this->promotions->findActiveCouponByCode((string) $options['coupon_code']);
-            if ($coupon === null) {
-                throw ValidationException::withMessages([
-                    'coupon_code' => ['Mã giảm giá không tồn tại hoặc đã ngừng hoạt động.'],
-                ]);
+        $automatic = Promotion::where('status', 'active')->whereIn('type', ['item_discount', 'shipping_discount'])
+            ->whereDoesntHave('coupons')->where('starts_at', '<=', $now)->where('ends_at', '>', $now)
+            ->with(['branches', 'variants', 'categories', 'membershipTiers', 'timeWindows'])
+            ->orderByDesc('priority')->orderBy('id')->get();
+        $offers = [];
+        $shippingOffer = null;
+        $shippingSaving = 0;
+        foreach ($automatic as $promo) {
+            try {
+                $this->requireScope($promo, $customerId, (int) $cart->branch_id);
+            } catch (ValidationException) {
+                continue;
             }
+            $weights = $this->eligibleLines($promo, $lineSnapshots);
+            if (! $weights || array_sum($weights) < $promo->min_order_amount) {
+                continue;
+            }
+            if ($promo->type === 'shipping_discount') {
+                $saving = $this->discount($promo, $shippingFee);
+                if ($saving > $shippingSaving) {
+                    $shippingSaving = $saving;
+                    $shippingOffer = $promo;
+                }
 
-            $discountTotal = $this->evaluateCouponDiscount($coupon, $customerId, (int) $cart->branch_id, $subtotal);
-            $appliedCoupon = $coupon;
-
-            // Proportionally allocate discount across order lines
-            $allocated = 0;
-            $lastIndex = count($lineSnapshots) - 1;
-            foreach ($lineSnapshots as $idx => &$snap) {
-                if ($idx === $lastIndex) {
-                    $snap['discount_amount'] = max(0, $discountTotal - $allocated);
-                } else {
-                    $share = $subtotal > 0 ? (int) floor(($snap['raw_subtotal'] / $subtotal) * $discountTotal) : 0;
-                    $snap['discount_amount'] = $share;
-                    $allocated += $share;
+                continue;
+            }
+            foreach ($weights as $index => $amount) {
+                $saving = $this->discount($promo, $amount);
+                if ($saving > $lineSnapshots[$index]['discount_amount']) {
+                    $offers[$index] = $promo;
+                    $lineSnapshots[$index]['discount_amount'] = $saving;
                 }
             }
-            unset($snap);
         }
-
-        $grandTotal = max(0, $subtotal - $discountTotal) + $shippingFee;
+        $automaticTotal = array_sum(array_column($lineSnapshots, 'discount_amount'));
+        $couponAmount = 0;
+        $appliedCoupon = null;
+        if (! empty($options['coupon_code'])) {
+            $coupon = $this->promotions->findActiveCouponByCode((string) $options['coupon_code'], $lockCoupon);
+            if (! $coupon) {
+                throw ValidationException::withMessages(['coupon_code' => ['Mã giảm giá không tồn tại hoặc đã ngừng hoạt động.']]);
+            }
+            $promotion = $coupon->promotion;
+            $shipping = $promotion->type === 'shipping_discount';
+            $exclusive = ! $shipping && $offers && (! $promotion->is_stackable || collect($offers)->contains(fn ($offer) => ! $offer->is_stackable));
+            if ($exclusive) {
+                foreach (array_keys($offers) as $index) {
+                    $lineSnapshots[$index]['discount_amount'] = 0;
+                }
+                $offers = [];
+            }
+            $eligible = $this->eligibleLines($promotion, $lineSnapshots);
+            $base = array_sum($eligible);
+            if (! $base || ($shipping && ! $shippingFee)) {
+                throw ValidationException::withMessages(['coupon_code' => ['Giỏ hàng hoặc phương thức nhận hàng không áp dụng mã này.']]);
+            }
+            $couponAmount = $this->evaluateCouponDiscount($coupon, $customerId, (int) $cart->branch_id, $base, $shipping ? $shippingFee : $base);
+            if (($exclusive && $couponAmount <= $automaticTotal) || ($shipping && $couponAmount <= $shippingSaving)) {
+                throw ValidationException::withMessages(['coupon_code' => ['Bỏ mã để hưởng ưu đãi tự động có lợi hơn hoặc bằng.']]);
+            }
+            $appliedCoupon = $coupon;
+            if ($shipping) {
+                $shippingSaving = $couponAmount;
+                $shippingOffer = null;
+            }
+        }
+        $adjustments = [];
+        foreach ($offers as $index => $offer) {
+            $adjustments[] = [$offer, $lineSnapshots[$index]['discount_amount']];
+        }
+        if ($shippingOffer) {
+            $adjustments[] = [$shippingOffer, $shippingSaving];
+        }
+        $shippingFee -= $shippingSaving;
+        if ($appliedCoupon && ! $shipping) {
+            foreach ($this->allocate($couponAmount, $eligible) as $index => $amount) {
+                $lineSnapshots[$index]['discount_amount'] += $amount;
+            }
+        }
+        $discountTotal = array_sum(array_column($lineSnapshots, 'discount_amount'));
+        $net = $subtotal - $discountTotal;
+        $points = (int) ($options['points'] ?? 0);
+        $account = DB::table('loyalty_accounts')->where('customer_id', $customerId)->first();
+        $limit = min(intdiv($net, 2500), max(0, ($account->points_balance ?? 0) - ($account->reserved_points ?? 0)));
+        if ($points > $limit) {
+            throw ValidationException::withMessages(['points' => ["Chỉ có thể sử dụng tối đa $limit điểm."]]);
+        }
+        $weights = array_map(fn ($line) => $line['raw_subtotal'] - $line['discount_amount'], $lineSnapshots);
+        foreach ($this->allocate($points, $weights) as $index => $quantity) {
+            $lineSnapshots[$index]['points_used'] = $quantity;
+        }
+        $grandTotal = $subtotal - $discountTotal - $points * 500 + $shippingFee;
 
         return [
             'cart_id' => (string) $cart->id,
@@ -184,7 +278,11 @@ class CartAndCheckoutService
             'tax_total_vnd' => 0,
             'shipping_fee_vnd' => $shippingFee,
             'grand_total_vnd' => $grandTotal,
-            'coupon' => $appliedCoupon,
+            'max_points' => $limit,
+            'points_vnd' => $points * 500,
+            'version' => (int) $cart->version,
+            'expires_at' => now()->addMinutes(5)->toIso8601String(),
+            'coupon' => $appliedCoupon, 'automatic' => $adjustments, 'coupon_amount' => $couponAmount,
             'lines' => $lineSnapshots,
             'quoted_at' => $now->toIso8601String(),
         ];
@@ -219,6 +317,7 @@ class CartAndCheckoutService
                 ]);
             }
 
+            $this->checkVersion($cart, $data);
             $fulfillmentType = (string) ($data['fulfillment_type'] ?? 'delivery');
             $shippingAddress = null;
 
@@ -232,16 +331,26 @@ class CartAndCheckoutService
             }
 
             $quote = $this->calculateQuote($customerId, $cart->id, [
+                'address_id' => $data['address_id'] ?? null,
                 'fulfillment_type' => $fulfillmentType,
                 'coupon_code' => $data['coupon_code'] ?? null,
-            ]);
+                'points' => $data['points'] ?? 0,
+            ], true);
+
+            if (isset($data['expected_total_vnd']) && (int) $data['expected_total_vnd'] !== $quote['grand_total_vnd']) {
+                throw ValidationException::withMessages([
+                    'cart_id' => ['Tổng tiền đã thay đổi. Vui lòng kiểm tra lại báo giá.'],
+                ]);
+            }
 
             $now = now();
             $reservationMinutes = $this->resolveReservationMinutes();
 
             /** @var Order $order */
             $order = $this->orders->create([
-                'order_number' => 'ORD-' . $now->format('Ymd') . '-' . strtoupper(Str::random(6)),
+                'earn_rate' => app(OrderLoyalty::class)->reserve($customerId, $userId, $cart->id, $data),
+                'redeemed_points' => $data['points'] ?? 0,
+                'order_number' => 'ORD-'.$now->format('Ymd').'-'.strtoupper(Str::random(6)),
                 'branch_id' => $cart->branch_id,
                 'customer_id' => $customerId,
                 'created_by' => $userId,
@@ -261,11 +370,12 @@ class CartAndCheckoutService
             foreach ($quote['lines'] as $line) {
                 /** @var ProductVariant $variant */
                 $variant = $line['variant'];
-                $lineTotal = max(0, (int) $line['raw_subtotal'] - (int) $line['discount_amount']);
+                $lineTotal = max(0, (int) $line['raw_subtotal'] - (int) $line['discount_amount'] - $line['points_used'] * 500);
 
                 $orderItem = $this->orders->createOrderItem([
                     'order_id' => $order->id,
                     'variant_id' => $variant->id,
+                    'note' => $line['note'], 'points_used' => $line['points_used'],
                     'sku_snapshot' => $variant->sku,
                     'name_snapshot' => $variant->name,
                     'unit_snapshot' => $variant->unit->name,
@@ -300,22 +410,21 @@ class CartAndCheckoutService
                 ]);
             }
 
+            foreach ($quote['automatic'] as [$promo,$saving]) {
+                $this->orders->createOrderAdjustment(['order_id' => $order->id, 'order_item_id' => null, 'type' => 'discount', 'promotion_id' => $promo->id,
+                    'coupon_id' => null, 'label_snapshot' => $promo->name, 'amount' => $saving, 'calculation_snapshot' => ['type' => $promo->type]]);
+            }
             /** @var Coupon|null $coupon */
             $coupon = $quote['coupon'];
-            if ($coupon !== null && $quote['discount_total_vnd'] > 0) {
-                $lockedCoupon = $this->promotions->findActiveCouponByCode($coupon->code, true);
-                if ($lockedCoupon === null) {
-                    throw ValidationException::withMessages(['coupon_code' => ['Mã ưu đãi đã hết hiệu lực.']]);
-                }
-
-                $this->evaluateCouponDiscount($lockedCoupon, $customerId, (int) $cart->branch_id, (int) $quote['subtotal_vnd']);
+            if ($coupon !== null && $quote['coupon_amount'] > 0) {
+                $lockedCoupon = $coupon;
 
                 $this->promotions->recordRedemption([
                     'coupon_id' => $lockedCoupon->id,
                     'customer_id' => $customerId,
                     'order_id' => $order->id,
                     'status' => 'redeemed',
-                    'discount_amount' => $quote['discount_total_vnd'],
+                    'discount_amount' => $quote['coupon_amount'],
                     'redeemed_at' => $now,
                 ]);
 
@@ -326,7 +435,7 @@ class CartAndCheckoutService
                     'promotion_id' => $lockedCoupon->promotion_id,
                     'coupon_id' => $lockedCoupon->id,
                     'label_snapshot' => $lockedCoupon->promotion->name,
-                    'amount' => $quote['discount_total_vnd'],
+                    'amount' => $quote['coupon_amount'],
                     'calculation_snapshot' => [
                         'coupon_code' => $lockedCoupon->code,
                         'subtotal' => $quote['subtotal_vnd'],
@@ -422,6 +531,11 @@ class CartAndCheckoutService
                 ]);
             }
 
+            if ($order->delivery && $order->delivery->status !== 'returned') {
+                abort_unless(in_array($order->delivery->status, ['pending', 'assigned'], true), 422, 'Cần xác nhận hàng đã trả về cửa hàng.');
+                $order->delivery->update(['status' => 'cancelled']);
+            }
+            DB::table('coupon_redemptions')->where('order_id', $order->id)->update(['status' => 'released']);
             $now = now();
             $reservations = $this->inventory->listActiveReservationsForOrder($order->id, true);
             foreach ($reservations as $res) {
@@ -430,9 +544,15 @@ class CartAndCheckoutService
                     'reserved_qty' => number_format(max(0, (float) $balance->reserved_qty - (float) $res->quantity), 3, '.', ''),
                 ])->save();
 
+                if ($res->lot_id !== null) {
+                    $this->inventory->getOrCreateLockedLotBalance($balance->id, (int) $res->lot_id)->decrement('reserved_qty', (float) $res->quantity);
+                }
                 $res->fill(['status' => 'released', 'released_at' => $now])->save();
             }
 
+            $this->infrastructure->enqueueOutboxEvent(['event_type' => 'order.cancelled', 'aggregate_type' => 'order', 'aggregate_id' => (string) $order->id,
+                'payload_json' => ['order_id' => $order->id, 'status' => 'cancelled'], 'status' => 'pending', 'attempts' => 0, 'available_at' => now()]);
+            app(OrderLoyalty::class)->finish($order, false);
             $order->fill([
                 'status' => 'cancelled',
                 'cancelled_at' => $now,
@@ -473,7 +593,8 @@ class CartAndCheckoutService
             $orderItemsById = $order->items->keyBy('id');
 
             $orderReturn = $this->orders->createReturn([
-                'return_number' => 'RET-' . now()->format('Ymd') . '-' . strtoupper(Str::random(6)),
+                'proof_path' => $data['proof_path'] ?? null,
+                'return_number' => 'RET-'.now()->format('Ymd').'-'.strtoupper(Str::random(6)),
                 'order_id' => $order->id,
                 'receiving_branch_id' => $order->branch_id,
                 'status' => 'requested',
@@ -493,7 +614,7 @@ class CartAndCheckoutService
 
                 $qty = (float) $reqItem['quantity'];
                 // The order lock serializes competing requests for the same line.
-                $claimed = \App\Models\ReturnItem::query()
+                $claimed = ReturnItem::query()
                     ->where('order_item_id', $orderItemId)
                     ->whereHas('orderReturn', fn ($query) => $query->whereNotIn('status', ['rejected', 'cancelled']))
                     ->sum('quantity');
@@ -504,8 +625,9 @@ class CartAndCheckoutService
                     ]);
                 }
 
-                $ratio = (float) $orderItem->quantity > 0 ? ($qty / (float) $orderItem->quantity) : 0;
-                $estimatedRefund = (int) round($orderItem->line_total * $ratio);
+                // Consecutive partial returns must add up to the original line total.
+                $estimatedRefund = (int) round($orderItem->line_total * ($claimed + $qty) / $orderItem->quantity)
+                    - (int) round($orderItem->line_total * $claimed / $orderItem->quantity);
 
                 $this->orders->createReturnItem([
                     'return_id' => $orderReturn->id,
@@ -539,7 +661,69 @@ class CartAndCheckoutService
         return $cart;
     }
 
-    private function evaluateCouponDiscount(Coupon $coupon, int $customerId, int $branchId, int $subtotal): int
+    private function requireScope(Promotion $promotion, int $customerId, int $branchId): void
+    {
+        $now = now();
+        if ($promotion->branches->isNotEmpty() && ! $promotion->branches->contains('id', $branchId)) {
+            throw ValidationException::withMessages(['coupon_code' => ['Mã giảm giá không áp dụng tại chi nhánh đã chọn.']]);
+        }
+
+        if ($promotion->membershipTiers->isNotEmpty() && ! DB::table('customer_memberships')->where('customer_id', $customerId)
+            ->whereIn('membership_tier_id', $promotion->membershipTiers->modelKeys())->exists()) {
+            throw ValidationException::withMessages(['coupon_code' => ['Hạng thành viên không phù hợp.']]);
+        }
+        $local = $now->copy()->setTimezone($promotion->timezone ?: 'Asia/Ho_Chi_Minh');
+        if ($promotion->timeWindows->isNotEmpty() && ! $promotion->timeWindows->contains(function ($window) use ($local) {
+            $today = $local->isoWeekday();
+            $time = $local->format('H:i:s');
+
+            return ($window->weekday === $today && $time >= $window->starts_at_local && ($window->ends_next_day || $time < $window->ends_at_local))
+                || ($window->ends_next_day && $window->weekday === ($today === 1 ? 7 : $today - 1) && $time < $window->ends_at_local);
+        })) {
+            throw ValidationException::withMessages(['coupon_code' => ['Ngoài khung giờ áp dụng mã.']]);
+        }
+
+    }
+
+    private function eligibleLines(Promotion $promotion, array $lines): array
+    {
+        $eligible = [];
+        foreach ($lines as $index => $line) {
+            $sku = $line['variant'];
+            if ($promotion->variants->isNotEmpty() && ! $promotion->variants->contains('id', $sku->id)) {
+                continue;
+            }
+            if ($promotion->categories->isNotEmpty() && $sku->product->categories->intersect($promotion->categories)->isEmpty()) {
+                continue;
+            }
+            $eligible[$index] = $line['raw_subtotal'] - $line['discount_amount'];
+        }
+
+        return $eligible;
+    }
+
+    private function allocate(int $total, array $weights): array
+    {
+        $base = array_sum($weights);
+        $shares = $remainders = [];
+        foreach ($weights as $index => $weight) {
+            $product = $weight * $total;
+            $shares[$index] = $base ? intdiv($product, $base) : 0;
+            $remainders[$index] = $base ? $product % $base : 0;
+        }
+        arsort($remainders);
+        $left = $total - array_sum($shares);
+        foreach ($remainders as $index => $_) {
+            if ($left-- <= 0) {
+                break;
+            }
+            $shares[$index]++;
+        }
+
+        return $shares;
+    }
+
+    private function evaluateCouponDiscount(Coupon $coupon, int $customerId, int $branchId, int $subtotal, int $base): int
     {
         $now = now();
         $promotion = $coupon->promotion;
@@ -552,10 +736,7 @@ class CartAndCheckoutService
             throw ValidationException::withMessages(['coupon_code' => ['Mã giảm giá không trong thời gian hiệu lực.']]);
         }
 
-        if ($promotion->branches->isNotEmpty() && ! $promotion->branches->contains('id', $branchId)) {
-            throw ValidationException::withMessages(['coupon_code' => ['Mã giảm giá không áp dụng tại chi nhánh đã chọn.']]);
-        }
-
+        $this->requireScope($promotion, $customerId, $branchId);
         if ($promotion->min_order_amount !== null && $subtotal < (int) $promotion->min_order_amount) {
             throw ValidationException::withMessages([
                 'coupon_code' => ["Đơn hàng chưa đạt giá trị tối thiểu {$promotion->min_order_amount} VND."],
@@ -570,15 +751,20 @@ class CartAndCheckoutService
             throw ValidationException::withMessages(['coupon_code' => ['Bạn đã dùng hết số lượt cho phép của mã này.']]);
         }
 
+        return $this->discount($promotion, $base);
+    }
+
+    private function discount(Promotion $promotion, int $base): int
+    {
         $discount = $promotion->discount_type === 'percent'
-            ? (int) round($subtotal * ((float) $promotion->discount_value / 100))
+            ? (int) floor($base * (float) $promotion->discount_value / 100)
             : (int) round((float) $promotion->discount_value);
 
         if ($promotion->max_discount !== null) {
             $discount = min($discount, (int) $promotion->max_discount);
         }
 
-        return min($subtotal, max(0, $discount));
+        return min($base, max(0, $discount));
     }
 
     private function reserveStockForOrderItem(
@@ -586,13 +772,15 @@ class CartAndCheckoutService
         int $orderItemId,
         int $variantId,
         float $neededQty,
-        \Carbon\CarbonInterface $expiresAt
+        CarbonInterface $expiresAt
     ): void {
         $balances = $this->inventory->findSellableBalancesForBranch($branchId, $variantId, true);
         $remaining = $neededQty;
 
-        foreach ($balances as $balance) {
-            $available = max(0.0, (float) $balance->on_hand_qty - (float) $balance->reserved_qty);
+        foreach (SellableStock::pools($balances, $branchId, $variantId, true) as $pool) {
+            $balance = $pool['balance'];
+            $lot = $pool['lot'];
+            $available = $pool['qty'];
             if ($available <= 0.0001) {
                 continue;
             }
@@ -602,10 +790,13 @@ class CartAndCheckoutService
                 'reserved_qty' => number_format((float) $balance->reserved_qty + $take, 3, '.', ''),
             ])->save();
 
+            if ($lot) {
+                $lot->increment('reserved_qty', $take);
+            }
             $this->inventory->createReservation([
                 'order_item_id' => $orderItemId,
                 'inventory_balance_id' => $balance->id,
-                'lot_id' => null,
+                'lot_id' => $lot?->lot_id,
                 'quantity' => number_format($take, 3, '.', ''),
                 'status' => 'active',
                 'expires_at' => $expiresAt,
@@ -635,6 +826,11 @@ class CartAndCheckoutService
             return (int) $branchOverride;
         }
 
+        return self::defaultDeliveryFee();
+    }
+
+    public static function defaultDeliveryFee(): int
+    {
         $appDefault = AppSetting::query()
             ->where('key', 'delivery.flat_fee_vnd')
             ->value('value_json');

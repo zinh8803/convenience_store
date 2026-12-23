@@ -2,152 +2,19 @@ import {
   AlertTriangle,
   ArrowRight,
   Clock,
-  Database,
   MapPin,
   Package,
-  RefreshCw,
   ShieldAlert,
   ShoppingBag,
-  SlidersHorizontal,
   Store,
   X,
 } from 'lucide-react'
-import { useState } from 'react'
-import { DEMO_ACCOUNTS } from '../../data/mockDatabase'
 import { useStore } from '../../state/storeContext'
 import type { StorefrontSku } from '../../types/domain'
 import { formatDateVn, formatVnd, parseAvailableQty } from '../../utils/format'
-import { navigateTo, useRouterLocation } from '../../utils/router'
+import { navigateTo } from '../../utils/router'
 import { PriceDisplay } from '../atoms/Primitives'
 import { QuantityPicker } from '../molecules/Controls'
-
-export function DemoIntegrationBar() {
-  const {
-    apiLiveStatus,
-    currentUser,
-    switchDemoAccount,
-    checkApiHealth,
-    resetAllDemoData,
-  } = useStore()
-  const { location } = useRouterLocation()
-  const [open, setOpen] = useState(false)
-  const isAdminRoute = location.pathname.startsWith('/admin')
-
-  return (
-    <div className="dev-dock">
-      {open && (
-        <div className="dev-dock-popover">
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: 10,
-            }}
-          >
-            <strong style={{ fontSize: '0.84rem', color: 'var(--ink-900)' }}>
-              Cấu hình môi trường Demo
-            </strong>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              style={{
-                border: 'none',
-                background: 'transparent',
-                color: 'var(--ink-500)',
-                padding: 2,
-                display: 'inline-flex',
-              }}
-            >
-              <X size={15} />
-            </button>
-          </div>
-
-          <div className="field-group">
-            <span className="field-label">Dữ liệu mẫu · Đơn chỉ lưu trên máy</span>
-            <button
-              type="button"
-              className="btn btn-sm btn-outline"
-              disabled={apiLiveStatus === 'checking'}
-              onClick={() => void checkApiHealth()}
-            >
-              Kiểm tra API {apiLiveStatus === 'connected' ? '(OK)' : ''}
-            </button>
-          </div>
-
-          <div className="field-group">
-            <label className="field-label" htmlFor="dev-persona-select">
-              Chuyển nhanh tài khoản
-            </label>
-            <select
-              id="dev-persona-select"
-              className="select"
-              style={{ fontSize: '0.82rem', padding: '6px 9px' }}
-              value={currentUser?.user_id ?? ''}
-              onChange={(e) => {
-                if (e.target.value) switchDemoAccount(e.target.value)
-              }}
-            >
-              {!currentUser && <option value="">Khách chưa đăng nhập</option>}
-              {DEMO_ACCOUNTS.map((acc) => (
-                <option key={acc.id} value={acc.id}>
-                  {acc.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button
-              type="button"
-              className="btn btn-sm btn-outline"
-              style={{ flex: 1 }}
-              onClick={() => {
-                if (isAdminRoute) {
-                  navigateTo('/')
-                } else {
-                  if (!currentUser || currentUser.audience !== 'ADMIN_WEB') {
-                    switchDemoAccount('1')
-                  }
-                  navigateTo('/admin')
-                }
-                setOpen(false)
-              }}
-            >
-              <SlidersHorizontal size={13} />
-              <span>{isAdminRoute ? 'Về Cửa hàng' : 'Mở Quản trị'}</span>
-            </button>
-
-            <button
-              type="button"
-              className="btn btn-sm btn-outline"
-              onClick={() => {
-                resetAllDemoData()
-                setOpen(false)
-              }}
-              title="Khôi phục dữ liệu mẫu"
-            >
-              <RefreshCw size={13} />
-              <span>Reset</span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      <button
-        type="button"
-        className="dev-dock-trigger"
-        onClick={() => setOpen((v) => !v)}
-      >
-        <Database size={13} />
-        <span>
-          Demo · Dữ liệu mẫu ·{' '}
-          {currentUser ? currentUser.display_name.split(' ').slice(-2).join(' ') : 'Khách'}
-        </span>
-      </button>
-    </div>
-  )
-}
 
 export function BranchPickerModal() {
   const {
@@ -194,6 +61,7 @@ export function BranchPickerModal() {
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {!db.branches.length && <p>Chưa có cửa hàng đang hoạt động.</p>}
           {db.branches.map((branch) => {
             const isSelected = branch.id === selectedBranch.id
             return (
@@ -245,8 +113,7 @@ export function BranchPickerModal() {
                       <span>{branch.address}</span>
                     </div>
                     <div className="tabular" style={{ fontSize: '0.79rem', color: 'var(--ink-500)', marginTop: 4 }}>
-                      Phí giao từ <strong>{formatVnd(branch.fee_vnd)}</strong> · Đơn tối thiểu{' '}
-                      <strong>{formatVnd(branch.min_order_vnd)}</strong> · Chuẩn bị ~{branch.prep_minutes} phút
+                      Phí giao <strong>{formatVnd(branch.fee_vnd)}</strong>
                     </div>
                     {branch.pause_reason && (
                       <div
@@ -276,116 +143,6 @@ export function BranchPickerModal() {
               </div>
             )
           })}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-export function BranchSwitchConfirmModal() {
-  const {
-    pendingBranchSwitch,
-    confirmPendingBranchSwitch,
-    cancelPendingBranchSwitch,
-  } = useStore()
-
-  if (!pendingBranchSwitch) return null
-
-  return (
-    <div className="overlay-backdrop">
-      <div className="modal-panel">
-        <span className="badge badge-amber" style={{ marginBottom: 10 }}>
-          Thay đổi cửa hàng phục vụ
-        </span>
-        <h2 style={{ margin: '0 0 6px', fontSize: '1.14rem', color: 'var(--ink-900)' }}>
-          Chuyển giỏ hàng sang {pendingBranchSwitch.to_branch.name}?
-        </h2>
-        <p style={{ margin: '0 0 16px', fontSize: '0.86rem', color: 'var(--ink-600)' }}>
-          Một số mặt hàng có sự thay đổi về giá bán hoặc số lượng tồn tại cửa hàng mới. Bạn có thể xác nhận chuyển hoặc giữ nguyên giỏ cũ.
-        </p>
-
-        <div className="table-wrap" style={{ marginBottom: 16 }}>
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Sản phẩm</th>
-                <th>Số lượng</th>
-                <th>Đơn giá</th>
-                <th>Tình trạng</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pendingBranchSwitch.items.map((item) => (
-                <tr key={item.sku_id}>
-                  <td style={{ fontWeight: 600, color: 'var(--ink-900)' }}>{item.name}</td>
-                  <td className="tabular">
-                    {item.old_qty} → <strong>{item.new_qty}</strong>
-                  </td>
-                  <td className="tabular">
-                    {formatVnd(item.old_unit_vnd)} →{' '}
-                    <strong>{formatVnd(item.new_unit_vnd)}</strong>
-                  </td>
-                  <td>
-                    {item.issue === 'ok' && (
-                      <span className="badge badge-emerald">Đủ hàng, giữ giá</span>
-                    )}
-                    {item.issue === 'price_changed' && (
-                      <span className="badge badge-amber">Khác giá chi nhánh</span>
-                    )}
-                    {item.issue === 'reduced_qty' && (
-                      <span className="badge badge-amber">Giảm theo tồn còn lại</span>
-                    )}
-                    {item.issue === 'out_of_stock' && (
-                      <span className="badge badge-red">Hết hàng tại điểm mới</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <div
-          className="tabular"
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: 8,
-            background: 'var(--bg-subtle)',
-            padding: '11px 14px',
-            borderRadius: 'var(--radius-sm)',
-            marginBottom: 18,
-            fontSize: '0.87rem',
-          }}
-        >
-          <span>
-            Tạm tính cũ: <strong>{formatVnd(pendingBranchSwitch.old_subtotal_vnd)}</strong>
-          </span>
-          <span>
-            Tạm tính mới:{' '}
-            <strong style={{ color: 'var(--brand)' }}>
-              {formatVnd(pendingBranchSwitch.new_subtotal_vnd)}
-            </strong>
-          </span>
-        </div>
-
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className="btn btn-outline"
-            onClick={cancelPendingBranchSwitch}
-          >
-            Giữ cửa hàng cũ
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={confirmPendingBranchSwitch}
-          >
-            Xác nhận chuyển cửa hàng
-          </button>
         </div>
       </div>
     </div>
@@ -465,7 +222,7 @@ export function QuickCartDrawer() {
                     style={{ padding: 12, display: 'flex', gap: 12 }}
                   >
                     <img
-                      src={item.image_url}
+                      src={item.image_url || undefined}
                       alt={item.name}
                       style={{
                         width: 64,
@@ -566,7 +323,7 @@ export function ProductDetailModal({
   sku: StorefrontSku | null
   onClose: () => void
 }) {
-  const { selectedBranch, currentCart, setCartItemQuantity, updateCartItemNote } =
+  const { selectedBranch, currentCart, setCartItemQuantity } =
     useStore()
 
   if (!sku) return null
@@ -588,7 +345,7 @@ export function ProductDetailModal({
         >
           <div>
             <img
-              src={cover}
+              src={cover || undefined}
               alt={sku.name}
               style={{
                 width: '100%',
@@ -675,20 +432,6 @@ export function ProductDetailModal({
               <div style={{ color: 'var(--ink-500)' }}>{sku.storage_note}</div>
             </div>
 
-            {inCartQty > 0 && (
-              <div className="field-group" style={{ marginBottom: 4 }}>
-                <label className="field-label" htmlFor="sku-detail-note">
-                  Ghi chú cho nhân viên quầy
-                </label>
-                <input
-                  id="sku-detail-note"
-                  className="input"
-                  placeholder="Ví dụ: Hâm nóng kỹ, tách đá riêng..."
-                  value={cartLine?.note ?? ''}
-                  onChange={(e) => updateCartItemNote(sku.id, e.target.value)}
-                />
-              </div>
-            )}
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 'auto', paddingTop: 6 }}>
               {available <= 0 ? (

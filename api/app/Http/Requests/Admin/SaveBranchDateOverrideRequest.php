@@ -22,6 +22,9 @@ class SaveBranchDateOverrideRequest extends FormRequest
             'date' => ['required', 'date_format:Y-m-d'],
             'is_closed' => ['required', 'boolean'],
             'opening_windows_json' => ['nullable', 'array'],
+            'opening_windows_json.*.opens_at' => ['required', 'date_format:H:i:s'],
+            'opening_windows_json.*.closes_at' => ['required', 'date_format:H:i:s'],
+            'opening_windows_json.*.closes_next_day' => ['sometimes', 'boolean'],
             'note' => ['nullable', 'string', 'max:255'],
         ];
     }

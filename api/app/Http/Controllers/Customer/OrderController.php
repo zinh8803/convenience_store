@@ -10,10 +10,14 @@ use App\Http\Requests\Customer\CreateReturnRequest;
 use App\Http\Requests\Customer\PlaceOrderRequest;
 use App\Http\Resources\Customer\CustomerOrderResource;
 use App\Http\Resources\Customer\CustomerReturnResource;
+use App\Models\Order;
+use App\Repositories\Contracts\OrderRepositoryInterface;
 use App\Services\Customer\CartAndCheckoutService;
 use App\Services\Customer\CustomerAuthAndProfileService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class OrderController extends ApiController
 {
@@ -49,6 +53,17 @@ class OrderController extends ApiController
         return $this->created(new CustomerOrderResource($order));
     }
 
+    public function lookup(Request $request, OrderRepositoryInterface $orders): JsonResponse
+    {
+        $key = $request->header('Idempotency-Key');
+        abort_unless(is_string($key) && trim($key) !== '', 422);
+        $customer = $this->profileService->getOrEnsureCustomerProfile($this->requireUser($request));
+        $record = $orders->findIdempotencyRecord("customer:{$customer->id}", 'orders.create', $key);
+        abort_unless($record?->resource_id && Order::whereKey($record->resource_id)->where('customer_id', $customer->id)->exists(), 404);
+
+        return $this->ok(['id' => (string) $record->resource_id])->header('Cache-Control', 'private, no-store');
+    }
+
     public function show(Request $request, string $id): JsonResponse
     {
         $customer = $this->profileService->getOrEnsureCustomerProfile($this->requireUser($request));
@@ -72,16 +87,35 @@ class OrderController extends ApiController
         return $this->ok(new CustomerOrderResource($order));
     }
 
+    public function support(Request $request, string $id): JsonResponse
+    {
+        $customer = $this->profileService->getOrEnsureCustomerProfile($this->requireUser($request));
+        $text = $request->validate(['message' => 'required|string|max:500'])['message'];
+
+        return DB::transaction(function () use ($customer, $id, $text) {
+            $order = Order::where('customer_id', $customer->id)->lockForUpdate()->findOrFail($id);
+            abort_if($order->supportRequests()->whereNull('reply')->exists(), 409, 'Đơn đã có yêu cầu đang chờ trả lời.');
+
+            return $this->created($order->supportRequests()->create(['message' => $text]));
+        });
+    }
+
     public function requestReturn(CreateReturnRequest $request): JsonResponse
     {
         $user = $this->requireUser($request);
         $customer = $this->profileService->getOrEnsureCustomerProfile($user);
 
-        $return = $this->checkoutService->requestReturn(
-            (int) $customer->id,
-            (int) $user->id,
-            $request->validated()
-        );
+        $proof = $request->file('proof')?->store('return-proof', 'local');
+        abort_if($proof === false, 500, 'Không thể lưu bằng chứng.');
+        try {
+            $return = $this->checkoutService->requestReturn((int) $customer->id, (int) $user->id,
+                $request->validated() + ['proof_path' => $proof]);
+        } catch (\Throwable $error) {
+            if ($proof) {
+                Storage::disk('local')->delete($proof);
+            }
+            throw $error;
+        }
 
         return $this->created(new CustomerReturnResource($return));
     }

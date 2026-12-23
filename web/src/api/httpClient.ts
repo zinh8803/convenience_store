@@ -83,7 +83,7 @@ export async function apiRequest<T>(
     Accept: 'application/json',
   }
 
-  if (options.body !== undefined) {
+  if (options.body !== undefined && !(options.body instanceof FormData)) {
     headers['Content-Type'] = 'application/json'
   }
 
@@ -102,7 +102,7 @@ export async function apiRequest<T>(
     method,
     credentials: 'include',
     headers,
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    body: options.body instanceof FormData ? options.body : options.body !== undefined ? JSON.stringify(options.body) : undefined,
     signal: options.signal,
   })
 
@@ -133,7 +133,7 @@ export async function apiRequest<T>(
         parsedError?.error?.message ??
         `Yêu cầu API thất bại với mã HTTP ${response.status}.`,
       requestId: parsedError?.request_id ?? headerRequestId,
-      fields: parsedError?.error?.fields,
+      fields: parsedError?.error?.fields ?? parsedError?.error?.details,
     })
   }
 

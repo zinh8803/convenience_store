@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Admin;
 
+use App\Models\Delivery;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * @mixin \App\Models\Delivery
+ * @mixin Delivery
  */
 class DeliveryResource extends JsonResource
 {
@@ -19,6 +20,7 @@ class DeliveryResource extends JsonResource
     {
         return [
             'id' => (string) $this->id,
+            'can_deliver' => $this->whenLoaded('assignments', fn () => $this->assignments->contains(fn ($s) => ! $s->ended_at && $s->branchUser?->user_id == $request->user()->id)),
             'order_id' => (string) $this->order_id,
             'status' => $this->status,
             'scheduled_at' => $this->scheduled_at?->toIso8601String(),

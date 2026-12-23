@@ -8,6 +8,13 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class StoreRoleRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('code'))) {
+            $this->merge(['code' => strtolower(trim($this->input('code')))]);
+        }
+    }
+
     public function authorize(): bool
     {
         return true;

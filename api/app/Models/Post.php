@@ -22,7 +22,7 @@ class Post extends Model
 
     protected $fillable = [
         'post_category_id',
-        'author_id',
+        'author_id', 'featured_variant_ids',
         'title',
         'slug',
         'excerpt',
@@ -36,7 +36,7 @@ class Post extends Model
     protected function casts(): array
     {
         return [
-            'published_at' => 'datetime',
+            'published_at' => 'datetime', 'featured_variant_ids' => 'array',
         ];
     }
 

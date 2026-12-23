@@ -178,11 +178,13 @@ class StaffAndRoleService
             $branch = $this->branches->findOrFail($data['branch_id']);
             $user = $this->users->findOrFail($data['user_id']);
 
+            $current = BranchUser::where('user_id', $user->id)->where('branch_id', $branch->id)->lockForUpdate()->first();
+            $status = $data['status'] ?? $current?->status ?? 'active';
             $branchUser = $this->users->upsertBranchUser((int) $branch->id, (int) $user->id, [
-                'employee_code' => $data['employee_code'] ?? null,
-                'status' => $data['status'] ?? 'active',
-                'joined_at' => $data['joined_at'] ?? now(),
-                'left_at' => ($data['status'] ?? 'active') === 'inactive' ? ($data['left_at'] ?? now()) : null,
+                'employee_code' => array_key_exists('employee_code', $data) ? $data['employee_code'] : $current?->employee_code,
+                'status' => $status,
+                'joined_at' => $data['joined_at'] ?? $current?->joined_at ?? now(),
+                'left_at' => $status === 'inactive' ? ($data['left_at'] ?? $current?->left_at ?? now()) : null,
             ]);
 
             if (array_key_exists('role_ids', $data) && is_array($data['role_ids'])) {

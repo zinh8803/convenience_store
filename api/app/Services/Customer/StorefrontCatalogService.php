@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Customer;
 
 use App\Models\Branch;
+use App\Models\BranchPrice;
+use App\Models\BranchProduct;
+use App\Models\InventoryBalance;
 use App\Models\ProductVariant;
 use App\Repositories\Contracts\BranchRepositoryInterface;
 use App\Repositories\Contracts\CatalogRepositoryInterface;
@@ -21,6 +24,11 @@ class StorefrontCatalogService
     public function findBranches(?float $lat = null, ?float $lng = null): Collection
     {
         $branches = $this->branches->listActiveBranches();
+        $defaultFee = CartAndCheckoutService::defaultDeliveryFee();
+        foreach ($branches as $branch) {
+            $override = $branch->settings->firstWhere('key', 'delivery.flat_fee_vnd');
+            $branch->setAttribute('fee_vnd', (int) ($override?->value_json ?? $defaultFee));
+        }
 
         if ($lat !== null && $lng !== null) {
             foreach ($branches as $branch) {
@@ -52,15 +60,28 @@ class StorefrontCatalogService
     public function paginateBranchSkus(int|string $branchId, array $filters = [], int $perPage = 20): LengthAwarePaginator
     {
         $branch = $this->branches->findOrFail($branchId);
+        abort_unless($branch->status === 'active', 404);
         $paginator = $this->catalog->paginateBranchVariants((int) $branch->id, $filters, $perPage);
         $now = now();
 
-        $paginator->getCollection()->transform(function (ProductVariant $variant) use ($branch, $now): ProductVariant {
-            $variant->setAttribute('effective_price_vnd', $this->catalog->resolveEffectivePrice((int) $branch->id, $variant, $now));
-            $variant->setAttribute('available_qty', $this->catalog->calculateSellableAvailableQty((int) $branch->id, $variant->id));
-
-            return $variant;
-        });
+        $variants = $paginator->getCollection();
+        $ids = $variants->modelKeys();
+        $prices = BranchPrice::where('branch_id', $branchId)->whereIn('variant_id', $ids)
+            ->where('starts_at', '<=', $now)->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', $now))
+            ->orderByDesc('starts_at')->orderByDesc('id')->get()->unique('variant_id')->keyBy('variant_id');
+        $safety = BranchProduct::where('branch_id', $branchId)->whereIn('variant_id', $ids)->pluck('safety_stock', 'variant_id');
+        $balances = InventoryBalance::whereIn('variant_id', $ids)->whereHas('stockLocation', fn ($q) => $q->where('branch_id', $branchId)
+            ->where('is_sellable', true)->where('status', 'active'))->get()->groupBy('variant_id');
+        foreach ($variants as $variant) {
+            $variant->setAttribute('effective_price_vnd', (int) ($prices->get($variant->id)?->price ?? $variant->default_price));
+            if ($variant->track_lot || $variant->track_expiry) {
+                $qty = $this->catalog->calculateSellableAvailableQty((int) $branchId, $variant->id);
+            } else {
+                $available = $balances->get($variant->id, collect())->sum(fn ($balance) => max(0, $balance->on_hand_qty - $balance->reserved_qty));
+                $qty = number_format(max(0, $available - ($safety[$variant->id] ?? 0)), 3, '.', '');
+            }
+            $variant->setAttribute('available_qty', $qty);
+        }
 
         return $paginator;
     }
@@ -68,8 +89,11 @@ class StorefrontCatalogService
     public function getBranchSkuDetail(int|string $branchId, int|string $variantId): ProductVariant
     {
         $branch = $this->branches->findOrFail($branchId);
+        abort_unless($branch->status === 'active', 404);
         $variant = $this->catalog->findVariantOrFail($variantId);
-        $variant->loadMissing('product.images');
+        abort_unless($variant->status === 'active' && $variant->product?->status === 'active'
+            && $variant->branchProducts()->where('branch_id', $branchId)->where('is_active', true)->exists(), 404);
+        $variant->loadMissing('product.images', 'product.categories', 'product.brand', 'unit', 'barcodes');
 
         $variant->setAttribute('effective_price_vnd', $this->catalog->resolveEffectivePrice((int) $branch->id, $variant));
         $variant->setAttribute('available_qty', $this->catalog->calculateSellableAvailableQty((int) $branch->id, $variant->id));

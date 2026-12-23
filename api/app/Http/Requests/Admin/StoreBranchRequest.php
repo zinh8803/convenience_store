@@ -25,7 +25,7 @@ class StoreBranchRequest extends FormRequest
             'address' => ['required', 'string', 'max:255'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
-            'timezone' => ['nullable', 'string', 'max:64'],
+            'timezone' => ['nullable', 'timezone'],
             'status' => ['nullable', 'string', 'in:active,inactive'],
         ];
     }

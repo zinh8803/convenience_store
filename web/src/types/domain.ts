@@ -1,10 +1,4 @@
-
-export type AudienceType =
-  | 'CUSTOMER_WEB'
-  | 'CUSTOMER_APP'
-  | 'ADMIN_WEB'
-  | 'POS_WEB'
-  | 'SHIPPER_APP'
+export type AudienceType = 'CUSTOMER_WEB' | 'CUSTOMER_APP' | 'ADMIN_WEB' | 'POS_WEB' | 'SHIPPER_APP'
 
 export type MembershipTierCode = 'BRONZE' | 'SILVER' | 'GOLD'
 
@@ -45,6 +39,7 @@ export interface ApiErrorDetail {
   code: string
   message: string
   fields?: Record<string, string[]>
+  details?: Record<string, string[]>
 }
 
 export interface ApiErrorEnvelope {
@@ -120,6 +115,7 @@ export interface StorefrontSku {
   sku: string
   barcode: string
   name: string
+  category_ids: string[]
   category_id: string
   category_name: string
   brand_name: string
@@ -132,6 +128,12 @@ export interface StorefrontSku {
   safety_stock: number
   is_active_at_branch: boolean
   prep_minutes: number | null
+  specifications?: {
+    ingredients?: string
+    allergens?: string
+    packaging?: string
+    storage?: string
+  }
   allergens: string[]
   storage_note: string
   nearest_lot_code: string | null
@@ -244,6 +246,7 @@ export interface CustomerOrderItem {
   name: string
   unit: string
   qty: string
+  note?: string
   returned_qty: number
   unit_vnd: number
   discount_vnd: number
@@ -259,6 +262,9 @@ export interface OrderTimelineEvent {
 }
 
 export interface CustomerOrder {
+  packed_at?: string
+  support_requests?: { id: string; message: string; reply?: string }[]
+  return_cases?: { return_number: string; reason: string; status: string }[]
   id: string
   number: string
   branch_id: string
@@ -269,7 +275,7 @@ export interface CustomerOrder {
   channel: AudienceType
   fulfillment_type: FulfillmentType
   state: OrderState
-  payment_method: PaymentMethodCode
+  payment_method: PaymentMethodCode | 'LOCAL'
   payment_status: PaymentStatus
   currency: 'VND'
   coupon_code: string | null
@@ -404,6 +410,7 @@ export interface CustomerNotification {
 }
 
 export interface CurrentUserIdentity {
+  branch_grants: { branch_id: string; permissions: string[] }[]
   user_id: string
   session_id: string
   display_name: string
@@ -454,6 +461,7 @@ export interface CmsComment {
 }
 
 export interface CmsPost {
+  featured_variant_ids?: string[]
   id: string
   slug: string
   title: string
@@ -576,13 +584,4 @@ export interface AuditLogRecord {
   branch_label: string
   request_id: string
   created_at: string
-}
-
-export interface DemoAccountPreset {
-  id: string
-  label: string
-  badge: string
-  phone: string
-  audience: AudienceType
-  description: string
 }

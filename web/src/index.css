@@ -1292,3 +1292,10 @@ img {
   color: var(--ink-500);
   font-size: 0.85rem;
 }
+
+.live-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,350px),1fr)); gap: 20px; align-items: start; }
+.live-form { display: grid; gap: 14px; min-width: 0; }
+.live-form :is(h1,h2,h3,p) { margin: 0; }
+.live-row { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+.live-form summary { cursor:pointer; padding:10px 0; }
+.live-form input, .live-form select { min-width:0; }

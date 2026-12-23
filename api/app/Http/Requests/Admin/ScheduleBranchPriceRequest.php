@@ -19,6 +19,7 @@ class ScheduleBranchPriceRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'replace_current' => ['sometimes', 'boolean'],
             'price' => ['required', 'integer', 'min:0'],
             'starts_at' => ['required', 'date'],
             'ends_at' => ['nullable', 'date', 'after:starts_at'],

@@ -1,7 +1,4 @@
 import {
-  AlertTriangle,
-  Calendar,
-  CheckCircle2,
   Clock,
   LocateFixed,
   MapPin,
@@ -12,18 +9,11 @@ import { filterBranchesByLocation } from '../../services/storeGateway'
 import { useStore } from '../../state/storeContext'
 import { formatVnd } from '../../utils/format'
 
-const PRESET_LOCATIONS = [
-  { label: 'Bitexco Quận 1', lat: 10.7717, lng: 106.7044 },
-  { label: 'Hồ Con Rùa Quận 3', lat: 10.7827, lng: 106.6959 },
-  { label: 'Landmark 81 Bình Thạnh', lat: 10.795, lng: 106.7218 },
-  { label: 'Thảo Điền TP. Thủ Đức', lat: 10.8062, lng: 106.7319 },
-]
-
 export function StoreFinderPage() {
   const { db, selectedBranch, requestSelectBranch, pushToast } = useStore()
   const [query, setQuery] = useState('')
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null)
-  const [activeLocLabel, setActiveLocLabel] = useState<string>('Trung tâm Quận 1')
+  const [activeLocLabel, setActiveLocLabel] = useState<string>('Chưa định vị')
 
   const branches = useMemo(() => {
     return filterBranchesByLocation(db.branches, query, coords)
@@ -46,7 +36,7 @@ export function StoreFinderPage() {
         pushToast(
           'info',
           'Chưa cấp quyền truy cập vị trí',
-          'Bạn có thể chọn khu vực mẫu bên dưới hoặc tìm theo tên đường.',
+          'Bạn có thể tìm theo tên đường.',
         )
       },
     )
@@ -58,7 +48,7 @@ export function StoreFinderPage() {
         <div>
           <h1 className="section-title">Hệ thống cửa hàng & Vùng giao</h1>
           <p className="section-sub">
-            Tra cứu cửa hàng gần bạn, khung giờ mở cửa và điều kiện phí giao theo bán kính phục vụ
+            Tra cứu cửa hàng gần bạn, khung giờ mở cửa và điều kiện phí giao tại từng chi nhánh
           </p>
         </div>
         <span className="badge badge-slate">Điểm tính khoảng cách: {activeLocLabel}</span>
@@ -81,37 +71,12 @@ export function StoreFinderPage() {
             <span>Định vị của tôi</span>
           </button>
         </div>
-
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-          <span style={{ fontSize: '0.8rem', color: 'var(--ink-500)', fontWeight: 500 }}>
-            Chọn nhanh khu vực:
-          </span>
-          {PRESET_LOCATIONS.map((loc) => (
-            <button
-              key={loc.label}
-              type="button"
-              className={`btn btn-sm ${activeLocLabel === loc.label ? 'btn-primary' : 'btn-outline'}`}
-              onClick={() => {
-                setCoords({ lat: loc.lat, lng: loc.lng })
-                setActiveLocLabel(loc.label)
-              }}
-            >
-              <MapPin size={13} />
-              <span>{loc.label}</span>
-            </button>
-          ))}
-        </div>
       </div>
 
+      {!branches.length && <p>Không tìm thấy cửa hàng đang hoạt động.</p>}
       <div className="grid-2">
         {branches.map((branch) => {
           const isCurrent = branch.id === selectedBranch.id
-          const dist = branch.distance_km ?? 99
-          const matchedZone =
-            branch.delivery_zones
-              .filter((z) => dist <= z.radius_km)
-              .sort((a, b) => a.radius_km - b.radius_km)[0] ?? null
-
           return (
             <article
               key={branch.id}
@@ -158,62 +123,12 @@ export function StoreFinderPage() {
                     <Clock size={13} />
                     {branch.is_24h
                       ? 'Phục vụ 24/7'
-                      : `${branch.business_hours[0]?.opens_at} – ${branch.business_hours[0]?.closes_at}`}
+                      : branch.business_hours.map(h => h.opens_at + ' – ' + h.closes_at).join(', ') || 'Chưa có lịch mở cửa'}
                   </span>
                 </div>
               </div>
 
-              <div
-                className="tabular"
-                style={{
-                  background: matchedZone ? 'var(--brand-soft)' : 'var(--bg-subtle)',
-                  border: `1px solid ${matchedZone ? 'var(--brand-border)' : 'var(--border)'}`,
-                  borderRadius: 'var(--radius-sm)',
-                  padding: '10px 12px',
-                  fontSize: '0.81rem',
-                }}
-              >
-                {matchedZone ? (
-                  <>
-                    <div style={{ fontWeight: 600, color: 'var(--brand)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <CheckCircle2 size={14} />
-                      <span>Trong phạm vi giao: {matchedZone.name}</span>
-                    </div>
-                    <div style={{ marginTop: 4, color: 'var(--ink-700)' }}>
-                      Phí giao <strong>{formatVnd(matchedZone.fee_vnd)}</strong> · Đơn tối thiểu{' '}
-                      <strong>{formatVnd(matchedZone.min_order_vnd)}</strong> · Dự kiến{' '}
-                      <strong>~{matchedZone.eta_minutes} phút</strong>
-                    </div>
-                  </>
-                ) : (
-                  <div>
-                    <strong style={{ color: 'var(--ink-800)' }}>
-                      Ngoài bán kính giao tận nơi ({branch.delivery_zones.map((z) => `≤${z.radius_km}km`).join(', ')})
-                    </strong>
-                    <div style={{ color: 'var(--ink-500)', marginTop: 2 }}>
-                      Hỗ trợ đặt trước và nhận trực tiếp tại quầy miễn phí giao.
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {branch.date_overrides.length > 0 && (
-                <div style={{ fontSize: '0.78rem', color: 'var(--info)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Calendar size={13} />
-                  <span>
-                    Lịch ngày lễ {branch.date_overrides[0].date}: {branch.date_overrides[0].opens_at}–
-                    {branch.date_overrides[0].closes_at} ({branch.date_overrides[0].reason})
-                  </span>
-                </div>
-              )}
-
-              {branch.pause_reason && (
-                <div style={{ fontSize: '0.79rem', color: 'var(--warn)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <AlertTriangle size={13} />
-                  <span>{branch.pause_reason}</span>
-                </div>
-              )}
-
+              <p>Phí giao {formatVnd(branch.fee_vnd)}</p>
               <div style={{ marginTop: 'auto', paddingTop: 4 }}>
                 <button
                   type="button"

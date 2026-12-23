@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreCategoryRequest extends FormRequest
 {
@@ -18,12 +19,14 @@ class StoreCategoryRequest extends FormRequest
      */
     public function rules(): array
     {
+        $patch = $this->isMethod('PATCH');
+
         return [
             'parent_id' => ['nullable', 'integer', 'exists:categories,id'],
-            'name' => ['required', 'string', 'max:150'],
-            'slug' => ['required', 'string', 'max:190', 'unique:categories,slug'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-            'status' => ['nullable', 'string', 'in:active,inactive'],
+            'name' => [...($patch ? ['sometimes'] : []), 'required', 'string', 'max:150'],
+            'slug' => [...($patch ? ['sometimes'] : []), 'required', 'string', 'max:190', Rule::unique('categories', 'slug')->ignore((int) $this->route('id'))],
+            'sort_order' => [$patch ? 'sometimes' : 'nullable', 'integer', 'min:0'],
+            'status' => [$patch ? 'sometimes' : 'nullable', 'string', 'in:active,inactive'],
         ];
     }
 }

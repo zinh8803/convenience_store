@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Admin;
 
+use App\Models\OrderReturn;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * @mixin \App\Models\OrderReturn
+ * @mixin OrderReturn
  */
 class OrderReturnResource extends JsonResource
 {
@@ -19,6 +20,10 @@ class OrderReturnResource extends JsonResource
     {
         return [
             'id' => (string) $this->id,
+            'has_proof' => filled($this->proof_path),
+            'refund_amount' => (int) $this->items->sum('approved_refund_amount'),
+            'refunded' => $this->refunds->isNotEmpty(),
+            'payment_ref' => $this->order->payments->firstWhere('status', 'succeeded')?->id,
             'return_number' => $this->return_number,
             'order_id' => (string) $this->order_id,
             'receiving_branch_id' => (string) $this->receiving_branch_id,

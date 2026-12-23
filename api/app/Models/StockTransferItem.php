@@ -18,7 +18,7 @@ class StockTransferItem extends Model
         'lot_id',
         'requested_qty',
         'dispatched_qty',
-        'received_qty',
+        'received_qty', 'returned_qty', 'lost_qty',
     ];
 
     protected function casts(): array
@@ -26,7 +26,7 @@ class StockTransferItem extends Model
         return [
             'requested_qty' => 'decimal:3',
             'dispatched_qty' => 'decimal:3',
-            'received_qty' => 'decimal:3',
+            'received_qty' => 'decimal:3', 'returned_qty' => 'decimal:3', 'lost_qty' => 'decimal:3',
         ];
     }
 

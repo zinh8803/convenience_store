@@ -27,6 +27,7 @@ class InventoryRepository extends BaseRepository implements InventoryRepositoryI
     public function paginateBalances(array $filters = [], int $perPage = 20): LengthAwarePaginator
     {
         return InventoryBalance::query()
+            ->when($filters['allowed_branches'] ?? null, fn ($q, $ids) => $q->whereHas('stockLocation', fn ($location) => $location->whereIn('branch_id', $ids)))
             ->with(['stockLocation.branch', 'variant.unit', 'lotBalances.lot'])
             ->when(! empty($filters['stock_location_id']), fn ($q) => $q->where('stock_location_id', (int) $filters['stock_location_id']))
             ->when(! empty($filters['branch_id']), function ($q) use ($filters) {
@@ -118,6 +119,7 @@ class InventoryRepository extends BaseRepository implements InventoryRepositoryI
     public function paginateDocuments(array $filters = [], int $perPage = 20): LengthAwarePaginator
     {
         return InventoryDocument::query()
+            ->when($filters['allowed_branches'] ?? null, fn ($q, $ids) => $q->whereIn('branch_id', $ids))
             ->with(['branch', 'supplier', 'items.variant', 'items.lot'])
             ->when(! empty($filters['branch_id']), fn ($q) => $q->where('branch_id', (int) $filters['branch_id']))
             ->when(! empty($filters['type']), fn ($q) => $q->where('type', $filters['type']))
@@ -172,7 +174,13 @@ class InventoryRepository extends BaseRepository implements InventoryRepositoryI
     public function paginateTransfers(array $filters = [], int $perPage = 20): LengthAwarePaginator
     {
         return StockTransfer::query()
-            ->with(['fromLocation.branch', 'toLocation.branch', 'items.variant', 'items.lot'])
+            ->when($filters['allowed_branches'] ?? null, function ($q, $ids) {
+                $local = fn ($location) => $location->whereIn('branch_id', $ids);
+                $q->where(fn ($either) => $either->whereHas('fromLocation', $local)->orWhereHas('toLocation', $local));
+            })
+            ->with(['fromLocation:id,branch_id,name', 'fromLocation.branch:id,name,code',
+                'toLocation:id,branch_id,name', 'toLocation.branch:id,name,code',
+                'items.variant:id,sku,name,unit_id', 'items.variant.unit:id,name,allows_fraction', 'items.lot:id,lot_code,expires_at', 'events' => fn ($q) => $q->orderBy('id'), 'events.actor:id,name'])
             ->when(! empty($filters['status']), fn ($q) => $q->where('status', $filters['status']))
             ->latest('id')
             ->paginate($perPage);
@@ -196,6 +204,7 @@ class InventoryRepository extends BaseRepository implements InventoryRepositoryI
     public function paginateStockCounts(array $filters = [], int $perPage = 20): LengthAwarePaginator
     {
         return StockCount::query()
+            ->when($filters['allowed_branches'] ?? null, fn ($q, $ids) => $q->whereHas('stockLocation', fn ($location) => $location->whereIn('branch_id', $ids)))
             ->with(['stockLocation.branch', 'items.variant', 'items.lot', 'adjustmentDocument'])
             ->when(! empty($filters['stock_location_id']), fn ($q) => $q->where('stock_location_id', (int) $filters['stock_location_id']))
             ->when(! empty($filters['status']), fn ($q) => $q->where('status', $filters['status']))

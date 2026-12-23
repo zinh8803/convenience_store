@@ -16,9 +16,9 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
-        web: __DIR__ . '/../routes/web.php',
-        api: __DIR__ . '/../routes/api.php',
-        commands: __DIR__ . '/../routes/console.php',
+        web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
+        commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
@@ -84,11 +84,11 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($e instanceof HttpExceptionInterface) {
                 return response()->json([
                     'error' => [
-                        'code' => 'HTTP_' . $e->getStatusCode(),
+                        'code' => 'HTTP_'.$e->getStatusCode(),
                         'message' => $e->getMessage() ?: 'Yêu cầu không hợp lệ.',
                     ],
                     'request_id' => $requestId,
-                ], $e->getStatusCode())->header('X-Request-Id', $requestId);
+                ], $e->getStatusCode(), $e->getHeaders())->header('X-Request-Id', $requestId);
             }
 
             return null;

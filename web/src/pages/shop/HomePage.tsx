@@ -9,48 +9,35 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { useStore } from '../../state/storeContext'
-import type { StorefrontSku } from '../../types/domain'
 import { formatDateVn, formatVnd } from '../../utils/format'
-import { navigateTo } from '../../utils/router'
 import { AppLink, CategoryIcon, TierBadge } from '../../ui/atoms/Primitives'
 import { ProductCard } from '../../ui/molecules/Controls'
 import { ProductDetailModal } from '../../ui/organisms/ModalsAndDrawers'
 
+function CategoryImage({ src, icon }: { src?: string; icon: string }) {
+  return src ? <img src={src} loading="lazy" alt="" /> : <CategoryIcon name={icon} size={18} />
+}
 export function HomePage() {
-  const {
-    db,
-    currentUser,
-    selectedBranch,
-    branchSkus,
-    setIsBranchModalOpen,
-    setCartItemQuantity,
-    clearCurrentCart,
-    pushToast,
-  } = useStore()
-  const [detailSku, setDetailSku] = useState<StorefrontSku | null>(null)
+  const { db, currentUser, selectedBranch, branchSkus, setIsBranchModalOpen } = useStore()
+  const [detailId, setDetailId] = useState<string | null>(null)
+  const detailSku = branchSkus.find((item) => String(item.id) === detailId) ?? null
 
-  const heroBanner =
-    db.banners.find((b) => b.placement === 'hero' && b.status === 'active') ??
-    db.banners[0]
+  const heroBanner = db.banners.find((b) => b.placement === 'hero' && b.status === 'active')
   const promoSkus = branchSkus.filter((s) => s.price_vnd < s.default_price_vnd)
-  const publishedPosts = db.posts
-    .filter((p) => p.status === 'published')
-    .slice(0, 3)
+  const publishedPosts = db.posts.filter((p) => p.status === 'published').slice(0, 3)
 
-  const loadLunchComboPreset = () => {
-    clearCurrentCart()
-    window.setTimeout(() => {
-      setCartItemQuantity('120', 2, 'Hâm nóng kỹ')
-      setCartItemQuantity('121', 2, 'Ướp lạnh sẵn')
-      pushToast(
-        'success',
-        'Đã thêm Combo Bữa Trưa vào giỏ',
-        '2 Cơm gà Teriyaki + 2 Nước khoáng 500ml. Áp thêm mã BAC10 khi thanh toán.',
-      )
-      navigateTo('/thanh-toan')
-    }, 30)
-  }
-
+  if (!selectedBranch.id)
+    return (
+      <main className="page-shell">
+        <section className="card card-pad live-form">
+          <h1>Chưa có cửa hàng đang hoạt động</h1>
+          <p>Sản phẩm sẽ hiển thị khi có chi nhánh mở bán.</p>
+          <AppLink className="btn btn-primary" to="/tai-khoan">
+            Tài khoản
+          </AppLink>
+        </section>
+      </main>
+    )
   return (
     <div className="container" style={{ paddingBottom: 40 }}>
       {!selectedBranch.online_enabled && (
@@ -93,10 +80,16 @@ export function HomePage() {
       <section className="retail-hero">
         <div className="retail-hero-primary">
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
-              <span className="badge badge-emerald">
-                {heroBanner?.badge ?? 'ƯU ĐÃI BỮA TRƯA'}
-              </span>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                marginBottom: 12,
+                flexWrap: 'wrap',
+              }}
+            >
+              <span className="badge badge-emerald">{heroBanner?.badge ?? 'FRESHMART 24/7'}</span>
               <span style={{ fontSize: '0.8rem', color: 'var(--ink-600)', fontWeight: 500 }}>
                 Phục vụ từ {selectedBranch.name}
               </span>
@@ -112,76 +105,70 @@ export function HomePage() {
                 color: 'var(--ink-900)',
               }}
             >
-              {heroBanner?.title ?? 'Bữa trưa nóng hổi & nhu yếu phẩm 24/7 giao tận nơi'}
+              {heroBanner?.title ?? 'Sản phẩm tại cửa hàng'}
             </h1>
             <p style={{ margin: 0, color: 'var(--ink-600)', fontSize: '0.92rem', maxWidth: 560 }}>
               {heroBanner?.subtitle}
             </p>
           </div>
 
+          {heroBanner?.image_path && (
+            <img
+              fetchPriority="high"
+              src={heroBanner.image_path}
+              alt={heroBanner.title}
+              style={{ maxWidth: '100%', maxHeight: 220, objectFit: 'contain' }}
+            />
+          )}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-            <AppLink to="/san-pham" className="btn btn-lg btn-primary">
-              <ShoppingBag size={16} />
-              <span>Xem thực đơn hôm nay</span>
-            </AppLink>
-            <button
-              type="button"
-              className="btn btn-lg btn-outline"
-              onClick={loadLunchComboPreset}
+            <AppLink
+              to={
+                heroBanner?.target_url && /^\/[a-z0-9-]+([/?].*)?$/.test(heroBanner.target_url)
+                  ? heroBanner.target_url
+                  : '/san-pham'
+              }
+              className="btn btn-lg btn-primary"
             >
-              <span>Đặt nhanh Combo Trưa 74.000₫</span>
-              <ArrowRight size={15} />
-            </button>
-          </div>
-
-          <div className="hero-metrics">
-            <div>
-              <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--ink-900)' }}>
-                18–25 phút
-              </div>
-              <div style={{ fontSize: '0.77rem', color: 'var(--ink-600)' }}>
-                Giao nội bộ từ chi nhánh
-              </div>
-            </div>
-            <div>
-              <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--ink-900)' }}>
-                Chuẩn lô FEFO
-              </div>
-              <div style={{ fontSize: '0.77rem', color: 'var(--ink-600)' }}>
-                Kiểm soát hạn dùng tự động
-              </div>
-            </div>
-            <div>
-              <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--ink-900)' }}>
-                1 điểm = 500₫
-              </div>
-              <div style={{ fontSize: '0.77rem', color: 'var(--ink-600)' }}>
-                Tích & trừ trực tiếp trên đơn
-              </div>
-            </div>
+              <ShoppingBag size={16} />
+              <span>Mua sắm ngay</span>
+            </AppLink>
           </div>
         </div>
 
         <div className="retail-hero-secondary">
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-              <span style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--ink-500)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 8,
+                marginBottom: 10,
+              }}
+            >
+              <span
+                style={{
+                  fontSize: '0.76rem',
+                  fontWeight: 700,
+                  color: 'var(--ink-500)',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.04em',
+                }}
+              >
                 Quyền lợi thành viên
               </span>
-              {currentUser?.customer && (
+              {currentUser?.customer?.membership?.tier && (
                 <TierBadge tier={currentUser.customer.membership.tier.code} />
               )}
             </div>
 
             <h2 style={{ margin: '0 0 6px', fontSize: '1.12rem', color: 'var(--ink-900)' }}>
-              {currentUser?.customer
-                ? currentUser.display_name
-                : 'Tích điểm toàn chuỗi FreshMart'}
+              {currentUser?.customer ? currentUser.display_name : 'Tích điểm toàn chuỗi FreshMart'}
             </h2>
             <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--ink-600)' }}>
               {currentUser?.customer
                 ? `Số dư khả dụng: ${Math.max(0, currentUser.customer.loyalty.points_balance - currentUser.customer.loyalty.reserved_points)} điểm (đang giữ ${currentUser.customer.loyalty.reserved_points} điểm).`
-                : 'Đồng bộ điểm thưởng và hạng Đồng / Bạc / Vàng khi mua trên Web, App hoặc tại quầy.'}
+                : 'Tích điểm khi mua sắm, dùng điểm để giảm giá cho đơn tiếp theo.'}
             </p>
           </div>
 
@@ -197,21 +184,30 @@ export function HomePage() {
               gap: 6,
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--ink-900)', fontWeight: 600 }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                color: 'var(--ink-900)',
+                fontWeight: 600,
+              }}
+            >
               <TicketPercent size={14} style={{ color: 'var(--brand)' }} />
-              <span>Mã ưu đãi tháng này: BAC10 · DEMO10</span>
+              <span>Nhập mã ưu đãi khi thanh toán</span>
             </div>
-            <div className="tabular" style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--ink-600)' }}>
+            <div
+              className="tabular"
+              style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--ink-600)' }}
+            >
               <Truck size={14} />
-              <span>
-                Phí giao {formatVnd(selectedBranch.fee_vnd)} (hỗ trợ 5.000₫ cho đơn từ 60.000₫)
-              </span>
+              <span>Phí giao {formatVnd(selectedBranch.fee_vnd)}</span>
             </div>
           </div>
 
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <AppLink to="/tai-khoan" className="btn btn-sm btn-outline">
-              Ví điểm & Sổ địa chỉ
+              Ví điểm của tôi
             </AppLink>
             <button
               type="button"
@@ -226,12 +222,36 @@ export function HomePage() {
       </section>
 
       {/* Danh mục ngành hàng */}
+      {db.banners
+        .filter((b) => b.placement === 'promo_strip' && b.status === 'active')
+        .map((b) => (
+          <AppLink
+            key={b.id}
+            className="card card-pad live-row"
+            to={/^\/[a-z0-9-]+([/?].*)?$/.test(b.target_url) ? b.target_url : '/san-pham?promo=1'}
+          >
+            {b.image_path && (
+              <img
+                width={86}
+                height={54}
+                style={{ objectFit: 'cover', borderRadius: 8 }}
+                loading="lazy"
+                src={b.image_path}
+                alt=""
+              />
+            )}
+            <strong>{b.title}</strong>
+            <span>{b.subtitle}</span>
+            <ArrowRight size={18} />
+          </AppLink>
+        ))}
+
       <section className="section-block">
         <div className="section-head">
           <div>
-            <h2 className="section-title">Ngành hàng phục vụ 24/7</h2>
+            <h2 className="section-title">Mua theo ngành hàng</h2>
             <p className="section-sub">
-              Hiển thị tồn kho bán được tại <strong>{selectedBranch.name}</strong>
+              Hàng có tại <strong>{selectedBranch.name}</strong>
             </p>
           </div>
           <AppLink to="/san-pham" className="btn btn-sm btn-outline">
@@ -242,20 +262,22 @@ export function HomePage() {
 
         <div className="grid-categories">
           {db.categories.map((cat) => (
-            <AppLink
-              key={cat.id}
-              to={`/san-pham?category=${cat.id}`}
-              className="category-tile"
-            >
+            <AppLink key={cat.id} to={`/san-pham?category=${cat.id}`} className="category-tile">
               <span className="category-icon-box">
-                <CategoryIcon name={cat.icon} size={18} />
+                <CategoryImage
+                  src={
+                    branchSkus.find((s) => s.category_ids.includes(cat.id))?.product.images[0]
+                      ?.file_path
+                  }
+                  icon={cat.icon}
+                />
               </span>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontWeight: 600, fontSize: '0.88rem', color: 'var(--ink-900)' }}>
                   {cat.name}
                 </div>
                 <div style={{ fontSize: '0.75rem', color: 'var(--ink-500)' }}>
-                  {cat.children ? `${cat.children.length} nhóm hàng` : 'Sẵn sàng giao'}
+                  {branchSkus.filter((s) => s.category_ids.includes(cat.id)).length} sản phẩm
                 </div>
               </div>
             </AppLink>
@@ -270,7 +292,8 @@ export function HomePage() {
             <div>
               <h2 className="section-title">Giá ưu đãi tại cửa hàng</h2>
               <p className="section-sub">
-                Áp dụng tự động theo khung giờ và có thể kết hợp thêm mã thành viên ở bước thanh toán
+                Áp dụng tự động theo khung giờ và có thể kết hợp thêm mã thành viên ở bước thanh
+                toán
               </p>
             </div>
             <AppLink to="/san-pham?promo=1" className="btn btn-sm btn-outline">
@@ -284,7 +307,7 @@ export function HomePage() {
               <ProductCard
                 key={sku.id}
                 sku={sku}
-                onOpenDetail={(item) => setDetailSku(item)}
+                onOpenDetail={(item) => setDetailId(String(item.id))}
               />
             ))}
           </div>
@@ -295,9 +318,9 @@ export function HomePage() {
       <section className="section-block">
         <div className="section-head">
           <div>
-            <h2 className="section-title">Gợi ý mua nhiều hôm nay</h2>
+            <h2 className="section-title">Sản phẩm tại cửa hàng</h2>
             <p className="section-sub">
-              Món ăn chế biến mới mỗi sáng, đồ uống lạnh và nhu yếu phẩm đóng gói nguyên đơn vị
+              {branchSkus.length ? selectedBranch.name : 'Chưa có sản phẩm tại cửa hàng này.'}
             </p>
           </div>
         </div>
@@ -307,7 +330,7 @@ export function HomePage() {
             <ProductCard
               key={sku.id}
               sku={sku}
-              onOpenDetail={(item) => setDetailSku(item)}
+              onOpenDetail={(item) => setDetailId(String(item.id))}
             />
           ))}
         </div>
@@ -347,15 +370,32 @@ export function HomePage() {
                   }}
                 />
               </AppLink>
-              <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem', color: 'var(--ink-500)' }}>
+              <div
+                style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    fontSize: '0.75rem',
+                    color: 'var(--ink-500)',
+                  }}
+                >
                   <span className="badge badge-slate">{post.category.name}</span>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                     <Calendar size={12} />
                     {formatDateVn(post.published_at)}
                   </span>
                 </div>
-                <h3 style={{ margin: 0, fontSize: '0.97rem', color: 'var(--ink-900)', lineHeight: 1.4 }}>
+                <h3
+                  style={{
+                    margin: 0,
+                    fontSize: '0.97rem',
+                    color: 'var(--ink-900)',
+                    lineHeight: 1.4,
+                  }}
+                >
                   <AppLink to={`/tin-tuc/${post.slug}`}>{post.title}</AppLink>
                 </h3>
                 <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--ink-600)', flex: 1 }}>
@@ -382,7 +422,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <ProductDetailModal sku={detailSku} onClose={() => setDetailSku(null)} />
+      <ProductDetailModal sku={detailSku} onClose={() => setDetailId(null)} />
     </div>
   )
 }

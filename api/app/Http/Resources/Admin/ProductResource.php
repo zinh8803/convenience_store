@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Admin;
 
+use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * @mixin \App\Models\Product
+ * @mixin Product
  */
 class ProductResource extends JsonResource
 {
@@ -22,6 +23,7 @@ class ProductResource extends JsonResource
             'brand_id' => $this->brand_id !== null ? (string) $this->brand_id : null,
             'name' => $this->name,
             'slug' => $this->slug,
+            'specifications' => $this->specifications,
             'description' => $this->description,
             'status' => $this->status,
             'brand' => $this->whenLoaded('brand', fn () => $this->brand ? [

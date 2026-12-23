@@ -17,6 +17,7 @@ use App\Repositories\Contracts\BranchRepositoryInterface;
 use App\Repositories\Contracts\CatalogRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -37,6 +38,8 @@ class CatalogManagementService
      */
     public function createBrand(array $data): Brand
     {
+        $data['status'] ??= 'active';
+
         return $this->catalog->createBrand($data);
     }
 
@@ -125,6 +128,7 @@ class CatalogManagementService
                 'brand_id' => $data['brand_id'] ?? null,
                 'name' => $data['name'],
                 'slug' => $data['slug'],
+                'specifications' => $data['specifications'] ?? null,
                 'description' => $data['description'] ?? null,
                 'status' => $data['status'] ?? 'active',
             ]);
@@ -157,7 +161,7 @@ class CatalogManagementService
                 'brand_id',
                 'name',
                 'slug',
-                'description',
+                'specifications', 'description',
                 'status',
             ])));
 
@@ -255,7 +259,7 @@ class CatalogManagementService
 
         return $this->catalog->upsertBranchProduct((int) $branch->id, (int) $variant->id, [
             'is_active' => (bool) $data['is_active'],
-            'reorder_point' => $data['reorder_point'] ?? null,
+            ...array_intersect_key($data, array_flip(['reorder_point', 'safety_stock'])),
         ]);
     }
 
@@ -268,8 +272,12 @@ class CatalogManagementService
             $branch = $this->branches->findOrFail($branchId, [], true);
             $variant = $this->catalog->findVariantOrFail($variantId);
 
-            $startsAt = $data['starts_at'];
-            $endsAt = $data['ends_at'] ?? null;
+            $startsAt = Carbon::parse($data['starts_at'])->setTimezone(config('app.timezone'));
+            $endsAt = empty($data['ends_at']) ? null : Carbon::parse($data['ends_at'])->setTimezone(config('app.timezone'));
+            if (! empty($data['replace_current'])) {
+                BranchPrice::where('branch_id', $branch->id)->where('variant_id', $variant->id)
+                    ->whereNull('ends_at')->where('starts_at', '<', $startsAt)->update(['ends_at' => $startsAt]);
+            }
 
             $overlapping = BranchPrice::query()
                 ->where('branch_id', $branch->id)

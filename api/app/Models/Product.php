@@ -17,9 +17,14 @@ class Product extends Model
         'brand_id',
         'name',
         'slug',
-        'description',
+        'specifications', 'description',
         'status',
     ];
+
+    protected function casts(): array
+    {
+        return ['specifications' => 'array'];
+    }
 
     public function brand(): BelongsTo
     {

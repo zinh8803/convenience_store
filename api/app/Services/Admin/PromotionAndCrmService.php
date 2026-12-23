@@ -227,7 +227,7 @@ class PromotionAndCrmService
             $account = $this->memberships->getOrCreateLockedLoyaltyAccount((int) $customer->id);
 
             $newBalance = (int) $account->points_balance + $pointsDelta;
-            if ($newBalance < 0) {
+            if ($newBalance < $account->reserved_points) {
                 throw ValidationException::withMessages([
                     'points_delta' => ['Số dư điểm sau điều chỉnh không được âm.'],
                 ]);
@@ -241,7 +241,7 @@ class PromotionAndCrmService
                 'refund_id' => null,
                 'type' => 'adjust',
                 'points_delta' => $pointsDelta,
-                'operation_key' => 'adjust:' . Str::uuid()->toString(),
+                'operation_key' => 'adjust:'.Str::uuid()->toString(),
                 'occurred_at' => now(),
             ]);
 
@@ -313,5 +313,49 @@ class PromotionAndCrmService
         if (array_key_exists('time_windows', $data) && is_array($data['time_windows'])) {
             $this->promotions->replaceTimeWindows($promotion->id, $data['time_windows']);
         }
+    }
+
+    public function updateCoupon(string $id, array $data): Coupon
+    {
+        return DB::transaction(function () use ($id, $data) {
+            $coupon = Coupon::lockForUpdate()->findOrFail($id);
+            $used = $coupon->redemptions()->whereIn('status', ['reserved', 'redeemed']);
+            if (isset($data['usage_limit'])) {
+                abort_if((clone $used)->count() > $data['usage_limit'], 422, 'Hạn mức thấp hơn số lượt đã dùng hoặc đang giữ.');
+            }
+            if (isset($data['usage_limit_per_customer'])) {
+                abort_if($used->select('customer_id')->whereNotNull('customer_id')->groupBy('customer_id')->havingRaw('count(*) > ?', [$data['usage_limit_per_customer']])->exists(), 422, 'Đã có khách dùng quá hạn mức mới.');
+            }
+            $coupon->update($data);
+
+            return $coupon;
+        });
+    }
+
+    public function removeCoupon(string $id): void
+    {
+        DB::transaction(function () use ($id) {
+            $coupon = Coupon::lockForUpdate()->findOrFail($id);
+            abort_if($coupon->status === 'active', 422, 'Hãy tạm ngừng mã trước khi xóa.');
+            abort_if($coupon->redemptions()->exists() || $coupon->orderAdjustments()->exists(), 422, 'Giữ mã đã phát sinh đơn để tra cứu.');
+            $promotion = $coupon->promotion()->lockForUpdate()->firstOrFail();
+            // An item or shipping discount with no coupon applies automatically.
+            abort_if($promotion->status === 'active' && in_array($promotion->type, ['item_discount', 'shipping_discount'], true) && $promotion->coupons()->lockForUpdate()->count() === 1, 422, 'Hãy tạm ngừng chương trình trước khi xóa mã cuối.');
+            $coupon->delete();
+        }, 3);
+    }
+
+    public function removePromotion(string $id): void
+    {
+        DB::transaction(function () use ($id) {
+            $promotion = Promotion::lockForUpdate()->findOrFail($id);
+            abort_if($promotion->status === 'active', 422, 'Tạm ngừng khuyến mãi trước khi xóa.');
+            abort_if($promotion->coupons()->exists() || $promotion->orderAdjustments()->exists(), 422, 'Giữ chương trình đã gắn mã hoặc đơn hàng.');
+            $promotion->timeWindows()->delete();
+            foreach (['branches', 'variants', 'categories', 'membershipTiers'] as $relation) {
+                $promotion->$relation()->detach();
+            }
+            $promotion->delete();
+        });
     }
 }

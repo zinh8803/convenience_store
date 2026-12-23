@@ -20,6 +20,7 @@ class PostResource extends JsonResource
     {
         return [
             'id' => (string) $this->id,
+            'featured_variant_ids' => array_map('strval', $this->featured_variant_ids ?? []),
             'slug' => $this->slug,
             'title' => $this->title,
             'excerpt' => $this->excerpt,

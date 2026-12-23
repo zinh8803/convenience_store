@@ -15,6 +15,7 @@ use App\Http\Requests\Admin\StoreVariantRequest;
 use App\Http\Requests\Admin\UpdateProductRequest;
 use App\Http\Resources\Admin\ProductResource;
 use App\Http\Resources\Admin\ProductVariantResource;
+use App\Models\BranchPrice;
 use App\Services\Admin\CatalogManagementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -99,6 +100,12 @@ class CatalogController extends ApiController
         $record = $this->catalogService->configureBranchProduct($branchId, $variantId, $request->validated());
 
         return $this->ok($record);
+    }
+
+    public function prices(string $branchId, string $variantId): JsonResponse
+    {
+        return $this->ok(BranchPrice::where('branch_id', $branchId)->where('variant_id', $variantId)
+            ->latest('starts_at')->get(['id', 'price', 'starts_at', 'ends_at']));
     }
 
     public function scheduleBranchPrice(

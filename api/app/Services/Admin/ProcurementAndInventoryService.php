@@ -73,7 +73,7 @@ class ProcurementAndInventoryService
     {
         return DB::transaction(function () use ($data, $createdBy): PurchaseOrder {
             $po = $this->suppliers->createPurchaseOrder([
-                'code' => $data['code'] ?? ('PO-' . strtoupper(Str::random(8))),
+                'code' => $data['code'] ?? ('PO-'.strtoupper(Str::random(8))),
                 'branch_id' => (int) $data['branch_id'],
                 'supplier_id' => (int) $data['supplier_id'],
                 'status' => $data['status'] ?? 'draft',
@@ -147,10 +147,13 @@ class ProcurementAndInventoryService
     public function createInventoryDocument(array $data, int $createdBy): InventoryDocument
     {
         return DB::transaction(function () use ($data, $createdBy): InventoryDocument {
+            if (! empty($data['purchase_order_id']) && ! DB::table('purchase_orders')->where('id', $data['purchase_order_id'])->where('branch_id', $data['branch_id'])->exists()) {
+                throw ValidationException::withMessages(['purchase_order_id' => ['Đơn mua không thuộc chi nhánh này.']]);
+            }
             $shouldPost = ($data['status'] ?? 'draft') === 'posted';
 
             $document = $this->inventory->createDocument([
-                'code' => $data['code'] ?? ('INV-' . strtoupper(Str::random(8))),
+                'code' => $data['code'] ?? ('INV-'.strtoupper(Str::random(8))),
                 'type' => $data['type'],
                 'branch_id' => (int) $data['branch_id'],
                 'supplier_id' => $data['supplier_id'] ?? null,
@@ -165,8 +168,17 @@ class ProcurementAndInventoryService
             ]);
 
             foreach ($data['items'] as $item) {
+                if (! StockLocation::whereKey($item['stock_location_id'])->where('branch_id', $data['branch_id'])->exists()) {
+                    throw ValidationException::withMessages(['items' => ['Vị trí kho không thuộc chi nhánh của chứng từ.']]);
+                }
+                if (! empty($item['purchase_order_item_id']) && (empty($data['purchase_order_id']) || ! DB::table('purchase_order_items')->where('id', $item['purchase_order_item_id'])->where('purchase_order_id', $data['purchase_order_id'])->exists())) {
+                    throw ValidationException::withMessages(['items' => ['Dòng hàng không thuộc đơn mua.']]);
+                }
                 $variant = $this->catalog->findVariantOrFail($item['variant_id']);
-                if ($variant->track_lot && empty($item['lot_id'])) {
+                if (! empty($item['lot_id']) && ! InventoryLot::whereKey($item['lot_id'])->where('variant_id', $variant->id)->exists()) {
+                    throw ValidationException::withMessages(['lot_id' => ['Lô không thuộc SKU đã chọn.']]);
+                }
+                if (($variant->track_lot || $variant->track_expiry) && empty($item['lot_id'])) {
                     throw ValidationException::withMessages([
                         'items' => ["SKU {$variant->sku} theo dõi lô, bắt buộc cung cấp lot_id."],
                     ]);
@@ -180,6 +192,7 @@ class ProcurementAndInventoryService
                     'quantity' => number_format((float) $item['quantity'], 3, '.', ''),
                     'unit_cost' => isset($item['unit_cost']) ? number_format((float) $item['unit_cost'], 6, '.', '') : null,
                     'purchase_order_item_id' => $item['purchase_order_item_id'] ?? null,
+                    'stock_transfer_item_id' => $item['stock_transfer_item_id'] ?? null,
                 ]);
             }
 
@@ -230,7 +243,7 @@ class ProcurementAndInventoryService
                 $delta = $sign * (float) $docItem->quantity;
                 $newOnHand = (float) $balance->on_hand_qty + $delta;
 
-                if ($newOnHand < -0.0001) {
+                if ($newOnHand < (float) $balance->reserved_qty - 0.0001) {
                     throw ValidationException::withMessages([
                         'quantity' => ["Tồn kho tại vị trí #{$balance->stock_location_id} không đủ để xuất."],
                     ]);
@@ -242,7 +255,7 @@ class ProcurementAndInventoryService
                     $lotBalance = $this->inventory->getOrCreateLockedLotBalance($balance->id, (int) $docItem->lot_id);
                     $newLotOnHand = (float) $lotBalance->on_hand_qty + $delta;
 
-                    if ($newLotOnHand < -0.0001) {
+                    if ($newLotOnHand < (float) $lotBalance->reserved_qty - 0.0001) {
                         throw ValidationException::withMessages([
                             'lot_id' => ["Tồn của lô #{$docItem->lot_id} không đủ để xuất."],
                         ]);
@@ -305,8 +318,9 @@ class ProcurementAndInventoryService
         }
 
         return DB::transaction(function () use ($data, $createdBy): StockTransfer {
+            $this->validateTransfer($data['from_location_id'], $data['to_location_id'], $data['items']);
             $transfer = $this->inventory->createTransfer([
-                'code' => $data['code'] ?? ('TR-' . strtoupper(Str::random(8))),
+                'code' => $data['code'] ?? ('TR-'.strtoupper(Str::random(8))),
                 'from_location_id' => (int) $data['from_location_id'],
                 'to_location_id' => (int) $data['to_location_id'],
                 'status' => 'draft',
@@ -326,6 +340,165 @@ class ProcurementAndInventoryService
 
             return $transfer->load(['fromLocation', 'toLocation', 'items.variant', 'items.lot']);
         });
+    }
+
+    private function validateTransfer(int|string $from, int|string $to, array $items): void
+    {
+        $locations = StockLocation::whereIn('id', [$from, $to])->where('status', 'active')->whereHas('branch', fn ($q) => $q->where('status', 'active'))->get();
+        abort_unless($locations->pluck('branch_id')->unique()->count() === 2, 422, 'Chọn hai kho hoạt động thuộc hai chi nhánh khác nhau.');
+        $seen = [];
+        foreach ($items as $item) {
+            $variant = $this->catalog->findVariantOrFail($item['variant_id']);
+            $lot = $item['lot_id'] ?? null;
+            $key = $variant->id.':'.(int) $lot;
+            $qty = (float) $item['requested_qty'];
+            abort_if(isset($seen[$key]), 422, 'SKU và lô bị trùng trên phiếu.');
+            $seen[$key] = true;
+            abort_if($variant->status !== 'active' || $qty <= 0 || (! $variant->unit->allows_fraction && floor($qty) !== $qty), 422, 'SKU ngừng hoạt động hoặc số lượng không hợp lệ.');
+            abort_if(($variant->track_lot || $variant->track_expiry) !== (bool) $lot, 422, 'Kiểm tra thông tin lô của SKU.');
+            $balance = DB::table('inventory_balances')->where('stock_location_id', $from)->where('variant_id', $variant->id)->first();
+            abort_if(! $balance || $qty > round($balance->on_hand_qty - $balance->reserved_qty, 3), 422, 'Không đủ tồn khả dụng cho '.$variant->sku);
+            if ($lot) {
+                $available = DB::table('inventory_lot_balances as b')->join('inventory_lots as l', 'l.id', '=', 'b.lot_id')
+                    ->where('b.inventory_balance_id', $balance->id)->where('l.id', $lot)->where('l.variant_id', $variant->id)
+                    ->where('l.status', 'active')->where(fn ($q) => $q->whereNull('l.expires_at')->orWhereDate('l.expires_at', '>', today()))
+                    ->first(['b.on_hand_qty', 'b.reserved_qty']);
+                abort_unless($available && round($available->on_hand_qty - $available->reserved_qty, 3) >= $qty, 422, 'Lô không khả dụng hoặc không đủ hàng.');
+            }
+        }
+    }
+
+    public function transitionTransfer(int $id, string $action, int $actor, array $data = []): StockTransfer
+    {
+        return DB::transaction(function () use ($id, $action, $actor, $data) {
+            $transfer = StockTransfer::lockForUpdate()->findOrFail($id);
+            $states = match ($action) {
+                'receive' => ['dispatched', 'partial'],
+                'resolve' => ['shortage'],
+                'dispatch','cancel' => ['draft'],
+                default => [],
+            };
+            abort_unless(in_array($transfer->status, $states, true), 409, 'Trạng thái phiếu đã thay đổi. Hãy tải lại.');
+            if ($action === 'cancel') {
+                $transfer->update(['status' => 'cancelled']);
+
+                return $transfer;
+            }
+            $items = $transfer->items()->with('variant.unit')->orderBy('variant_id')->orderBy('lot_id')->lockForUpdate()->get();
+            abort_if($items->isEmpty(), 422, 'Phiếu trống.');
+            if ($action === 'dispatch') {
+                $this->validateTransfer($transfer->from_location_id, $transfer->to_location_id, $items->toArray());
+                $lines = [];
+                foreach ($items as $item) {
+                    $item->update(['dispatched_qty' => $item->requested_qty]);
+                    $lines[] = $this->transferLine($item, $transfer->from_location_id, $item->requested_qty);
+                }
+                $this->postTransfer($transfer, $transfer->fromLocation, $lines, $actor, 'transfer_out');
+                $transfer->update(['status' => 'dispatched', 'dispatched_at' => now()]);
+
+                return $transfer;
+            }
+
+            // A stale screen must never acknowledge a second delivery by replaying the same request.
+            $revision = $transfer->events()->count();
+            $legacy = $action === 'receive' && $data === [];
+            abort_if(($legacy && $revision > 0) || (! $legacy && (int) ($data['version'] ?? -1) !== $revision), 409, 'Phiếu đã cập nhật. Hãy tải lại trước khi xác nhận.');
+            $resolve = $action === 'resolve';
+            $kind = $resolve ? $data['decision'] : (($data['report_shortage'] ?? false) ? 'shortage' : 'receive');
+            if ($resolve) {
+                abort_if($transfer->events()->latest('id')->value('actor_id') === $actor, 403, 'Người báo thiếu không được tự xử lý chênh lệch.');
+            }
+            $input = collect($data['items'] ?? [])->keyBy(fn ($line) => (int) $line['item_id']);
+            abort_if($input->keys()->diff($items->modelKeys())->isNotEmpty(), 422, 'Dòng hàng không thuộc phiếu.');
+            $location = $resolve ? $transfer->fromLocation : $transfer->toLocation;
+            $lines = [];
+            $snapshot = [];
+            $pending = false;
+            $hasReturns = $hasLoss = false;
+            foreach ($items as $item) {
+                // Quantities have a scale of three in the inventory ledger.
+                $sent = (int) round((float) $item->dispatched_qty * 1000);
+                $received = (int) round((float) $item->received_qty * 1000);
+                $previousReturn = (int) round((float) $item->returned_qty * 1000);
+                $previousLoss = (int) round((float) $item->lost_qty * 1000);
+                $remaining = $sent - $received - $previousReturn - $previousLoss;
+                abort_if($remaining < 0, 409, 'Số liệu điều chuyển không khớp.');
+                $line = $input->get($item->id);
+                $delta = $returned = $lost = 0;
+                if ($resolve) {
+                    if ($kind === 'split') {
+                        abort_if(($remaining > 0) !== ($line !== null), 422, 'Phải đối chiếu đúng các dòng còn thiếu.');
+                        if ($line !== null) {
+                            [,$returned,$lost] = $this->splitShortage($item, $line, $remaining);
+                        }
+                    } else {
+                        $returned = $kind === 'return' ? $remaining : 0;
+                        $lost = $kind === 'loss' ? $remaining : 0;
+                    }
+                    if ($returned > 0) {
+                        $lines[] = $this->transferLine($item, $location->id, number_format($returned / 1000, 3, '.', ''));
+                    }
+                    if ($returned || $lost) {
+                        $item->update(['returned_qty' => number_format(($previousReturn + $returned) / 1000, 3, '.', ''),
+                            'lost_qty' => number_format(($previousLoss + $lost) / 1000, 3, '.', '')]);
+                    }
+                } else {
+                    $delta = $legacy ? $remaining : (int) round((float) ($line['received_qty'] ?? 0) * 1000);
+                    abort_if($delta < 0 || $delta > $remaining || (! $item->variant->unit->allows_fraction && $delta % 1000 !== 0), 422, 'Số lượng nhận vượt số còn lại hoặc sai đơn vị.');
+                    if ($delta > 0) {
+                        $item->update(['received_qty' => number_format(($received + $delta) / 1000, 3, '.', '')]);
+                        $lines[] = $this->transferLine($item, $location->id, number_format($delta / 1000, 3, '.', ''));
+                    }
+                }
+                $remaining -= $delta + $returned + $lost;
+                $pending = $pending || $remaining > 0;
+                $hasReturns = $hasReturns || $previousReturn + $returned > 0;
+                $hasLoss = $hasLoss || $previousLoss + $lost > 0;
+                $snapshot[] = ['item_id' => $item->id, 'qty' => $delta / 1000, 'remaining' => $remaining / 1000,
+                    'returned_qty' => $returned / 1000, 'lost_qty' => $lost / 1000];
+            }
+            abort_if($kind === 'receive' && ! $lines, 422, 'Nhập số lượng thực nhận.');
+            abort_if($kind === 'shortage' && ! $pending, 422, 'Đã nhận đủ, không còn hàng thiếu.');
+            $status = match (true) {
+                $kind === 'shortage' => 'shortage',
+                $pending => 'partial',
+                $hasReturns && $hasLoss => 'reconciled',
+                $hasReturns => 'returned',
+                $hasLoss => 'lost',
+                default => 'received',
+            };
+            $document = $lines ? $this->postTransfer($transfer, $location, $lines, $actor, 'transfer_in') : null;
+            $transfer->events()->create(['kind' => $kind, 'actor_id' => $actor, 'details' => $snapshot,
+                'note' => $data['note'] ?? null, 'inventory_document_id' => $document?->id]);
+            $transfer->update(['status' => $status, 'received_at' => $status === 'received' ? now() : null]);
+
+            return $transfer->load('items', 'events');
+        }, 3);
+    }
+
+    private function splitShortage(StockTransferItem $item, array $line, int $remaining): array
+    {
+        $parts = [];
+        foreach (['resume_qty', 'returned_qty', 'lost_qty'] as $field) {
+            $part = (int) round((float) $line[$field] * 1000);
+            abort_if($part < 0 || (! $item->variant->unit->allows_fraction && $part % 1000 !== 0), 422, 'Sai đơn vị phân bổ cho '.$item->variant->sku);
+            $parts[] = $part;
+        }
+        abort_unless(array_sum($parts) === $remaining, 422, 'Tổng phân bổ phải bằng số thiếu của '.$item->variant->sku);
+
+        return $parts;
+    }
+
+    private function transferLine(StockTransferItem $item, int $location, string $qty): array
+    {
+        return ['stock_location_id' => $location, 'variant_id' => $item->variant_id, 'lot_id' => $item->lot_id,
+            'quantity' => $qty, 'stock_transfer_item_id' => $item->id];
+    }
+
+    private function postTransfer(StockTransfer $transfer, StockLocation $location, array $lines, int $actor, string $type): InventoryDocument
+    {
+        return $this->createInventoryDocument(['branch_id' => $location->branch_id, 'type' => $type,
+            'stock_transfer_id' => $transfer->id, 'status' => 'posted', 'items' => $lines], $actor);
     }
 
     /**
@@ -351,7 +524,21 @@ class ProcurementAndInventoryService
                 'created_by' => $createdBy,
             ]);
 
-            foreach ($data['items'] as $item) {
+            $seen = [];
+            foreach ($data['items'] as $index => $item) {
+                $sku = $this->catalog->findVariantOrFail($item['variant_id']);
+                $lot = (int) ($item['lot_id'] ?? 0);
+                $key = $sku->id.':'.$lot;
+                if (isset($seen[$key])) {
+                    throw ValidationException::withMessages(["items.$index.variant_id" => ['Trùng SKU và lô kiểm kê.']]);
+                }
+                $seen[$key] = true;
+                if (($sku->track_lot || $sku->track_expiry) !== (bool) $lot || ($lot && ! InventoryLot::whereKey($lot)->where('variant_id', $sku->id)->exists())) {
+                    throw ValidationException::withMessages(["items.$index.lot_id" => ['Chọn lô phù hợp với SKU kiểm kê.']]);
+                }
+                if (! $sku->unit->allows_fraction && (float) $item['counted_qty'] !== floor((float) $item['counted_qty'])) {
+                    throw ValidationException::withMessages(["items.$index.counted_qty" => ['Đơn vị này chỉ nhận số lượng nguyên.']]);
+                }
                 $balance = $this->inventory->getOrCreateLockedBalance($location->id, (int) $item['variant_id']);
                 $systemQty = $balance->on_hand_qty;
 
@@ -380,6 +567,7 @@ class ProcurementAndInventoryService
         return DB::transaction(function () use ($stockCountId, $approvedBy): StockCount {
             $stockCount = $this->inventory->findStockCountOrFail($stockCountId, true);
 
+            abort_if((int) $stockCount->created_by === $approvedBy, 403, 'Người lập không thể tự duyệt kiểm kê.');
             if ($stockCount->status === 'completed') {
                 throw ValidationException::withMessages([
                     'status' => ['Phiếu kiểm kê này đã được chốt hoàn tất.'],

@@ -20,6 +20,7 @@ class CreateReturnRequest extends FormRequest
     {
         return [
             'order_id' => ['required', 'integer', 'exists:orders,id'],
+            'proof' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:5120'],
             'reason' => ['required', 'string', 'max:255'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.order_item_id' => ['required', 'integer', 'distinct', 'exists:order_items,id'],

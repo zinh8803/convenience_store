@@ -19,6 +19,7 @@ class UpdateBannerRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'branch_id' => ['nullable', 'integer', 'exists:branches,id'],
             'title' => ['sometimes', 'string', 'max:180'],
             'resource_id' => ['sometimes', 'required', 'prohibits:image_path', 'integer', 'exists:resources,id'],
             'image_path' => ['sometimes', 'required', 'string', 'max:512'],

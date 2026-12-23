@@ -50,6 +50,11 @@ class StockTransfer extends Model
         return $this->hasMany(StockTransferItem::class, 'stock_transfer_id');
     }
 
+    public function events(): HasMany
+    {
+        return $this->hasMany(StockTransferEvent::class);
+    }
+
     public function inventoryDocuments(): HasMany
     {
         return $this->hasMany(InventoryDocument::class, 'stock_transfer_id');

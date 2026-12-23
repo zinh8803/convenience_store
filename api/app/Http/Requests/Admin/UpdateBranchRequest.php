@@ -26,7 +26,7 @@ class UpdateBranchRequest extends FormRequest
             'address' => ['sometimes', 'string', 'max:255'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
-            'timezone' => ['sometimes', 'string', 'max:64'],
+            'timezone' => ['sometimes', 'timezone'],
             'status' => ['sometimes', 'string', 'in:active,inactive'],
         ];
     }

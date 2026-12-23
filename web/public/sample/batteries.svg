@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280" width="400" height="280">
+    <rect width="400" height="280" fill="#F3F4F6" />
+
+        <rect x="96" y="72" width="208" height="148" rx="14" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="3" />
+        <rect x="122" y="102" width="30" height="92" rx="5" fill="#1F2937" />
+        <rect x="122" y="102" width="30" height="26" rx="4" fill="#D97706" />
+        <rect x="164" y="102" width="30" height="92" rx="5" fill="#1F2937" />
+        <rect x="164" y="102" width="30" height="26" rx="4" fill="#D97706" />
+        <rect x="206" y="102" width="30" height="92" rx="5" fill="#1F2937" />
+        <rect x="206" y="102" width="30" height="26" rx="4" fill="#D97706" />
+        <rect x="248" y="102" width="30" height="92" rx="5" fill="#1F2937" />
+        <rect x="248" y="102" width="30" height="26" rx="4" fill="#D97706" />
+
+    <text x="380" y="264" font-family="system-ui, -apple-system, sans-serif" font-size="10" font-weight="600" fill="#9CA3AF" text-anchor="end">FreshMart</text>
+  </svg>

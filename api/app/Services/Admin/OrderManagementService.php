@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Admin;
 
+use App\Models\BranchUser;
+use App\Models\CodCollection;
 use App\Models\CodSettlement;
 use App\Models\Delivery;
+use App\Models\InventoryLot;
 use App\Models\Order;
 use App\Models\OrderReturn;
 use App\Models\Refund;
@@ -14,6 +17,8 @@ use App\Repositories\Contracts\DeliveryRepositoryInterface;
 use App\Repositories\Contracts\InfrastructureRepositoryInterface;
 use App\Repositories\Contracts\InventoryRepositoryInterface;
 use App\Repositories\Contracts\OrderRepositoryInterface;
+use App\Services\Customer\OrderLoyalty;
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -62,11 +67,29 @@ class OrderManagementService
                 ]);
             }
 
+            $payment = $order->payments->first();
+            if ($toStatus !== 'cancelled' && $payment && $payment->method !== 'cod' && $payment->status !== 'succeeded') {
+                throw ValidationException::withMessages(['status' => ['Cần xác nhận thanh toán trước khi xử lý đơn.']]);
+            }
             $occurredAt = now();
 
             if ($toStatus === 'completed') {
+                if ($order->fulfillment_type === 'delivery' && ($order->delivery?->status !== 'delivered'
+                    || ! $order->delivery->events()->where('event_type', 'delivered')->whereNotNull('proof_path')->exists())) {
+                    throw ValidationException::withMessages(['status' => ['Cần xác nhận và bằng chứng giao hàng.']]);
+                }
+                $payment = $order->payments->first();
+                if ($payment && $payment->status !== 'succeeded') {
+                    abort_unless($order->fulfillment_type === 'pickup' && $payment->method === 'cod', 422, 'Chưa thanh toán.');
+                    $payment->update(['status' => 'succeeded', 'paid_at' => now(), 'received_by' => $actorId]);
+                }
                 $this->consumeOrderReservations($order, $occurredAt);
             } elseif ($toStatus === 'cancelled') {
+                if ($order->delivery && $order->delivery->status !== 'returned') {
+                    abort_unless(in_array($order->delivery->status, ['pending', 'assigned'], true), 422, 'Cần xác nhận hàng đã trả về cửa hàng.');
+                    $order->delivery->update(['status' => 'cancelled']);
+                }
+                DB::table('coupon_redemptions')->where('order_id', $order->id)->update(['status' => 'released']);
                 $this->releaseOrderReservations($order, $occurredAt);
             }
 
@@ -77,6 +100,9 @@ class OrderManagementService
             }
 
             $order->fill($updatePayload)->save();
+            if (in_array($toStatus, ['completed', 'cancelled'], true)) {
+                app(OrderLoyalty::class)->finish($order, $toStatus === 'completed');
+            }
 
             $this->orders->recordStatusHistory([
                 'order_id' => $order->id,
@@ -113,6 +139,7 @@ class OrderManagementService
     {
         return DB::transaction(function () use ($returnId, $approvedBy): OrderReturn {
             $orderReturn = $this->orders->findReturnOrFail($returnId, true);
+            abort_if((int) $orderReturn->requested_by === $approvedBy, 403, 'Không được tự duyệt phiếu trả.');
 
             if (! in_array($orderReturn->status, ['requested', 'approved'], true)) {
                 throw ValidationException::withMessages([
@@ -131,7 +158,7 @@ class OrderManagementService
 
             if ($restockItems->isNotEmpty() && $sellLocation !== null) {
                 $doc = $this->inventory->createDocument([
-                    'code' => 'RT-IN-' . strtoupper(Str::random(8)),
+                    'code' => 'RT-IN-'.strtoupper(Str::random(8)),
                     'type' => 'return_receipt',
                     'branch_id' => $orderReturn->receiving_branch_id,
                     'return_id' => $orderReturn->id,
@@ -194,6 +221,15 @@ class OrderManagementService
                 ]);
             }
 
+            $return = null;
+            if (! empty($data['return_id'])) {
+                $return = $this->orders->findReturnOrFail($data['return_id'], true);
+                abort_unless($return->status === 'completed' && (int) $return->order_id === (int) $payment->order_id
+                    && (int) $return->requested_by !== $actorId && ! $return->refunds()->exists()
+                    && (int) $data['amount'] === (int) $return->items->sum('approved_refund_amount'), 422, 'Phiếu trả không hợp lệ hoặc số tiền không khớp.');
+            } else {
+                abort_unless($payment->order->status === 'cancelled', 422, 'Cần phiếu trả đã duyệt.');
+            }
             $alreadyRefunded = (int) $payment->refunds()
                 ->whereIn('status', ['succeeded', 'pending'])
                 ->sum('amount');
@@ -232,6 +268,10 @@ class OrderManagementService
                 'occurred_at' => $occurredAt,
             ]);
 
+            if ($return) {
+                app(OrderLoyalty::class)->refund($return, $refund->id);
+            }
+
             return $refund->load(['payment.order', 'orderReturn']);
         });
     }
@@ -249,7 +289,10 @@ class OrderManagementService
         return DB::transaction(function () use ($deliveryId, $branchUserId, $assignedBy): Delivery {
             $delivery = $this->deliveries->findDeliveryOrFail($deliveryId, true);
             $now = now();
-
+            abort_unless(in_array($delivery->status, ['pending', 'assigned', 'failed'], true)
+                && in_array($delivery->order->status, ['confirmed', 'preparing'], true), 409, 'Đơn chưa sẵn sàng giao.');
+            abort_unless(BranchUser::whereKey($branchUserId)->where('branch_id', $delivery->order->branch_id)
+                ->onDuty()->whereHas('roles', fn ($q) => $q->where('roles.code', 'shipper'))->exists(), 422, 'Cần nhân viên giao hàng đang làm việc tại chi nhánh.');
             $delivery->assignments()->whereNull('ended_at')->update([
                 'ended_at' => $now,
                 'end_reason' => 'Điều phối lại shipper',
@@ -284,14 +327,14 @@ class OrderManagementService
     public function createCodSettlement(array $data, int $receivedBy): CodSettlement
     {
         return DB::transaction(function () use ($data, $receivedBy): CodSettlement {
-            $collections = \App\Models\CodCollection::query()
+            $collections = CodCollection::query()
                 ->whereIn('id', $data['cod_collection_ids'])
                 ->where('collector_branch_user_id', (int) $data['shipper_branch_user_id'])
                 ->where('status', 'collected')
                 ->lockForUpdate()
                 ->get();
 
-            if ($collections->isEmpty()) {
+            if ($collections->count() !== count(array_unique($data['cod_collection_ids'])) || $collections->contains(fn ($c) => (int) $c->delivery->order->branch_id !== (int) $data['branch_id'])) {
                 throw ValidationException::withMessages([
                     'cod_collection_ids' => ['Không tìm thấy khoản thu COD hợp lệ để đối soát.'],
                 ]);
@@ -313,6 +356,7 @@ class OrderManagementService
             ]);
 
             foreach ($collections as $collection) {
+                $collection->update(['status' => 'settled']);
                 $this->deliveries->createCodSettlementItem([
                     'cod_settlement_id' => $settlement->id,
                     'cod_collection_id' => $collection->id,
@@ -325,7 +369,7 @@ class OrderManagementService
         });
     }
 
-    private function consumeOrderReservations(Order $order, \Carbon\CarbonInterface $occurredAt): void
+    private function consumeOrderReservations(Order $order, CarbonInterface $occurredAt): void
     {
         $reservations = $this->inventory->listActiveReservationsForOrder($order->id, true);
 
@@ -339,6 +383,8 @@ class OrderManagementService
             ])->save();
 
             if ($res->lot_id !== null) {
+                abort_unless(InventoryLot::whereKey($res->lot_id)->where('status', 'active')
+                    ->where(fn ($query) => $query->whereNull('expires_at')->orWhereDate('expires_at', '>=', today()))->lockForUpdate()->first(), 422, 'Lô đã hết hạn hoặc bị cách ly.');
                 $lotBalance = $this->inventory->getOrCreateLockedLotBalance($balance->id, (int) $res->lot_id);
                 $lotBalance->fill([
                     'on_hand_qty' => number_format(max(0, (float) $lotBalance->on_hand_qty - $qty), 3, '.', ''),
@@ -364,7 +410,7 @@ class OrderManagementService
         }
     }
 
-    private function releaseOrderReservations(Order $order, \Carbon\CarbonInterface $occurredAt): void
+    private function releaseOrderReservations(Order $order, CarbonInterface $occurredAt): void
     {
         $reservations = $this->inventory->listActiveReservationsForOrder($order->id, true);
 

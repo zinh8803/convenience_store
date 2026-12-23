@@ -1,28 +1,28 @@
-# FreshMart 24/7 — Web Chuỗi Cửa Hàng Tiện Lợi & Cổng Quản Trị (`web/`)
+# FreshMart Web
 
-Ứng dụng Web React 19 + TypeScript Strict + Vite 8 xây dựng theo đặc tả tại `feature/`, bao gồm đầy đủ hai phân hệ trong Phase 1:
+React và Vite dùng Laravel tại `/api/v1`. Dữ liệu giao dịch nằm trong cơ sở dữ liệu cấu hình tại `api/.env`. Trình duyệt chỉ ghi nhớ mã chi nhánh đã chọn. Web không đọc lại bộ dữ liệu demo cũ.
 
-1. **Web Mua Hàng Khách Hàng (`CUSTOMER_WEB` — `/`)**:
-   - Trang chủ chiến dịch, ưu đãi Giờ vàng bữa trưa (-25%), nạp nhanh **Đơn mẫu 74.000đ** đúng trang 10 đặc tả.
-   - Thực đơn & Hàng hóa (`/san-pham`): lọc ngành hàng 2 cấp, tìm kiếm mã SKU/barcode, hiển thị hạn lô FEFO, thời gian hâm nóng & cảnh báo chất gây dị ứng.
-   - Đổi chi nhánh an toàn (`/cua-hang` & hộp chọn đầu trang): tính khoảng cách Haversine, đối chiếu vùng giao nhỏ nhất bao phủ và kiểm tra chênh lệch giá/tồn giỏ hàng trước khi chuyển chi nhánh (Kịch bản `T02`).
-   - Bản tin CMS & Bình luận 1 cấp (`/tin-tuc`, `/tin-tuc/:slug`): bình luận mới ở trạng thái `pending` chỉ hiển thị với tác giả & kiểm duyệt viên (Kịch bản `T01`).
-   - Giỏ hàng, Báo giá Server Quote & Thanh toán (`/gio-hang`, `/thanh-toan`): áp mã giảm giá (`BAC10`, `VANG15`, `DEMO10`, `WELCOME20`), đổi điểm thưởng 1 điểm = 500đ (trần 20%) kèm bước xác thực OTP điểm (`123456` → `points_proof`) và `Idempotency-Key` chống đặt đơn lặp (`A09`).
-   - Theo dõi đơn & Đổi trả sau bán (`/don-hang`, `/don-hang/:id`): hủy đơn ở `PLACED`, mua lại đơn cũ, tạo phiếu trả hàng một phần/toàn bộ (`T08`).
-   - Thành viên & Quản lý Phiên thiết bị (`/tai-khoan`): thẻ Đồng / Bạc / Vàng, sổ địa chỉ, thông báo và xác thực lại 5 phút (`POST /auth/reauth`) để thu hồi phiên điện thoại bị mất từ xa (`A05`).
+## Chạy trên máy
 
-2. **Cổng Quản Trị Chuỗi & Chi Nhánh (`ADMIN_WEB` — `/admin/*`)**:
-   - Route Guard chặn truy cập `403 FORBIDDEN` khi phiên không thuộc `ADMIN_WEB` và chặn thao tác chéo chi nhánh (`T11`).
-   - Điều phối đơn hàng (`PLACED` → `CONFIRMED` → `PREPARING` → `READY` → `OUT_FOR_DELIVERY` → `COMPLETED`), đối soát nộp quỹ COD, duyệt hoàn tiền phiếu trả.
-   - Quản lý giá chi nhánh, nhập lô hàng FEFO mới, bật/tắt nhận đơn online từng cửa hàng, xuất bản/gỡ bài CMS tức thì, duyệt bình luận, phát hành coupon, chăm sóc điểm CRM, đối soát két ca POS và cấu hình `seting_system` + `audit_logs`.
+Trong thư mục `api`, kiểm tra kết nối MySQL và chạy `php artisan migrate:status`. Khởi động Laravel bằng `php artisan serve --host=127.0.0.1 --port=8000`.
 
-## Chạy ở chế độ Fake Data (mặc định trên nhánh `feature/web`)
+Trong thư mục `web`, chạy `pnpm install` nếu thiếu phụ thuộc, sau đó chạy `pnpm dev`. Mở http://127.0.0.1:5173 và để trống `VITE_API_BASE_URL`. Vite chuyển tiếp `/api` và `/sanctum` đến Laravel để trình duyệt dùng được cookie phiên và CSRF. Khi triển khai bản build, máy chủ Web cần chuyển tiếp hai đường dẫn này trên cùng tên miền.
 
-```bash
-cd web
-pnpm dev
-```
+## Dữ liệu và quyền
 
-## Kiểm tra kết nối Laravel
+- Cửa hàng chỉ hiển thị chi nhánh đang hoạt động. SKU cần sản phẩm và biến thể hoạt động, liên kết mở bán tại chi nhánh và tồn khả dụng trong kho cho phép bán.
+- Khách đăng nhập trước khi thêm hàng. Mỗi chi nhánh dùng giỏ riêng. API tính phí giao, mã giảm giá và tổng tiền. Khi giá thay đổi, khách cần kiểm tra lại báo giá.
+- Tài khoản đăng ký trên Web là khách hàng. Truy cập `/admin` bằng nhân viên đã được phân quyền trong Laravel. Quyền thực tế được kiểm tra cho từng yêu cầu tại máy chủ.
+- Web hỗ trợ ghi chú dòng hàng, COD, ghi nhận chuyển khoản và giả lập thanh toán local. OTP đổi điểm hiển thị trong môi trường local/testing. Không dùng giả lập để xác nhận giao dịch thực.
+- Trong api, chạy `php artisan migrate` và mở riêng `php artisan schedule:work` để xử lý đơn quá hạn, thông báo mỗi phút và tính hạng hàng ngày. Có thể chạy một lượt bằng `php artisan store:process` hoặc `php artisan store:tiers`.
+- Admin cấu hình giờ nhận đơn, ngày nghỉ, vùng giao tại chi nhánh. Khi dùng bán kính cần tọa độ chi nhánh và địa chỉ khách. Khuyến mãi SKU và phí giao đang hoạt động chưa gắn mã được áp dụng tự động. Cả hai chương trình phải cho phép cộng dồn để ghép giảm theo SKU và mã giảm đơn.
+- Nhân viên giao hàng cần phân công đang hoạt động với vai trò `shipper` tại đúng chi nhánh. Đơn giao cần ảnh bằng chứng. Xem [báo cáo kiểm thử](../handoff/CMS_COMMERCE_QA.md).
+- Khi cơ sở dữ liệu trống, Web hiển thị trạng thái trống. Không chạy seed hoặc đặt đơn thử trên dữ liệu kinh doanh.
 
-Web chỉ dùng dữ liệu mẫu lưu tại trình duyệt. Nút “Kiểm tra API” gọi GET /api/v1/health qua proxy Vite (127.0.0.1:8000). Đăng nhập, đặt hàng và quản trị vẫn chạy cục bộ kể cả khi kết nối thành công. Không có chế độ giao dịch thật. Có thể đặt VITE_API_BASE_URL để thay đổi địa chỉ kiểm tra.
+## Kiểm tra
+
+Chạy `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` trong `web`. Trong `api`, chạy `php -d extension=pdo_sqlite vendor/bin/phpunit` nếu PHP trên Windows chưa bật SQLite. Kiểm thử `test_storefront_cookie_cart_quote_checkout_history_and_cancel` sử dụng SQLite trong bộ nhớ.
+
+## Nạp dữ liệu mẫu
+
+Với cơ sở dữ liệu local riêng, chạy `php artisan db:seed --class=StoreSampleSeeder` trong `api`. Lần đầu lệnh in mật khẩu ngẫu nhiên cho admin@freshmart.test và khach@freshmart.test. Chạy lại khi đã có tài khoản quản trị mẫu sẽ giữ nguyên dữ liệu. Mã FRESH10 giảm 10% tối đa 30.000 đồng. Ảnh minh họa nằm tại `web/public/sample`.

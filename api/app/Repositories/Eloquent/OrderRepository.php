@@ -27,7 +27,8 @@ class OrderRepository extends BaseRepository implements OrderRepositoryInterface
     public function paginateOrders(array $filters = [], int $perPage = 20): LengthAwarePaginator
     {
         return $this->query()
-            ->with(['branch', 'customer', 'items', 'payments.refunds', 'delivery'])
+            ->with(['branch', 'customer', 'items.reservations.lot', 'payments.refunds', 'delivery', 'supportRequests'])
+            ->when(! empty($filters['customer_id']), fn ($query) => $query->with(['addresses', 'statusHistory', 'returns.items']))
             ->when(isset($filters['allowed_branches']), fn ($q) => $q->whereIn('branch_id', $filters['allowed_branches']))
             ->when(! empty($filters['branch_id']), fn ($q) => $q->where('branch_id', (int) $filters['branch_id']))
             ->when(! empty($filters['customer_id']), fn ($q) => $q->where('customer_id', (int) $filters['customer_id']))
@@ -106,7 +107,7 @@ class OrderRepository extends BaseRepository implements OrderRepositoryInterface
     public function paginateReturns(array $filters = [], int $perPage = 20): LengthAwarePaginator
     {
         return OrderReturn::query()
-            ->with(['order', 'receivingBranch', 'items.orderItem', 'refunds'])
+            ->with(['order.payments', 'receivingBranch', 'items.orderItem', 'refunds'])
             ->when(! empty($filters['order_id']), fn ($q) => $q->where('order_id', (int) $filters['order_id']))
             ->when(! empty($filters['receiving_branch_id']), fn ($q) => $q->where('receiving_branch_id', (int) $filters['receiving_branch_id']))
             ->when(! empty($filters['status']), fn ($q) => $q->where('status', $filters['status']))
