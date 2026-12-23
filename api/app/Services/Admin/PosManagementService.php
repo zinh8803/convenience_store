@@ -104,7 +104,7 @@ class PosManagementService
         return DB::transaction(function () use ($shiftId, $data, $actorId): CashMovement {
             $shift = $this->pos->findShiftOrFail($shiftId, true);
 
-            if ($shift->status !== 'open') {
+            if ($shift->basket !== null || $shift->status !== 'open') {
                 throw ValidationException::withMessages([
                     'status' => ['Chỉ được ghi phiếu thu/chi tiền mặt khi ca đang ở trạng thái open.'],
                 ]);
@@ -131,7 +131,7 @@ class PosManagementService
         return DB::transaction(function () use ($shiftId, $actualClosingCash, $closedBy): CashierShift {
             $shift = $this->pos->findShiftOrFail($shiftId, true);
 
-            if ($shift->status === 'closed') {
+            if ($shift->basket !== null || $shift->status === 'closed') {
                 throw ValidationException::withMessages([
                     'status' => ['Ca thu ngân này đã được đóng trước đó.'],
                 ]);

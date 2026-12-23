@@ -66,3 +66,10 @@
 - [x] Laravel đạt 92 bài với 3.062 kiểm tra trên mỗi hệ SQLite và MySQL riêng. Edge đạt 3.630 kiểm tra quyền với 32 tài khoản tại FM01–FM03. Web đạt 5 bài, shared 8, app shipper 2 và app khách 4. Lint, kiểm tra kiểu, build web và Expo export ba nền tảng đạt. Đã kiểm tra lại danh mục ở ba chi nhánh trên store_data.
 - [ ] Nghiệm thu máy thật iOS và Android, push, SMS và ví bên ngoài.
 - [x] Review PR #7 · Đồng bộ các yêu cầu làm mới phiên, dừng đặt hàng khi đổi tài khoản, xác định kênh bán theo phiên và thống nhất cách tính báo giá khi bỏ trống phương thức nhận hàng. Đã tái hiện 4 lỗi trước khi sửa. SQLite đạt 94 bài với 3.078 kiểm tra. PhaseThreeTest trên MySQL riêng đạt 6 bài với 118 kiểm tra. App khách đạt 6 bài, lint, kiểm tra kiểu và xuất bundle web, Android, iOS.
+
+## Phase 4 · codex/phase-4-pos · 82a1133
+
+- [x] Tách nhánh dev và chuẩn bị lưu phiên hiển thị, phiên bản giỏ, thao tác và biên nhận.
+- [x] LOG-0013 · Thêm POS trên web và Windows, ghép màn hình, bán hàng dùng chung giá và tồn, điểm, trả hàng, in lại, nộp COD, kiểm quỹ và duyệt chênh lệch.
+- [x] SQLite đạt 100 bài với 3.288 kiểm tra. MySQL riêng đạt 100 bài với 3.285 kiểm tra và sau bổ sung kiểm tra gửi lại biên nhận, chạy lại 6 bài POS với 201 kiểm tra. Edge đạt 3.630 kiểm tra quyền cũ, 749 kiểm tra quyền POS, 33 kiểm tra hai màn hình tại FM01–FM03.
+- [ ] Nghiệm thu máy quét, in giấy, QR và thẻ với thiết bị và dịch vụ thật.

@@ -59,8 +59,15 @@ function AppRouter() {
   return <StoreLayout>{pageContent}</StoreLayout>
 }
 
+const Counter = lazy(() => import('./pages/pos/Counter'))
 export function App() {
   const { location } = useRouterLocation()
+  if (location.pathname === '/pos' || location.pathname.startsWith('/pos/'))
+    return (
+      <Suspense fallback="Đang mở quầy…">
+        <Counter />
+      </Suspense>
+    )
   const admin = location.pathname.startsWith('/admin')
   return (
     <StoreProvider key={admin ? 'admin' : 'shop'}>

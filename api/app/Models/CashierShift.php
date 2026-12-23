@@ -12,6 +12,8 @@ class CashierShift extends Model
 {
     protected $table = 'cashier_shifts';
 
+    protected $hidden = ['pair_hash', 'display_hash', 'basket'];
+
     protected $fillable = [
         'pos_terminal_id',
         'cashier_branch_user_id',
@@ -29,6 +31,7 @@ class CashierShift extends Model
     {
         return [
             'opening_cash' => 'integer',
+            'basket' => 'array', 'version' => 'integer',
             'expected_closing_cash' => 'integer',
             'actual_closing_cash' => 'integer',
             'difference_amount' => 'integer',
