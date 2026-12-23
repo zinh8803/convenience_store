@@ -44,6 +44,7 @@ class OrderController extends ApiController
         $idempotencyKey = $request->header('Idempotency-Key');
 
         $data = $request->validated();
+        unset($data['channel']);
         if ($request->attributes->get('customer_mobile')) {
             abort_unless(is_string($idempotencyKey) && trim($idempotencyKey) !== '', 422, 'Thiếu mã yêu cầu.');
             $data['channel'] = 'customer_app';

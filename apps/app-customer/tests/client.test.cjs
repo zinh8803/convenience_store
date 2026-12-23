@@ -38,7 +38,7 @@ function create(handler) {
     clearTimeout,
     setTimeout,
   })
-  return { client, vault }
+  return { client, vault, secure }
 }
 test('eight expired requests share one token rotation', async () => {
   let refresh = 0
@@ -93,4 +93,34 @@ test('remote revocation clears secure storage on restart', async () => {
   await client.login(false, {})
   await assert.rejects(client.start(), (e) => e.status === 401)
   assert.equal(vault.size, 0)
+})
+
+test('concurrent startup only consumes a refresh token once', async () => {
+  let count = 0
+  const { client } = create(async () => {
+    count++
+    return response({ access_token: 'restored', refresh_token: 'replacement' })
+  })
+  await client.login(false, {})
+  await Promise.all([client.start(), client.start()])
+  assert.equal(count, 1)
+})
+
+test('switching accounts during checkout storage lookup stops submission', async () => {
+  let posts = 0
+  const { client, secure } = create(async () => {
+    posts++
+    return response({ id: '77' })
+  })
+  await client.login(false, {})
+  const read = secure.getItemAsync
+  let release
+  secure.getItemAsync = () => new Promise((resolve) => { release = resolve })
+  const pending = client.checkout('1', { cart_id: 1 })
+  secure.getItemAsync = read
+  await client.clear()
+  await client.login(false, {})
+  release(undefined)
+  await assert.rejects(pending, (e) => e.status === 401)
+  assert.equal(posts, 0)
 })

@@ -8,7 +8,7 @@ final class MobileQuote
 {
     private static function signature(int $customer, array $data, int $until): string
     {
-        return hash_hmac('sha256', json_encode([$customer, (int) $data['cart_id'], (int) $data['version'], $data['fulfillment_type'] ?? 'pickup', (int) ($data['address_id'] ?? 0), $data['coupon_code'] ?? null, (int) ($data['points'] ?? 0), (int) $data['expected_total_vnd'], $until], JSON_THROW_ON_ERROR), config('app.key'));
+        return hash_hmac('sha256', json_encode([$customer, (int) $data['cart_id'], (int) $data['version'], $data['fulfillment_type'] ?? 'delivery', (int) ($data['address_id'] ?? 0), $data['coupon_code'] ?? null, (int) ($data['points'] ?? 0), (int) $data['expected_total_vnd'], $until], JSON_THROW_ON_ERROR), config('app.key'));
     }
 
     public static function issue(int $customer, string $cart, array $options, array $quote): string

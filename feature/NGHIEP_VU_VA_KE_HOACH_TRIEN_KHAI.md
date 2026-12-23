@@ -12,7 +12,7 @@
 
 <!-- CURRENT_STATE_BEGIN -->
 ```yaml
-updated_at: "2026-12-24 00:30 +07:00"
+updated_at: "2026-12-24 00:38 +07:00"
 timezone: "Asia/Ho_Chi_Minh"
 active_phase: P3
 task: P3-03
@@ -22,12 +22,12 @@ worktree: "D:/laragon/www/convenience_store"
 branch: codex/phase-3-customer
 base_commit: aaef4cff6ce3b347348867a2d8657435c431ebbf
 last_verified_commit: null
-last_log: LOG-0011
+last_log: LOG-0012
 goal: "Mua hàng và theo dõi giao hàng từ app khách."
-last_verified: "Laravel đạt 92 bài với 3.062 kiểm tra trên mỗi hệ SQLite và MySQL riêng. Edge đạt 3.630 kiểm tra quyền với 32 tài khoản tại FM01–FM03. Web đạt 5 bài, shared 8, app shipper 2 và app khách 4. Lint, kiểm tra kiểu, build web và Expo export ba nền tảng đạt."
-last_change: "App khách dùng phiên riêng, giỏ chung với web, báo giá ký, tra cứu đơn khi mất mạng, theo dõi giao, hỗ trợ, trả hàng và tùy chọn thông báo."
+last_verified: "Đã tái hiện 4 lỗi trước khi sửa. SQLite đạt 94 bài với 3.078 kiểm tra. PhaseThreeTest trên MySQL riêng đạt 6 bài với 118 kiểm tra. App khách đạt 6 bài, lint, kiểm tra kiểu và xuất bundle web, Android, iOS."
+last_change: "Review PR #7 · Đồng bộ các yêu cầu làm mới phiên, dừng đặt hàng khi đổi tài khoản, xác định kênh bán theo phiên và thống nhất cách tính báo giá khi bỏ trống phương thức nhận hàng."
 files_changed: [api/app, api/database/migrations, api/routes, api/tests, apps/app-customer]
-uncommitted: "Thay đổi local trên nhánh Phase 3"
+uncommitted: "Xem git status và PR #7"
 tests_run: ["PHPUnit", "Edge", "Vitest", "Node test", "Expo export"]
 tests_pending: ["Máy thật Android/iOS", "OTP và push thật"]
 data_changes: "store_data chỉ thêm migration 000023, giữ dữ liệu cũ."
@@ -131,6 +131,14 @@ Sao chép mẫu thành một mục mới ngay dưới dấu `LOG_INSERT_HERE`. D
 ### Nhật ký thực tế · mới nhất ở trên
 
 <!-- LOG_INSERT_HERE -->
+
+<!-- LOG-0012 -->
+#### LOG-0012 · 2026-12-24 00:38 +07:00 · P3-01 và P3-02 · VERIFY
+
+- Codex · [PR #7](https://github.com/zinh8803/convenience_store/pull/7) từ `codex/phase-3-customer` vào `dev`. Đã review `660277b`.
+- Đồng bộ các yêu cầu làm mới phiên, dừng đặt hàng khi đổi tài khoản, xác định kênh bán theo phiên và thống nhất cách tính báo giá khi bỏ trống phương thức nhận hàng.
+- Đã tái hiện 4 lỗi trước khi sửa. SQLite đạt 94 bài với 3.078 kiểm tra. PhaseThreeTest trên MySQL riêng đạt 6 bài với 118 kiểm tra. App khách đạt 6 bài, lint, kiểm tra kiểu và xuất bundle web, Android, iOS.
+- Không thay đổi cấu trúc dữ liệu. Còn nghiệm thu thiết bị và dịch vụ bên ngoài theo LOG-0011.
 
 <!-- LOG-0011 -->
 #### LOG-0011 · 2026-12-24 00:30 +07:00 · P3-01 đến P3-03 · VERIFY

@@ -66,7 +66,8 @@ export async function clear() {
 async function adopt(pair: Tokens, expected: number) {
   if (epoch !== expected) throw new ApiError(401, 'Phiên đã thay đổi.')
   await persist('customer_refresh', pair.refresh_token)
-  if (epoch === expected) token = pair.access_token
+  requireSession(expected)
+  token = pair.access_token
 }
 async function send<T>(
   path: string,
@@ -111,6 +112,7 @@ async function send<T>(
 }
 async function rotate(expected: number) {
   const refresh_token = await read('customer_refresh')
+  requireSession(expected)
   if (!refresh_token) return
   try {
     const pair = await send<Tokens>('auth/customer/refresh', 'POST', { refresh_token })
@@ -123,8 +125,20 @@ async function rotate(expected: number) {
     throw e
   }
 }
+function requireSession(expected: number) {
+  if (epoch !== expected) throw new ApiError(401, 'Phiên đã thay đổi.')
+}
+function refreshOnce(expected: number) {
+  requireSession(expected)
+  refreshing ??= rotate(expected).finally(() => {
+    if (epoch === expected) refreshing = undefined
+  })
+  return refreshing
+}
 export async function start() {
-  await rotate(epoch)
+  const expected = epoch
+  await refreshOnce(expected)
+  requireSession(expected)
   return !!token
 }
 export async function login(register: boolean, input: object) {
@@ -157,12 +171,7 @@ async function request<T>(path: string, method = 'GET', body?: object, key?: str
       r = await send<T>(path, method, body, key, previous)
     } catch (e) {
       if (!(e instanceof ApiError) || e.status !== 401 || !previous || expected !== epoch) throw e
-      if (previous === token) {
-        refreshing ??= rotate(expected).finally(() => {
-          if (expected === epoch) refreshing = undefined
-        })
-        await refreshing
-      }
+      if (previous === token) await refreshOnce(expected)
       if (expected !== epoch || !token) throw e
       r = await send<T>(path, method, body, key, token)
     }
@@ -188,11 +197,14 @@ export async function all<T>(path: string) {
 }
 export async function recover(user: string) {
   const id = 'checkout_' + user
+  const expected = epoch
   const key = await read(id)
+  requireSession(expected)
   if (!key) return null
   try {
     const order = await api<{ id: string }>('orders/lookup', 'GET', undefined, key)
     await persist(id, null)
+    requireSession(expected)
     return order.id
   } catch (e) {
     if (e instanceof ApiError && e.status === 404) return null
@@ -201,15 +213,21 @@ export async function recover(user: string) {
 }
 export async function checkout(user: string, body: object) {
   const id = 'checkout_' + user
+  const expected = epoch
   const found = await recover(user)
+  requireSession(expected)
   if (found) return found
   const key = (await read(id)) || randomUUID()
+  requireSession(expected)
   await persist(id, key)
+  requireSession(expected)
   try {
     const order = await api<Order>('orders', 'POST', body, key)
     await persist(id, null)
+    requireSession(expected)
     return order.id
   } catch (e) {
+    requireSession(expected)
     if (e instanceof ApiError && e.status > 0 && e.status < 500 && e.status !== 401) {
       if (e.status === 409) {
         const prior = await recover(user)

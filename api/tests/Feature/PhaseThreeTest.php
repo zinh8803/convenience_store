@@ -33,6 +33,29 @@ class PhaseThreeTest extends StoreSampleTestCase
         return [$cart, $options + ['cart_id' => $cart['id'], 'payment_method' => 'cod', 'expected_total_vnd' => $q['grand_total_vnd'], 'quote_token' => $q['quote_token']]];
     }
 
+    public function test_order_channel_is_derived_from_session(): void
+    {
+        $this->mobile();
+        [, $body] = $this->basket(1);
+        $this->login('khach');
+        unset($body['quote_token']);
+        $this->postJson('/api/v1/orders', ['channel' => 'customer_app'] + $body)
+            ->assertCreated()->assertJsonPath('data.channel', 'web');
+    }
+
+    public function test_quote_uses_delivery_as_default_like_checkout(): void
+    {
+        $this->mobile();
+        [$cart, $body] = $this->basket(1);
+        $address = $this->getJson('/api/v1/me/addresses')->assertOk()->json('data.0.id');
+        $options = ['version' => $cart['version'], 'address_id' => $address];
+        $quote = $this->postJson('/api/v1/carts/'.$cart['id'].'/quote', $options)->assertOk()->json('data');
+        $this->withHeader('Idempotency-Key', Str::uuid()->toString())->postJson('/api/v1/orders', [
+            'fulfillment_type' => 'delivery', 'expected_total_vnd' => $quote['grand_total_vnd'],
+            'quote_token' => $quote['quote_token'],
+        ] + $options + $body)->assertCreated();
+    }
+
     public function test_three_branches_quote_expiration_replay_and_web_change(): void
     {
         $s = $this->mobile();
