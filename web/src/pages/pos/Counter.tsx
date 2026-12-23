@@ -295,7 +295,8 @@ function Register() {
     m = desk?.terminals.find((t) => t.id === terminal),
     i = b?.intent
   const active = s?.state === 'open',
-    operator = desk?.own && active
+    operator = desk?.own && active,
+    editable = operator && !i?.confirmed
   useEffect(() => {
     request<{ id: string; name: string; code: string }[]>('branches')
       .then((rows) => {
@@ -557,7 +558,7 @@ function Register() {
             <div className="register-grid">
               <section className="register-card">
                 <h2>Giỏ hàng #{b.cart}</h2>
-                {operator && (
+                {editable && (
                   <form
                     onSubmit={async (e) => {
                       const f = e.currentTarget
@@ -576,9 +577,9 @@ function Register() {
                 )}
                 <Lines
                   b={b}
-                  qty={operator ? (id, qty) => void act('quantity', { id, qty }) : undefined}
+                  qty={editable ? (id, qty) => void act('quantity', { id, qty }) : undefined}
                 />
-                {(operator || desk.manage) && (
+                {!i?.confirmed && (operator || desk.manage) && (
                   <button
                     onClick={() => {
                       if (!b.lines.length || window.confirm('Xóa giỏ hàng tại quầy?'))
@@ -591,7 +592,7 @@ function Register() {
               </section>
               <section className="register-card">
                 <h2>{b.member || 'Khách lẻ'}</h2>
-                {operator && (
+                {editable && (
                   <>
                     <form
                       onSubmit={(e) => {
@@ -625,7 +626,7 @@ function Register() {
                         <small>Dùng tối đa {b.max_points || 0} điểm</small>
                       </>
                     )}
-                    {!!b.points && <button onClick={() => act('otp')}>Gửi mã dùng điểm</button>}
+
                     {!!b.lines.length && desk.simulator && (
                       <div className="register-row">
                         <button onClick={() => act('intent', { method: 'qr' })}>
@@ -635,11 +636,7 @@ function Register() {
                           Thẻ thử nghiệm
                         </button>
                         {i && (
-                          <button
-                            onClick={() =>
-                              act('quantity', { id: b.lines[0].id, qty: b.lines[0].qty })
-                            }
-                          >
+                          <button onClick={() => act('cancel-intent', { reference: i.reference })}>
                             Về tiền mặt
                           </button>
                         )}
@@ -647,7 +644,23 @@ function Register() {
                     )}
                   </>
                 )}
+                {operator && !!b.points && (
+                  <button onClick={() => act('otp')}>Gửi mã dùng điểm</button>
+                )}
                 {i && <Payment i={i} />}
+                {i?.confirmed &&
+                  (desk.manage ? (
+                    <button
+                      onClick={() => {
+                        if (window.confirm('Hủy xác nhận thử nghiệm ' + i.reference + '?'))
+                          void act('void', { reference: i.reference })
+                      }}
+                    >
+                      Hủy xác nhận mô phỏng
+                    </button>
+                  ) : (
+                    <small>Giỏ đã khóa. Thu tiền hoặc nhờ quản lý hủy xác nhận mô phỏng.</small>
+                  ))}
                 {desk.manage && i && !i.confirmed && (
                   <button
                     onClick={() =>

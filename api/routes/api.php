@@ -88,7 +88,7 @@ Route::prefix('v1')->group(function (): void {
     Route::get('counter/display', [\App\Http\Controllers\CounterController::class, 'display']);
     Route::middleware(ApiSession::class)->group(function (): void {
         Route::get('counter', [\App\Http\Controllers\CounterController::class, 'index'])->name('counter.index');
-        Route::post('counter/{action}', [\App\Http\Controllers\CounterController::class, 'change'])->where('action','register|open|pairing|scan|quantity|member|discount|reset|otp|intent|confirm|pay|print|return|refund|movement|cod|close|approve')->name('counter.change');
+        Route::post('counter/{action}', [\App\Http\Controllers\CounterController::class, 'change'])->where('action','register|open|pairing|scan|quantity|member|discount|reset|otp|intent|cancel-intent|confirm|void|pay|print|return|refund|movement|cod|close|approve')->name('counter.change');
         Route::match(['get', 'patch'], '/me/preferences', [CustomerProfileController::class, 'preferences'])->name('customer.preferences');
         Route::put('/me/device', [CustomerProfileController::class, 'device'])->name('customer.device');
         Route::get('/me', [CustomerAuthController::class, 'me'])->name('customer.me');

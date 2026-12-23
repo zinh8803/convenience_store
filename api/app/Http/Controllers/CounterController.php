@@ -150,7 +150,7 @@ final class CounterController extends ApiController
                 $r->validate(['shift_id' => 'required|integer', 'version' => 'required|integer']);
                 $s = CashierShift::where('pos_terminal_id', $m->id)->lockForUpdate()->findOrFail($r->integer('shift_id'));
                 $own = $staff && $staff->id == $s->cashier_branch_user_id;
-                $approval = in_array($action, ['approve', 'refund', 'confirm'], true);
+                $approval = in_array($action, ['approve', 'refund', 'confirm', 'void'], true);
                 abort_unless($approval ? $manage : ($own || ($manage && in_array($action, ['close', 'reset'], true))), 403);
                 abort_unless($s->basket !== null && $s->version === $r->integer('version') && $s->status === ($action === 'approve' ? 'reconciling' : 'open'), 409, 'Ca hoặc giỏ đã thay đổi. Hãy đồng bộ.');
                 switch ($action) {

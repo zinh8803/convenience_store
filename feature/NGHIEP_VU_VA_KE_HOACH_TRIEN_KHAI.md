@@ -12,7 +12,7 @@
 
 <!-- CURRENT_STATE_BEGIN -->
 ```yaml
-updated_at: "2026-12-24 01:11 +07:00"
+updated_at: "2026-12-24 01:19 +07:00"
 timezone: "Asia/Ho_Chi_Minh"
 active_phase: P4
 task: P4-03
@@ -22,12 +22,12 @@ worktree: "D:/laragon/www/convenience_store"
 branch: codex/phase-4-pos
 base_commit: 82a11333cf9d7be5565e2dc3991fef73cfb36736
 last_verified_commit: null
-last_log: LOG-0013
+last_log: LOG-0014
 goal: "Quầy POS và màn hình khách."
-last_verified: "SQLite đạt 100 bài với 3.288 kiểm tra. MySQL riêng đạt 100 bài với 3.285 kiểm tra và sau bổ sung kiểm tra gửi lại biên nhận, chạy lại 6 bài POS với 201 kiểm tra. Edge đạt 3.630 kiểm tra quyền cũ, 749 kiểm tra quyền POS, 33 kiểm tra hai màn hình tại FM01–FM03."
-last_change: "Thêm POS trên web và Windows, ghép màn hình, bán hàng dùng chung giá và tồn, điểm, trả hàng, in lại, nộp COD, kiểm quỹ và duyệt chênh lệch."
+last_verified: "SQLite đạt 105 bài với 3.354 kiểm tra. MySQL riêng đạt 11 bài POS với 267 kiểm tra. Edge đạt 14 kiểm tra tại FM02. Web đạt 5 bài, lint, typecheck và build."
+last_change: "Review PR #8 · Chặn mở ca sai chi nhánh và hoàn tiền mặt POS ngoài sổ quỹ. Xóa liên kết thành viên khi bỏ món cuối. Khóa giỏ sau xác nhận QR/thẻ mô phỏng, chỉ quản lý được hủy xác nhận. Giữ điểm và voucher khi chuyển về tiền mặt trước xác nhận."
 files_changed: [api/app, api/database/migrations, api/routes, api/tests, web, pos]
-uncommitted: "Thay đổi local trên nhánh Phase 4"
+uncommitted: "Xem git status và PR #8"
 tests_run: ["PHPUnit", "Edge", "Vitest", "Node test", "WPF Release"]
 tests_pending: ["Máy quét và in thật", "Thanh toán QR và thẻ thật"]
 data_changes: "store_data thêm migration 000024, giữ dữ liệu cũ."
@@ -131,6 +131,14 @@ Sao chép mẫu thành một mục mới ngay dưới dấu `LOG_INSERT_HERE`. D
 ### Nhật ký thực tế · mới nhất ở trên
 
 <!-- LOG_INSERT_HERE -->
+
+<!-- LOG-0014 -->
+#### LOG-0014 · 2026-12-24 01:19 +07:00 · P4-01 đến P4-03 · VERIFY
+
+- Codex · [PR #8](https://github.com/zinh8803/convenience_store/pull/8) từ `codex/phase-4-pos` vào `dev`. Đã review `b631ff6`.
+- Chặn mở ca sai chi nhánh và hoàn tiền mặt POS ngoài sổ quỹ. Xóa liên kết thành viên khi bỏ món cuối. Khóa giỏ sau xác nhận QR/thẻ mô phỏng, chỉ quản lý được hủy xác nhận. Giữ điểm và voucher khi chuyển về tiền mặt trước xác nhận.
+- SQLite đạt 105 bài với 3.354 kiểm tra. MySQL riêng đạt 11 bài POS với 267 kiểm tra. Edge đạt 14 kiểm tra tại FM02. Web đạt 5 bài, lint, typecheck và build.
+- Không thêm migration. Còn nghiệm thu thiết bị và nhà cung cấp thanh toán thật.
 
 <!-- LOG-0013 -->
 #### LOG-0013 · 2026-12-24 01:11 +07:00 · P4-01 đến P4-03 · VERIFY

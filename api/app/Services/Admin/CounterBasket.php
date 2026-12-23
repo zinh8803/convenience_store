@@ -60,6 +60,18 @@ final class CounterBasket
     public function apply(CashierShift $s, PosTerminal $m, Request $r, string $action, int $actor): array
     {
         $b = $s->basket;
+        $intent = $b['view']['intent'] ?? null;
+        if (in_array($action, ['void', 'cancel-intent'], true)) {
+            abort_unless(Payment::simulatorEnabled() && $intent && $intent['confirmed'] === ($action === 'void')
+                && $r->input('reference') === $intent['reference'], 409, 'Giao dịch không khớp.');
+            unset($b['view']['intent']);
+            $s->basket = $b;
+
+            return [];
+        }
+        abort_if(($intent['confirmed'] ?? false) && ! in_array($action, ['otp', 'pay'], true),
+            409, 'Giao dịch đã xác nhận. Hãy thu tiền hoặc yêu cầu quản lý hủy mô phỏng.');
+
         if ($action === 'pay' && $b['points']) {
             $key = 'pos-otp:'.$b['cart'];
             abort_if(RateLimiter::tooManyAttempts($key, 5), 429, 'Quá nhiều lần thử mã. Vui lòng chờ.');
@@ -99,6 +111,12 @@ final class CounterBasket
                     $line->update(['quantity' => $qty]);
                 } else {
                     $line->delete();
+                    if (! $cart->items()->exists()) {
+                        $cart->update(['status' => 'abandoned', 'customer_id' => null]);
+                        $s->basket = $this->fresh($m);
+
+                        return [];
+                    }
                 }
             } elseif ($action === 'discount') {
                 $r->validate(['coupon' => 'nullable|string|max:60', 'points' => 'required|integer|min:0']);

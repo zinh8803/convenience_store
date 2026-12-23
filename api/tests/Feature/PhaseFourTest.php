@@ -193,4 +193,75 @@ class PhaseFourTest extends StoreSampleTestCase
         $this->act('reset');
         $this->act('close', ['amount' => 500000]);
     }
+
+    public function test_admin_shift_requires_cashier_from_terminal_branch(): void
+    {
+        $this->seed(BranchStaffSeeder::class);
+        $this->setupTill();
+        $this->act('close', ['amount' => 500000]);
+        $this->login('admin');
+        $other = DB::table('branch_users')->where('branch_id', 2)->value('id');
+        $this->postJson('/api/v1/admin/pos/shifts/open', ['pos_terminal_id' => $this->ctx['terminal_id'], 'cashier_branch_user_id' => $other, 'opening_cash' => 0])->assertStatus(422);
+        $this->assertDatabaseMissing('cashier_shifts', ['status' => 'open']);
+    }
+
+    public function test_cash_refund_requires_counter_movement(): void
+    {
+        $this->seed(BranchStaffSeeder::class);
+        $this->setupTill();
+        $this->scan();
+        $receipt = $this->act('pay', ['amount' => 100000, 'method' => 'cash'])['receipt'];
+        $this->act('return', ['number' => $receipt['number'], 'reason' => 'Lỗi', 'items' => [['order_item_id' => $receipt['lines'][0]['item'], 'quantity' => 1]]]);
+        $return = OrderReturn::latest('id')->firstOrFail();
+        $this->login('admin');
+        $this->postJson('/api/v1/admin/returns/'.$return->id.'/approve')->assertSuccessful();
+        $this->postJson('/api/v1/admin/refunds', ['payment_id' => $return->order->payments->first()->id, 'return_id' => $return->id, 'reason' => 'Hoàn', 'amount' => $receipt['total']])->assertStatus(422);
+        $this->assertFalse($return->refunds()->exists());
+        $this->login('quanly.fm01');
+        $this->assertSame(500000, $this->act('refund', ['id' => $return->id])['shift']['expected']);
+    }
+
+    public function test_removing_last_line_forgets_previous_member(): void
+    {
+        $this->seed(BranchStaffSeeder::class);
+        $this->setupTill();
+        $this->scan();
+        $this->act('member', ['member' => '0900000011']);
+        $this->act('quantity', ['id' => 1, 'qty' => 0]);
+        $this->assertNull($this->scan()['member']);
+    }
+
+    public function test_switching_to_cash_preserves_redeemed_points(): void
+    {
+        $this->seed(BranchStaffSeeder::class);
+        $this->setupTill();
+        $this->scan();
+        $this->act('member', ['member' => '0900000011']);
+        $before = $this->act('discount', ['points' => 1])['shift']['basket'];
+        $i = $this->act('intent', ['method' => 'card'])['shift']['basket']['intent'];
+        $this->act('cancel-intent', ['reference' => 'old'], 409);
+        $after = $this->act('cancel-intent', ['reference' => $i['reference']])['shift']['basket'];
+        $this->assertArrayNotHasKey('intent', $after);
+        $this->assertSame($before['total'], $after['total']);
+        $this->assertSame(1, $after['points']);
+    }
+
+    public function test_confirmed_payment_must_be_settled_or_voided(): void
+    {
+        $this->seed(BranchStaffSeeder::class);
+        $this->setupTill();
+        $this->scan();
+        $i = $this->act('intent', ['method' => 'qr'])['shift']['basket']['intent'];
+        $this->login('quanly.fm01');
+        $this->act('confirm', $i);
+        $this->login('thungan.fm01');
+        $this->act('reset', [], 409);
+        $this->act('cancel-intent', ['reference' => $i['reference']], 409);
+        $this->act('intent', ['method' => 'card'], 409);
+        $this->act('void', ['reference' => $i['reference']], 403);
+        $this->login('quanly.fm01');
+        $this->act('void', ['reference' => $i['reference']]);
+        $this->login('thungan.fm01');
+        $this->act('reset');
+    }
 }
