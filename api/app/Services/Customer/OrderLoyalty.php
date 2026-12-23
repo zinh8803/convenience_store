@@ -33,6 +33,11 @@ class OrderLoyalty
             abort_if($account->points_balance - $account->reserved_points < $points, 409, 'Không đủ điểm khả dụng.');
             DB::table('loyalty_accounts')->where('id', $account->id)->increment('reserved_points', $points);
         }
+        return $this->earnRate($customer);
+    }
+
+    public function earnRate(int $customer): int
+    {
         $rank = DB::table('customer_memberships as m')->join('membership_tiers as t', 'm.membership_tier_id', '=', 't.id')
             ->where('m.customer_id', $customer)->value('t.rank');
 

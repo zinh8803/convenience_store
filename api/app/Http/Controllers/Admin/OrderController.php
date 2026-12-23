@@ -16,6 +16,7 @@ use App\Models\BranchUser;
 use App\Models\Delivery;
 use App\Models\Order;
 use App\Models\OrderReturn;
+use App\Models\Payment;
 use App\Models\OrderSupportRequest;
 use App\Services\Admin\OrderManagementService;
 use Illuminate\Http\JsonResponse;
@@ -109,6 +110,10 @@ class OrderController extends ApiController
 
     public function storeRefund(StoreRefundRequest $request): JsonResponse
     {
+        $cashAtCounter = Payment::whereKey($request->validated('payment_id'))->where('method', 'cash')
+            ->whereHas('order', fn ($q) => $q->where('channel', 'pos'))->exists();
+        abort_if($cashAtCounter, 422, 'Vui lòng hoàn tiền mặt tại quầy POS để ghi vào sổ quỹ của ca.');
+
         $refund = $this->orderService->createRefund($request->validated(), $this->requireUserId($request));
 
         return $this->created($refund);

@@ -365,11 +365,12 @@ class CartAndCheckoutService
 
             /** @var Order $order */
             $order = $this->orders->create([
-                'earn_rate' => app(OrderLoyalty::class)->reserve($customerId, $userId, $cart->id, $data),
+                'earn_rate' => $customerId ? app(OrderLoyalty::class)->reserve($customerId, $data['member_user'] ?? $userId, $cart->id, $data) : 0,
+                'pos_terminal_id'=>$data['terminal']??null,'cashier_shift_id'=>$data['shift']??null,
                 'redeemed_points' => $data['points'] ?? 0,
                 'order_number' => 'ORD-'.$now->format('Ymd').'-'.strtoupper(Str::random(6)),
                 'branch_id' => $cart->branch_id,
-                'customer_id' => $customerId,
+                'customer_id' => $customerId ?: null,
                 'created_by' => $userId,
                 'channel' => $data['channel'] ?? 'web',
                 'fulfillment_type' => $fulfillmentType,
@@ -483,7 +484,7 @@ class CartAndCheckoutService
                 'from_status' => null,
                 'to_status' => 'pending',
                 'changed_by' => $userId,
-                'reason' => 'Khách hàng đặt đơn trực tuyến',
+                'reason' => isset($data['terminal'])?'Bán tại quầy':'Khách hàng đặt đơn trực tuyến',
                 'occurred_at' => $now,
             ]);
 

@@ -8,33 +8,33 @@
 
 ## 1. Đọc trước khi code hoặc tiếp quản
 
-**Tệp theo dõi thiết kế và tiến độ thực tế.** Phase 1 và 2 đã vào dev. Phase 3 đang nghiệm thu trên nhánh riêng. Đọc CURRENT_STATE và log mới nhất trước khi tiếp tục.
+**Tệp theo dõi thiết kế và tiến độ thực tế.** Phase 1–3 đã vào dev. Phase 4 đang nghiệm thu trên nhánh riêng. Đọc CURRENT_STATE và log mới nhất trước khi tiếp tục.
 
 <!-- CURRENT_STATE_BEGIN -->
 ```yaml
-updated_at: "2026-12-24 00:38 +07:00"
+updated_at: "2026-12-24 01:19 +07:00"
 timezone: "Asia/Ho_Chi_Minh"
-active_phase: P3
-task: P3-03
+active_phase: P4
+task: P4-03
 status: VERIFY
 owner: Codex
 worktree: "D:/laragon/www/convenience_store"
-branch: codex/phase-3-customer
-base_commit: aaef4cff6ce3b347348867a2d8657435c431ebbf
+branch: codex/phase-4-pos
+base_commit: 82a11333cf9d7be5565e2dc3991fef73cfb36736
 last_verified_commit: null
-last_log: LOG-0012
-goal: "Mua hàng và theo dõi giao hàng từ app khách."
-last_verified: "Đã tái hiện 4 lỗi trước khi sửa. SQLite đạt 94 bài với 3.078 kiểm tra. PhaseThreeTest trên MySQL riêng đạt 6 bài với 118 kiểm tra. App khách đạt 6 bài, lint, kiểm tra kiểu và xuất bundle web, Android, iOS."
-last_change: "Review PR #7 · Đồng bộ các yêu cầu làm mới phiên, dừng đặt hàng khi đổi tài khoản, xác định kênh bán theo phiên và thống nhất cách tính báo giá khi bỏ trống phương thức nhận hàng."
-files_changed: [api/app, api/database/migrations, api/routes, api/tests, apps/app-customer]
-uncommitted: "Xem git status và PR #7"
-tests_run: ["PHPUnit", "Edge", "Vitest", "Node test", "Expo export"]
-tests_pending: ["Máy thật Android/iOS", "OTP và push thật"]
-data_changes: "store_data chỉ thêm migration 000023, giữ dữ liệu cũ."
-blockers: ["Chưa tích hợp nhà cung cấp push, SMS và ví"]
-next_action: "Nghiệm thu máy thật iOS và Android, push, SMS và ví bên ngoài."
-resume_at: "apps/app-customer/PHASE_3.md"
-next_task: P3-01
+last_log: LOG-0014
+goal: "Quầy POS và màn hình khách."
+last_verified: "SQLite đạt 105 bài với 3.354 kiểm tra. MySQL riêng đạt 11 bài POS với 267 kiểm tra. Edge đạt 14 kiểm tra tại FM02. Web đạt 5 bài, lint, typecheck và build."
+last_change: "Review PR #8 · Chặn mở ca sai chi nhánh và hoàn tiền mặt POS ngoài sổ quỹ. Xóa liên kết thành viên khi bỏ món cuối. Khóa giỏ sau xác nhận QR/thẻ mô phỏng, chỉ quản lý được hủy xác nhận. Giữ điểm và voucher khi chuyển về tiền mặt trước xác nhận."
+files_changed: [api/app, api/database/migrations, api/routes, api/tests, web, pos]
+uncommitted: "Xem git status và PR #8"
+tests_run: ["PHPUnit", "Edge", "Vitest", "Node test", "WPF Release"]
+tests_pending: ["Máy quét và in thật", "Thanh toán QR và thẻ thật"]
+data_changes: "store_data thêm migration 000024, giữ dữ liệu cũ."
+blockers: ["Chưa kết nối nhà cung cấp QR và thiết bị thẻ"]
+next_action: "Kiểm thử thiết bị tại quầy, xác nhận giao dịch với nhà cung cấp."
+resume_at: "pos/PHASE_4.md"
+next_task: P4-02
 ```
 <!-- CURRENT_STATE_END -->
 
@@ -131,6 +131,23 @@ Sao chép mẫu thành một mục mới ngay dưới dấu `LOG_INSERT_HERE`. D
 ### Nhật ký thực tế · mới nhất ở trên
 
 <!-- LOG_INSERT_HERE -->
+
+<!-- LOG-0014 -->
+#### LOG-0014 · 2026-12-24 01:19 +07:00 · P4-01 đến P4-03 · VERIFY
+
+- Codex · [PR #8](https://github.com/zinh8803/convenience_store/pull/8) từ `codex/phase-4-pos` vào `dev`. Đã review `b631ff6`.
+- Chặn mở ca sai chi nhánh và hoàn tiền mặt POS ngoài sổ quỹ. Xóa liên kết thành viên khi bỏ món cuối. Khóa giỏ sau xác nhận QR/thẻ mô phỏng, chỉ quản lý được hủy xác nhận. Giữ điểm và voucher khi chuyển về tiền mặt trước xác nhận.
+- SQLite đạt 105 bài với 3.354 kiểm tra. MySQL riêng đạt 11 bài POS với 267 kiểm tra. Edge đạt 14 kiểm tra tại FM02. Web đạt 5 bài, lint, typecheck và build.
+- Không thêm migration. Còn nghiệm thu thiết bị và nhà cung cấp thanh toán thật.
+
+<!-- LOG-0013 -->
+#### LOG-0013 · 2026-12-24 01:11 +07:00 · P4-01 đến P4-03 · VERIFY
+
+- Codex · `codex/phase-4-pos` từ `dev` tại `82a1133` sau PR #7. Hướng dẫn trong `pos/PHASE_4.md`.
+- Thêm POS trên web và Windows, ghép màn hình, bán hàng dùng chung giá và tồn, điểm, trả hàng, in lại, nộp COD, kiểm quỹ và duyệt chênh lệch.
+- SQLite đạt 100 bài với 3.288 kiểm tra. MySQL riêng đạt 100 bài với 3.285 kiểm tra và sau bổ sung kiểm tra gửi lại biên nhận, chạy lại 6 bài POS với 201 kiểm tra. Edge đạt 3.630 kiểm tra quyền cũ, 749 kiểm tra quyền POS, 33 kiểm tra hai màn hình tại FM01–FM03.
+- Đã thử tranh đơn vị tồn cuối, mất phản hồi quét và thanh toán, in lại, thu hồi phiên màn hình, kiểm quỹ thiếu 10.000 đồng. Sửa lỗi thứ tự khóa JSON trên MySQL và giới hạn tần suất tính chung theo IP.
+- Web đạt 5 bài, shared 8, app khách 6, shipper 2. Windows Release mở được hai màn hình. Chưa nghiệm thu phần cứng và thanh toán thật. Đã dọn hai cơ sở dữ liệu QA.
 
 <!-- LOG-0012 -->
 #### LOG-0012 · 2026-12-24 00:38 +07:00 · P3-01 và P3-02 · VERIFY
@@ -684,7 +701,7 @@ Web và app dùng chung vòng đời giao hàng và COD. Xem LOG-0009 và hướ
 
 ### Phase 4 · Quầy POS và màn hình khách
 
-Để sau. Chia sẻ dịch vụ bán hàng, điểm và tồn với kênh trực tuyến. Bổ sung ca máy và quỹ tiền mặt riêng.
+Đang nghiệm thu. Chia sẻ dịch vụ bán hàng, điểm và tồn với kênh trực tuyến. Bổ sung ca máy và quỹ tiền mặt riêng.
 
 <a id="p4-01"></a>
 
@@ -692,12 +709,12 @@ Web và app dùng chung vòng đời giao hàng và COD. Xem LOG-0009 và hướ
 
 #### P4-01 · Máy POS, ca và màn hình khách
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P3-03](#p3-03). **Đọc cùng** — [NV13](#nv13) · [API14](#api14) · [G12](#g12).
 - **Bước 1** — Đăng ký máy, mở ca, tiền đầu ca, ghép màn hình bằng mã tạm, quét, cập nhật hai màn hình và tải lại khi mất mạng.
 - **Bước 2** — Đọc số điện thoại để tích điểm, che thông tin và yêu cầu xác minh riêng khi tiêu điểm.
 - **Nghiệm thu** — Giỏ và phiên bản khớp hai màn hình. Màn hình khách không có quyền ghi. Không trùng ca máy.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — LOG-0013 · Đã thử ca máy, ghép, đồng bộ, thành viên và mã dùng điểm.
 
 <!-- TASK P4-01 END -->
 
@@ -707,12 +724,12 @@ Web và app dùng chung vòng đời giao hàng và COD. Xem LOG-0009 và hướ
 
 #### P4-02 · Bán tại quầy và trả hàng
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P4-01](#p4-01). **Đọc cùng** — [NV11](#nv11) · [NV13](#nv13) · [NV14](#nv14) · [NV15](#nv15).
 - **Bước 1** — Thu tiền mặt, QR và thiết bị thẻ được hỗ trợ. Ghi đơn, kho, điểm, biên nhận. In lại và xử lý trả hàng.
 - **Bước 2** — Kiểm tra tranh hàng giữa POS, web và app. Khi mất mạng, dừng chốt theo phạm vi bản đầu.
 - **Nghiệm thu** — Một lần quét gửi lại không cộng thêm. In lại không trừ tồn. Bên thua khi tranh hàng nhận kết quả rõ ràng.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — LOG-0013 · Đã thử bán hàng, tranh tồn, in lại, hoàn tiền. Còn thiết bị và nhà cung cấp thật.
 
 <!-- TASK P4-02 END -->
 
@@ -722,12 +739,12 @@ Web và app dùng chung vòng đời giao hàng và COD. Xem LOG-0009 và hướ
 
 #### P4-03 · Đóng ca, kiểm quỹ và đối soát
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P4-02](#p4-02). **Đọc cùng** — [NV15](#nv15) · [NV16](#nv16) · [G11](#g11) · [G12](#g12).
 - **Bước 1** — Đối chiếu tiền bán, nộp COD, rút, hoàn, tiền đầu ca và thực đếm. Ghi lý do và phê duyệt chênh lệch.
 - **Bước 2** — Đóng phiên hiển thị, tách khóa tài khoản khỏi thao tác đóng ca. Lưu lịch sử in.
 - **Nghiệm thu** — Ví dụ kỳ vọng 1.950.000 đồng, thực đếm 1.940.000 đồng phải báo thiếu 10.000 đồng.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — LOG-0013 · Đã thử nhận COD, kiểm quỹ, phê duyệt và đóng phiên hiển thị.
 
 <!-- TASK P4-03 END -->
 

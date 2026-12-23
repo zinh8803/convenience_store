@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Admin;
 
+use App\Models\BranchUser;
 use App\Models\CashierShift;
 use App\Models\CashMovement;
 use App\Models\PosTerminal;
@@ -61,6 +62,15 @@ class PosManagementService
         return DB::transaction(function () use ($data, $actorId): CashierShift {
             $terminal = $this->pos->findTerminalOrFail($data['pos_terminal_id'], true);
 
+            $cashier = BranchUser::onDuty()->where('branch_id', $terminal->branch_id)
+                ->whereHas('user', fn ($q) => $q->where('status', 'active'))
+                ->lockForUpdate()->find($data['cashier_branch_user_id']);
+            if (! $cashier) {
+                throw ValidationException::withMessages([
+                    'cashier_branch_user_id' => ['Thu ngân phải đang làm việc tại chi nhánh của máy POS.'],
+                ]);
+            }
+
             if ($terminal->status !== 'active') {
                 throw ValidationException::withMessages([
                     'pos_terminal_id' => ['Máy POS đang bị vô hiệu hóa, không thể mở ca.'],
@@ -104,7 +114,7 @@ class PosManagementService
         return DB::transaction(function () use ($shiftId, $data, $actorId): CashMovement {
             $shift = $this->pos->findShiftOrFail($shiftId, true);
 
-            if ($shift->status !== 'open') {
+            if ($shift->basket !== null || $shift->status !== 'open') {
                 throw ValidationException::withMessages([
                     'status' => ['Chỉ được ghi phiếu thu/chi tiền mặt khi ca đang ở trạng thái open.'],
                 ]);
@@ -131,7 +141,7 @@ class PosManagementService
         return DB::transaction(function () use ($shiftId, $actualClosingCash, $closedBy): CashierShift {
             $shift = $this->pos->findShiftOrFail($shiftId, true);
 
-            if ($shift->status === 'closed') {
+            if ($shift->basket !== null || $shift->status === 'closed') {
                 throw ValidationException::withMessages([
                     'status' => ['Ca thu ngân này đã được đóng trước đó.'],
                 ]);
