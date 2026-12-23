@@ -38,7 +38,7 @@ class StaffAccess
             $action = 'admin.inventory.transfers.store';
         }
         $action = match ($action) {
-            'admin.deliveries.staff' => 'admin.deliveries.assign',
+            'admin.deliveries.manage','admin.deliveries.proof','admin.deliveries.resolve','admin.deliveries.staff' => 'admin.deliveries.assign',
             'admin.orders.answer','admin.orders.pack' => 'admin.orders.status',
             'admin.returns.proof' => 'admin.returns.index',
             'admin.branches.variants.history' => 'admin.branches.variants.prices',

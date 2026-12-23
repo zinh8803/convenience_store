@@ -148,6 +148,7 @@ class WebOperationsController extends ApiController
             return DB::transaction(function () use ($id, $data, $user, $orderId, $orders, $request, &$proof) {
                 $order = Order::lockForUpdate()->findOrFail($orderId);
                 $delivery = Delivery::lockForUpdate()->findOrFail($id);
+                abort_if($delivery->shipper_shift_id, 409, 'Chuyến đang xử lý trên ứng dụng.');
                 $assignment = $delivery->assignments()->whereNull('ended_at')->firstOrFail();
                 $staff = BranchUser::whereKey($assignment->branch_user_id)->where('branch_id', $order->branch_id)
                     ->onDuty()->whereHas('roles', fn ($q) => $q->where('roles.code', 'shipper'))->first();
@@ -174,6 +175,7 @@ class WebOperationsController extends ApiController
                 } elseif ($event === 'picked_up') {
                     $delivery->picked_up_at = now();
                 }
+                $delivery->version++;
                 $delivery->status = $event;
                 $delivery->save();
                 $delivery->events()->create(['assignment_id' => $assignment->id, 'event_type' => $event, 'actor_id' => $user,

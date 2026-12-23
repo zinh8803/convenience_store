@@ -302,11 +302,11 @@ export interface CustomerOrder {
     address_snapshot: string
   }>
   delivery: {
+    delivery_otp?: string | null
     id: string
     status: 'OFFERED' | 'ACCEPTED' | 'PICKED_UP' | 'DELIVERED' | 'EXCEPTION'
     shipper_name: string | null
     shipper_phone: string | null
-    delivery_otp: string
     cod_vnd: number
     cod_settled: boolean
     delivered_at: string | null

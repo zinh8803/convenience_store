@@ -54,7 +54,7 @@ class ApiSession
         } catch (DecryptException) {
             throw new AuthenticationException;
         }
-        if (! preg_match('/^mobile:(\d+):(\d+)$/D', $payload, $matches) || (int) $matches[2] <= time()) {
+        if (! preg_match('/^mobile:(\d+):(\d+)$/D', $payload, $matches) || (int) $matches[2] <= now()->timestamp) {
             throw new AuthenticationException;
         }
         $session = $this->activeSession((int) $matches[1], 'customer_app');

@@ -1,6 +1,8 @@
 <?php
 
+use App\Models\BranchUser;
 use App\Models\Customer;
+use App\Models\Delivery;
 use App\Models\Notification;
 use App\Models\Order;
 use App\Services\Admin\OrderManagementService;
@@ -49,5 +51,24 @@ Artisan::command('store:process', function () {
 Artisan::command('store:tiers', function () {
     Customer::eachById(fn ($customer) => app(OrderLoyalty::class)->tier($customer->id));
 });
+Artisan::command('store:dispatch-alerts', function () {
+    Delivery::where('status', 'offered')->where('offered_at', '<=', now()->subMinutes(config('services.shipper.offer_minutes', 3)))->eachById(function ($row) {
+        DB::transaction(function () use ($row) {
+            $d = Delivery::where('status', 'offered')->where('version', $row->version)->lockForUpdate()->find($row->id);
+            if (! $d) {
+                return;
+            }
+            $key = "overdue:$d->id:$d->version";
+            if ($d->events()->where('operation_key', $key)->exists()) {
+                return;
+            }
+            $d->events()->create(['event_type' => 'overdue', 'operation_key' => $key, 'occurred_at' => now()]);
+            foreach (BranchUser::onDuty()->where('branch_id', $d->order->branch_id)->whereHas('roles.permissions', fn ($q) => $q->where('permissions.code', 'admin.deliveries.assign'))->pluck('user_id') as $id) {
+                Notification::create(['user_id' => $id, 'type' => 'delivery', 'title' => 'Chưa có người nhận đơn '.$d->order->order_number, 'data' => ['delivery_id' => $d->id]]);
+            }
+        });
+    });
+});
+Schedule::command('store:dispatch-alerts')->everyMinute()->withoutOverlapping();
 Schedule::command('store:process')->everyMinute()->withoutOverlapping();
 Schedule::command('store:tiers')->daily()->withoutOverlapping();

@@ -13,12 +13,14 @@ use App\Http\Resources\Admin\DeliveryResource;
 use App\Http\Resources\Admin\OrderResource;
 use App\Http\Resources\Admin\OrderReturnResource;
 use App\Models\BranchUser;
+use App\Models\Delivery;
 use App\Models\Order;
 use App\Models\OrderReturn;
 use App\Models\OrderSupportRequest;
 use App\Services\Admin\OrderManagementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -69,11 +71,15 @@ class OrderController extends ApiController
 
     public function pack(Request $request, string $id): JsonResponse
     {
-        $updated = Order::whereKey($id)->where('status', 'preparing')->whereNull('packed_at')
-            ->update(['packed_at' => now(), 'packed_by' => $this->requireUserId($request)]);
-        abort_unless($updated, 409, 'Đơn đã đóng gói hoặc chưa trong bước soạn hàng.');
+        return DB::transaction(function () use ($request, $id) {
+            $updated = Order::whereKey($id)->where('status', 'preparing')->whereNull('packed_at')
+                ->update(['packed_at' => now(), 'packed_by' => $this->requireUserId($request)]);
+            abort_unless($updated, 409, 'Đơn đã đóng gói hoặc chưa trong bước soạn hàng.');
 
-        return $this->ok(['id' => $id]);
+            Delivery::where('order_id', $id)->where('status', 'pending')->update(['status' => 'offered', 'offered_at' => now(), 'version' => DB::raw('version+1')]);
+
+            return $this->ok(['id' => $id]);
+        });
     }
 
     public function proof(string $id): StreamedResponse

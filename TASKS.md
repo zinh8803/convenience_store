@@ -51,3 +51,9 @@
 - [x] Thử Edge và MySQL theo vai trò, sửa tranh lượt ưu đãi và kiểm kê lô, hoàn thiện quản lý mã, kiểm tra gián đoạn worker và đưa web về store_data. [Chi tiết](handoff/PHASE_ONE_MYSQL.md).
 
 - [x] Review PR #5, sửa và kiểm thử hạn lô, cổng thanh toán, đơn vị trả hàng và khóa chống tạo đơn trùng.
+
+## Phase 2 · codex/phase-2-shipper từ dev 0d86206
+
+- [x] Phiên, ca, phân quyền, nhận đơn, bàn giao, sự cố và COD trên API và giao diện.
+- [x] Kiểm thử SQLite, MySQL, Edge, xuất gói Expo. Xem LOG-0009.
+- [ ] Nghiệm thu camera, lưu phiên và thông báo trên máy thật.

@@ -115,11 +115,16 @@ type Row = RecordData & {
   lot_balances?: LotChoice[]
   stock_location?: { branch_id: string; name: string }
   stock_location_id?: string
-  order?: { branch_id: string; order_number: string }
+  version?: number
+  overdue?: boolean
+  failure_reason?: string
+  shipper_shift_id?: number
+  order?: { branch_id: string; order_number: string; packed_at?: string }
   cod_collections?: Array<{
     id: string
     amount: number
     collector_branch_user_id: string
+    settlement_item?: { allocated_received_amount: number }
     status: string
   }>
   variant_id?: string
@@ -156,6 +161,9 @@ const states: Record<string, string> = {
   failed: 'Thất bại',
   expired: 'Hết hạn',
   delivered: 'Đã giao',
+  offered: 'Chờ nhận',
+  review: 'Chờ duyệt ảnh',
+  returning: 'Đang trả về',
   picked_up: 'Đã lấy hàng',
   returned: 'Đã trả hàng',
   processed: 'Đã xử lý',
@@ -403,6 +411,26 @@ const icons: Record<Page, LucideIcon> = {
   system: Settings,
   logs: ScrollText,
 }
+function DeliveryTotals({ rows }: { rows: Row[] }) {
+  const collections = rows.flatMap((row) => row.cod_collections ?? [])
+  if (!collections.length) return null
+  const open = collections
+    .filter((c) => c.status === 'collected')
+    .reduce((total, c) => total + Number(c.amount), 0)
+  const short = collections
+    .filter((c) => c.status === 'short')
+    .reduce(
+      (total, c) =>
+        total + Number(c.amount) - Number(c.settlement_item?.allocated_received_amount ?? 0),
+      0,
+    )
+  return (
+    <strong>
+      COD theo bộ lọc · Chờ nộp {formatVnd(open)} · Thiếu chờ duyệt {formatVnd(short)}
+    </strong>
+  )
+}
+
 const statusColors: Record<string, string> = {
   pending: '#f2ab42',
   confirmed: '#5685e9',
@@ -611,6 +639,7 @@ function Records({ page }: { page: Page }) {
   if (page === 'dashboard') return <Dashboard rows={data.rows} />
   const statuses = [...new Set(data.rows.map((r) => r.status).filter(Boolean))]
   const scoped = [
+    'deliveries',
     'orders',
     'catalog',
     'sales',
@@ -620,12 +649,17 @@ function Records({ page }: { page: Page }) {
     'paymentEvents',
   ].includes(page)
   const rowBranch = (r: Row) =>
-    String(page === 'sales' ? r.id : (r.stock_location?.branch_id ?? r.branch_id ?? ''))
+    String(
+      page === 'sales'
+        ? r.id
+        : (r.stock_location?.branch_id ?? r.branch_id ?? r.order?.branch_id ?? ''),
+    )
   const branches = [...new Set(data.rows.map(rowBranch).filter(Boolean))]
   const localDay = (s: string) =>
     new Date(s).toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' })
   const visible = data.rows.filter(
     (r) =>
+      (page !== 'deliveries' || !shift || String(r.shipper_shift_id ?? 'web') === shift) &&
       (page !== 'orders' ||
         ((!channel || r.channel === channel) &&
           (!shift || String(r.cashier_shift_id ?? 'none') === shift) &&
@@ -700,7 +734,22 @@ function Records({ page }: { page: Page }) {
             </select>
           </>
         )}
+        {page === 'deliveries' && (
+          <select
+            aria-label="Ca giao hàng"
+            value={shift}
+            onChange={(e) => setShift(e.target.value)}
+          >
+            <option value="">Mọi ca giao hàng</option>
+            {[...new Set(data.rows.map((r) => String(r.shipper_shift_id ?? 'web')))].map((id) => (
+              <option key={id} value={id}>
+                {id === 'web' ? 'Chưa gắn ca' : 'Ca #' + id}
+              </option>
+            ))}
+          </select>
+        )}
         <span>{visible.length} kết quả</span>
+        {page === 'deliveries' && <DeliveryTotals rows={visible} />}
       </div>
       {['orders', 'sales'].includes(page) && (
         <div className="ops-tools">
@@ -932,6 +981,7 @@ function Records({ page }: { page: Page }) {
                   {page === 'deliveries' &&
                     r.order &&
                     canAct(currentUser, 'admin.deliveries.assign', r.order.branch_id) &&
+                    !r.shipper_shift_id &&
                     ['pending', 'failed'].includes(status) && (
                       <form
                         className="live-row"
@@ -950,6 +1000,156 @@ function Records({ page }: { page: Page }) {
                         <ShipperSelect branch={String(r.order.branch_id)} />
                         <button className="btn btn-outline">Giao cho nhân viên</button>
                       </form>
+                    )}
+                  {page === 'deliveries' &&
+                    r.order &&
+                    canAct(currentUser, 'admin.deliveries.assign', r.order.branch_id) && (
+                      <>
+                        <strong>
+                          {r.order.order_number}{' '}
+                          {r.shipper_shift_id && ' · Ca #' + r.shipper_shift_id}
+                        </strong>
+                        {r.overdue && (
+                          <strong role="alert" style={{ color: '#ac4606' }}>
+                            Quá hạn nhận · Cần điều phối
+                          </strong>
+                        )}
+                        {r.failure_reason && <span>{r.failure_reason}</span>}
+                        {status === 'review' && (
+                          <a
+                            className="btn btn-outline"
+                            target="_blank"
+                            rel="noreferrer"
+                            href={'/api/v1/' + url + '/proof'}
+                          >
+                            Xem ảnh giao hàng
+                          </a>
+                        )}
+                        {r.cod_collections
+                          ?.filter((c) => c.status === 'short')
+                          .map((c) => (
+                            <span role="alert" key={c.id}>
+                              Đã nhận {formatVnd(c.settlement_item?.allocated_received_amount ?? 0)}{' '}
+                              / {formatVnd(c.amount)} · Chờ xử lý chênh lệch
+                            </span>
+                          ))}
+                        {(r.cod_collections?.some((c) => c.status === 'short')
+                          ? ['resolve']
+                          : status === 'offered'
+                            ? ['offer']
+                            : status === 'assigned'
+                              ? ['offer', ...(r.shipper_shift_id ? ['handover'] : [])]
+                              : status === 'pending' && r.order.packed_at
+                                ? ['offer']
+                                : !r.shipper_shift_id
+                                  ? []
+                                  : status === 'review'
+                                    ? ['approve', 'reject']
+                                    : status === 'failed'
+                                      ? ['retry', 'return']
+                                      : status === 'picked_up'
+                                        ? ['return']
+                                        : status === 'returning'
+                                          ? ['receive']
+                                          : []
+                        ).map((op) => (
+                          <form
+                            className="live-row"
+                            key={op + r.id + r.version}
+                            onSubmit={(e) => {
+                              e.preventDefault()
+                              const body = Object.fromEntries(new FormData(e.currentTarget))
+                              if (body.scheduled_at)
+                                body.scheduled_at = new Date(
+                                  String(body.scheduled_at),
+                                ).toISOString()
+                              void mutate(
+                                url + '/' + op,
+                                {
+                                  method: 'POST',
+                                  body: { ...body, version: r.version, key: crypto.randomUUID() },
+                                },
+                                'Đã cập nhật chuyến',
+                              )
+                            }}
+                          >
+                            {op === 'handover' && (
+                              <>
+                                <input
+                                  className="input"
+                                  name="code"
+                                  placeholder="Nhập mã trên túi"
+                                  required
+                                />
+                                <input
+                                  className="input"
+                                  type="number"
+                                  min={1}
+                                  max={999}
+                                  name="bags"
+                                  required
+                                  placeholder="Số túi"
+                                />
+                                <label>
+                                  <input type="checkbox" name="sealed" required /> Niêm phong nguyên
+                                  vẹn
+                                </label>
+                              </>
+                            )}
+                            {op === 'retry' && (
+                              <label>
+                                Hẹn lại{' '}
+                                <input
+                                  className="input"
+                                  type="datetime-local"
+                                  required
+                                  name="scheduled_at"
+                                />
+                              </label>
+                            )}
+                            {op === 'receive' && (
+                              <>
+                                <label>
+                                  <input type="checkbox" name="checked" required /> Đã kiểm đủ hàng
+                                  trả
+                                </label>
+                                <select className="input" required defaultValue="" name="restock">
+                                  <option value="">Xử lý hàng</option>
+                                  <option value="1">Nhập lại đúng lô</option>
+                                  <option value="0">Hỏng · Không nhập lại</option>
+                                </select>
+                              </>
+                            )}
+                            {!['handover', 'approve'].includes(op) && (
+                              <input
+                                className="input"
+                                name={op === 'resolve' ? 'resolution' : 'note'}
+                                required
+                                maxLength={190}
+                                placeholder={
+                                  op === 'resolve' ? 'Cách xử lý tiền thiếu' : 'Lý do / biên bản'
+                                }
+                              />
+                            )}
+                            <button className="btn btn-outline">
+                              {
+                                (
+                                  {
+                                    offer: 'Mở lại cho app',
+                                    handover: 'Bàn giao tại quầy',
+                                    approve: 'Duyệt ảnh và xác nhận thu',
+                                    reject: 'Từ chối ảnh',
+                                    retry: 'Xác nhận lịch mới',
+                                    return: 'Yêu cầu trả hàng',
+                                    receive: 'Xác nhận nhận lại',
+                                    resolve: 'Duyệt xử lý COD',
+                                  } as Record<string, string>
+                                )[op]
+                              }
+                            </button>
+                          </form>
+                        ))}
+                      </>
                     )}
                   {r.cod_collections
                     ?.filter(
@@ -974,7 +1174,7 @@ function Records({ page }: { page: Page }) {
                                 cod_collection_ids: [c.id],
                               },
                             },
-                            'Đã đối soát COD',
+                            'Đã ghi nhận tiền thực nộp',
                           )
                         }}
                       >

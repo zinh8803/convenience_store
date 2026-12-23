@@ -160,7 +160,29 @@ export function OrdersPage({ orderId }: { orderId?: string }) {
                   }}
                 >
                   <Truck size={15} />
-                  <span>Trạng thái giao nhận: {selectedOrder.delivery.status}</span>
+                  <div>
+                    Giao hàng ·{' '}
+                    {(
+                      {
+                        offered: 'Đang tìm người giao',
+                        assigned: 'Đã nhận chuyến',
+                        picked_up: 'Đang giao',
+                        delivered: 'Đã giao',
+                        review: 'Chờ xác minh',
+                        returning: 'Đang trả về',
+                        returned: 'Đã trả hàng',
+                        failed: 'Giao gặp sự cố',
+                        pending: 'Chờ chuẩn bị',
+                        cancelled: 'Đã hủy',
+                      } as Record<string, string>
+                    )[selectedOrder.delivery.status] ?? selectedOrder.delivery.status}
+                    {selectedOrder.delivery.delivery_otp && (
+                      <p>
+                        <strong>Mã nhận hàng {selectedOrder.delivery.delivery_otp}</strong> · Chỉ
+                        đọc mã khi đã nhận đủ hàng. Tải lại để xem mã mới nếu hết hạn.
+                      </p>
+                    )}
+                  </div>
                 </div>
               </div>
             )}

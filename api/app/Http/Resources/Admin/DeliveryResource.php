@@ -20,7 +20,9 @@ class DeliveryResource extends JsonResource
     {
         return [
             'id' => (string) $this->id,
-            'can_deliver' => $this->whenLoaded('assignments', fn () => $this->assignments->contains(fn ($s) => ! $s->ended_at && $s->branchUser?->user_id == $request->user()->id)),
+            'version' => $this->version, 'shipper_shift_id' => $this->shipper_shift_id,
+            'overdue' => $this->status === 'offered' && $this->offered_at <= now()->subMinutes(config('services.shipper.offer_minutes', 3)),
+            'can_deliver' => ! $this->shipper_shift_id && $this->whenLoaded('assignments', fn () => $this->assignments->contains(fn ($s) => ! $s->ended_at && $s->branchUser?->user_id == $request->user()->id)),
             'order_id' => (string) $this->order_id,
             'status' => $this->status,
             'scheduled_at' => $this->scheduled_at?->toIso8601String(),
