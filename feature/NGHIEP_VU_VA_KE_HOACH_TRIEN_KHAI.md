@@ -8,33 +8,33 @@
 
 ## 1. Đọc trước khi code hoặc tiếp quản
 
-**Tệp theo dõi thiết kế và tiến độ thực tế.** Đã khởi tạo ứng dụng tại apps/api, apps/shop, apps/admin và packages/shared. P1-01/P1-02/P1-03 đã kiểm chứng. P1-04 chạy được local, đã thử cookie/CSRF/TOTP/thu hồi phiên; nghiệm thu HTTPS/SMS thật còn chờ cấu hình. P1-05 đã có API và giao diện chạy local; còn nghiệm thu địa chỉ chữ/geocoding. Chưa triển khai P1-06 trở đi. Workspace chưa có Git. Đọc CURRENT_STATE và log mới nhất trước khi tiếp tục.
+**Tệp theo dõi thiết kế và tiến độ thực tế.** Phase 1 và 2 đã vào dev. Phase 3 đang nghiệm thu trên nhánh riêng. Đọc CURRENT_STATE và log mới nhất trước khi tiếp tục.
 
 <!-- CURRENT_STATE_BEGIN -->
 ```yaml
-updated_at: "2026-12-23 23:56 +07:00"
+updated_at: "2026-12-24 00:38 +07:00"
 timezone: "Asia/Ho_Chi_Minh"
-active_phase: P2
-task: P2-03
+active_phase: P3
+task: P3-03
 status: VERIFY
 owner: Codex
 worktree: "D:/laragon/www/convenience_store"
-branch: codex/phase-2-shipper
-base_commit: 0d8620641804a596e0c5471bbf411433d994505f
+branch: codex/phase-3-customer
+base_commit: aaef4cff6ce3b347348867a2d8657435c431ebbf
 last_verified_commit: null
-last_log: LOG-0010
-goal: "Ứng dụng giao hàng nội bộ theo ca và chi nhánh."
-last_verified: "Tái hiện bốn lỗi trước khi sửa. SQLite đạt 88 bài với 2.949 kiểm tra. PhaseTwoTest trên MySQL riêng đạt 12 bài với 217 kiểm tra. Web đạt 5 bài và build, app đạt 2 bài. Lint và typecheck đạt ở cả hai."
-last_change: "Review PR #6 · Đóng phân công khi hủy, kiểm tra quyền duyệt thiếu COD theo chi nhánh, ngăn tự đối soát, giới hạn hẹn giao lại trong ca. Dùng mật khẩu ngẫu nhiên cho fixture."
-files_changed: [api/app, api/database/migrations, api/routes, api/tests, apps/app-shiper, web/src]
-uncommitted: "Xem git status và PR #6"
+last_log: LOG-0012
+goal: "Mua hàng và theo dõi giao hàng từ app khách."
+last_verified: "Đã tái hiện 4 lỗi trước khi sửa. SQLite đạt 94 bài với 3.078 kiểm tra. PhaseThreeTest trên MySQL riêng đạt 6 bài với 118 kiểm tra. App khách đạt 6 bài, lint, kiểm tra kiểu và xuất bundle web, Android, iOS."
+last_change: "Review PR #7 · Đồng bộ các yêu cầu làm mới phiên, dừng đặt hàng khi đổi tài khoản, xác định kênh bán theo phiên và thống nhất cách tính báo giá khi bỏ trống phương thức nhận hàng."
+files_changed: [api/app, api/database/migrations, api/routes, api/tests, apps/app-customer]
+uncommitted: "Xem git status và PR #7"
 tests_run: ["PHPUnit", "Edge", "Vitest", "Node test", "Expo export"]
 tests_pending: ["Máy thật Android/iOS", "OTP và push thật"]
-data_changes: "store_data giữ dữ liệu cũ, chỉ thêm migration 000022."
-blockers: ["Chưa cấu hình nhà cung cấp gửi thông báo thật"]
-next_action: "Kiểm tra lưu và thu hồi phiên trên thiết bị thật."
-resume_at: "apps/app-shiper/PHASE_2.md"
-next_task: P2-01
+data_changes: "store_data chỉ thêm migration 000023, giữ dữ liệu cũ."
+blockers: ["Chưa tích hợp nhà cung cấp push, SMS và ví"]
+next_action: "Nghiệm thu máy thật iOS và Android, push, SMS và ví bên ngoài."
+resume_at: "apps/app-customer/PHASE_3.md"
+next_task: P3-01
 ```
 <!-- CURRENT_STATE_END -->
 
@@ -131,6 +131,23 @@ Sao chép mẫu thành một mục mới ngay dưới dấu `LOG_INSERT_HERE`. D
 ### Nhật ký thực tế · mới nhất ở trên
 
 <!-- LOG_INSERT_HERE -->
+
+<!-- LOG-0012 -->
+#### LOG-0012 · 2026-12-24 00:38 +07:00 · P3-01 và P3-02 · VERIFY
+
+- Codex · [PR #7](https://github.com/zinh8803/convenience_store/pull/7) từ `codex/phase-3-customer` vào `dev`. Đã review `660277b`.
+- Đồng bộ các yêu cầu làm mới phiên, dừng đặt hàng khi đổi tài khoản, xác định kênh bán theo phiên và thống nhất cách tính báo giá khi bỏ trống phương thức nhận hàng.
+- Đã tái hiện 4 lỗi trước khi sửa. SQLite đạt 94 bài với 3.078 kiểm tra. PhaseThreeTest trên MySQL riêng đạt 6 bài với 118 kiểm tra. App khách đạt 6 bài, lint, kiểm tra kiểu và xuất bundle web, Android, iOS.
+- Không thay đổi cấu trúc dữ liệu. Còn nghiệm thu thiết bị và dịch vụ bên ngoài theo LOG-0011.
+
+<!-- LOG-0011 -->
+#### LOG-0011 · 2026-12-24 00:30 +07:00 · P3-01 đến P3-03 · VERIFY
+
+- Codex · `codex/phase-3-customer` từ `dev` tại `aaef4cf`. Xem `apps/app-customer/PHASE_3.md`.
+- App khách dùng phiên riêng, giỏ chung với web, báo giá ký, tra cứu đơn khi mất mạng, theo dõi giao, hỗ trợ, trả hàng và tùy chọn thông báo.
+- Laravel đạt 92 bài với 3.062 kiểm tra trên mỗi hệ SQLite và MySQL riêng. Edge đạt 3.630 kiểm tra quyền với 32 tài khoản tại FM01–FM03. Web đạt 5 bài, shared 8, app shipper 2 và app khách 4. Lint, kiểm tra kiểu, build web và Expo export ba nền tảng đạt.
+- Edge kiểm tra đổi tài khoản, địa chỉ, bình luận, thanh toán mô phỏng, đơn dùng điểm tới shipper, mất phản hồi COD, yêu cầu trả hàng và đối chiếu kho tại ba chi nhánh.
+- Chỉ thêm bảng tùy chọn thông báo vào store_data. Đã dọn MySQL thử nghiệm. Nghiệm thu máy thật iOS và Android, push, SMS và ví bên ngoài.
 
 <!-- LOG-0010 -->
 #### LOG-0010 · 2026-12-23 23:56 +07:00 · P2-02 và P2-03 · VERIFY
@@ -614,7 +631,7 @@ Web và app dùng chung vòng đời giao hàng và COD. Xem LOG-0009 và hướ
 
 ### Phase 3 · App khách hàng
 
-Để sau. Cùng quy tắc giá, điểm, quyền tài khoản và đơn hàng với web. Giữ phiên, bộ nhớ và giao diện riêng cho React Native.
+Đang nghiệm thu. Cùng quy tắc giá, điểm, quyền tài khoản và đơn hàng với web. Giữ phiên, bộ nhớ và giao diện riêng cho React Native.
 
 <a id="p3-01"></a>
 
@@ -622,12 +639,12 @@ Web và app dùng chung vòng đời giao hàng và COD. Xem LOG-0009 và hướ
 
 #### P3-01 · App khách hàng và phiên cá nhân
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P2-03](#p2-03). **Đọc cùng** — [NV04](#nv04) · [NV05](#nv05) · [API05](#api05) · [API07](#api07) · [API15](#api15).
 - **Bước 1** — Dùng React Native, chia sẻ kiểu dữ liệu và API. Xem tin, bình luận, địa chỉ, chọn cửa hàng, tài khoản và quản lý thiết bị.
 - **Bước 2** — Dùng audience riêng. Xử lý app vào nền, khởi động lại, thu hồi chéo web và push.
 - **Nghiệm thu** — Máy bị thu hồi không gọi được API, người đăng nhập sau không thấy dữ liệu cũ.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — LOG-0011 · Đã thử quyền phiên, chuyển tài khoản và quản lý địa chỉ. Còn kiểm tra SecureStore trên máy thật.
 
 <!-- TASK P3-01 END -->
 
@@ -637,12 +654,12 @@ Web và app dùng chung vòng đời giao hàng và COD. Xem LOG-0009 và hướ
 
 #### P3-02 · Mua hàng và thanh toán từ app
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P3-01](#p3-01). **Đọc cùng** — [NV06](#nv06) · [NV10](#nv10) · [NV11](#nv11) · [API12](#api12) · [API13](#api13).
 - **Bước 1** — Làm danh mục, giỏ, báo giá, điểm, mã, thanh toán, quay về từ ví và lịch sử đơn.
 - **Bước 2** — Đồng bộ phiên bản giữa web và app. Xử lý đổi mạng, link mở app và báo giá hết hạn.
 - **Nghiệm thu** — Kết quả tính tiền khớp web, yêu cầu lặp không tạo thêm đơn, đơn app vào đúng chi nhánh.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — LOG-0011 · Đã thử ba chi nhánh, báo giá hết hạn, đổi giỏ, điểm, đặt lặp và ví mô phỏng. Còn ví ngoài.
 
 <!-- TASK P3-02 END -->
 
@@ -652,12 +669,12 @@ Web và app dùng chung vòng đời giao hàng và COD. Xem LOG-0009 và hướ
 
 #### P3-03 · Theo dõi giao và chăm sóc trên app
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P3-02](#p3-02). **Đọc cùng** — [NV12](#nv12) · [NV15](#nv15) · [G13](#g13) · [G14](#g14).
 - **Bước 1** — Nhận trạng thái, khiếu nại, trả hàng, theo dõi hoàn và quản lý tùy chọn thông báo.
 - **Bước 2** — Mời xem nội dung riêng sau khi kiểm tra lại phiên, tách tiếp thị và thông báo giao dịch.
 - **Nghiệm thu** — Mở thông báo cũ sau đổi tài khoản không lộ đơn. Chạy luồng app khách tới app shipper.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — LOG-0011 · Đã thử giao COD, hỗ trợ, trả hàng và tùy chọn thông báo. Còn push trên máy thật.
 
 <!-- TASK P3-03 END -->
 

@@ -17,7 +17,9 @@ class ApiSession
 {
     public static function accessToken(AuthSession $session): string
     {
-        return Crypt::encryptString('mobile:'.$session->id.':'.now()->addMinutes(15)->timestamp);
+        $prefix = $session->client_type === 'customer_mobile' ? 'buyer:' : 'mobile:';
+
+        return Crypt::encryptString($prefix.$session->id.':'.now()->addMinutes(15)->timestamp);
     }
 
     public function handle(Request $request, Closure $next): Response
@@ -54,10 +56,15 @@ class ApiSession
         } catch (DecryptException) {
             throw new AuthenticationException;
         }
-        if (! preg_match('/^mobile:(\d+):(\d+)$/D', $payload, $matches) || (int) $matches[2] <= now()->timestamp) {
+        $buyer = str_starts_with($payload, 'buyer:');
+        if (! preg_match('/^(?:buyer|mobile):(\d+):(\d+)$/D', $payload, $matches) || (int) $matches[2] <= now()->timestamp) {
             throw new AuthenticationException;
         }
-        $session = $this->activeSession((int) $matches[1], 'customer_app');
+        $session = $this->activeSession((int) $matches[1], $buyer ? 'customer_mobile' : 'customer_app');
+        if ($buyer) {
+            abort_unless($request->routeIs('customer.*', 'cms.public.posts.comment'), 403);
+            $request->attributes->set('customer_mobile', true);
+        }
         $request->setUserResolver(fn () => $session->user);
         $request->attributes->set('auth_session_id', $session->id);
 

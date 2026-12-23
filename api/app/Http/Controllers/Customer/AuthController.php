@@ -27,15 +27,19 @@ class AuthController extends ApiController
 
     public function register(RegisterCustomerRequest $request): JsonResponse
     {
+        $app = $request->routeIs('customer.app.register');
         $result = $this->authService->register(
-            ['client_type' => 'web'] + $request->validated(),
+            ['client_type' => $app ? 'customer_mobile' : 'web'] + $request->validated(),
             $request->ip(),
             $request->userAgent()
         );
 
-        $this->startWebSession($request, $result);
+        if (! $app) {
+            $this->startWebSession($request, $result);
+        }
 
         return $this->created([
+            ...($app ? $this->tokens($result) : []),
             'user_id' => (string) $result['user']->id,
             'session' => new AuthSessionResource($result['session']),
             'customer' => new CustomerProfileResource($result['customer']),
@@ -44,9 +48,10 @@ class AuthController extends ApiController
 
     public function login(LoginRequest $request): JsonResponse
     {
-        $mobile = $request->routeIs('customer.auth.mobile_login');
+        $app = $request->routeIs('customer.app.login');
+        $mobile = $app || $request->routeIs('customer.auth.mobile_login');
         $result = $this->authService->login(
-            ['client_type' => $mobile ? 'customer_app' : 'web'] + $request->validated(),
+            ['client_type' => $app ? 'customer_mobile' : ($mobile ? 'customer_app' : 'web')] + $request->validated(),
             $request->ip(),
             $request->userAgent()
         );
@@ -66,7 +71,7 @@ class AuthController extends ApiController
 
     public function refresh(RefreshTokenRequest $request): JsonResponse
     {
-        $result = $this->authService->rotateRefreshToken((string) $request->validated('refresh_token'));
+        $result = $this->authService->rotateRefreshToken((string) $request->validated('refresh_token'), $request->routeIs('customer.app.refresh') ? 'customer_mobile' : 'customer_app');
 
         if ($result['reused'] ?? false) {
             return response()->json(['error' => ['code' => 'REFRESH_REUSED', 'message' => 'Phiên đăng nhập đã bị thu hồi.']], 401);
@@ -99,6 +104,10 @@ class AuthController extends ApiController
         $customer = $this->authService->getOrEnsureCustomerProfile($user);
         $global = $user->globalRoles()->where('scope_type', 'global')->with('permissions')->get();
         $assignments = $user->branchUsers()->onDuty()->whereHas('roles')->with('roles.permissions')->get();
+        if ($request->attributes->get('customer_mobile')) {
+            $global = collect();
+            $assignments = collect();
+        }
         $grants = $assignments->map(function ($assignment) {
             $roles = $assignment->roles->where('scope_type', 'branch');
             $permissions = $roles->flatMap->permissions->pluck('code')->intersect(StaffAccess::BRANCH_ACTIONS);

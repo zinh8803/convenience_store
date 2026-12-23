@@ -11,6 +11,7 @@ use App\Models\OutboxEvent;
 use App\Repositories\Contracts\InfrastructureRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 class InfrastructureRepository extends BaseRepository implements InfrastructureRepositoryInterface
 {
@@ -56,8 +57,12 @@ class InfrastructureRepository extends BaseRepository implements InfrastructureR
 
     public function paginateUserNotifications(int $userId, int $perPage = 20): LengthAwarePaginator
     {
+        $prefs = DB::table('customer_notification_preferences')->where('user_id', $userId)->first();
+
         return Notification::query()
             ->where('user_id', $userId)
+            ->when(! ($prefs->marketing ?? false), fn ($q) => $q->whereNotIn('type', ['marketing', 'promotion']))
+            ->when(! ($prefs->transactions ?? true), fn ($q) => $q->whereNotIn('type', ['order', 'payment', 'refund', 'order_delivery']))
             ->latest('created_at')
             ->paginate($perPage);
     }

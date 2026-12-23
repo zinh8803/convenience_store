@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\ShipperSessionController as Shift;
 use App\Models\CodSettlement;
 use App\Models\Delivery;
+use App\Models\Notification;
 use App\Models\Order;
 use App\Services\Admin\OrderManagementService;
 use Illuminate\Http\Request;
@@ -237,6 +238,18 @@ class ShipperDeliveryController
                         $d->delivered_at = now();
                         break;
                     default:abort(404);
+                }
+                if (in_array($d->status, ['assigned', 'picked_up', 'review', 'failed', 'returning', 'returned', 'delivered'], true) && $order->customer?->user_id) {
+                    $message = match ($d->status) {
+                        'assigned' => 'đã có người giao',
+                        'picked_up' => $action === 'retry' ? 'đã hẹn lại' : 'đang giao',
+                        'review' => 'chờ xác nhận giao',
+                        'failed' => 'cần hỗ trợ giao hàng',
+                        'returning' => 'đang trả về cửa hàng',
+                        'returned' => 'đã trả về cửa hàng',
+                        'delivered' => 'đã giao',
+                    };
+                    Notification::create(['user_id' => $order->customer->user_id, 'type' => 'order_delivery', 'title' => 'Đơn '.$order->order_number.' '.$message, 'data' => ['order_id' => $order->id]]);
                 }
                 $d->version++;
                 $d->save();
