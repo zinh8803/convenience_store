@@ -90,7 +90,17 @@ class OrderManagementService
             } elseif ($toStatus === 'cancelled') {
                 if ($order->delivery && $order->delivery->status !== 'returned') {
                     abort_unless(in_array($order->delivery->status, ['pending', 'offered', 'assigned'], true), 422, 'Cần xác nhận hàng đã trả về cửa hàng.');
-                    $order->delivery->update(['status' => 'cancelled']);
+                    $delivery = $order->delivery;
+                    $assignment = $delivery->assignments()->whereNull('ended_at')->lockForUpdate()->first();
+                    $assignment?->update(['ended_at' => $occurredAt, 'end_reason' => 'Đơn đã hủy']);
+                    $delivery->version++;
+                    $delivery->status = 'cancelled';
+                    $delivery->save();
+                    $delivery->events()->create([
+                        'assignment_id' => $assignment?->id, 'actor_id' => $actorId,
+                        'event_type' => 'cancelled', 'occurred_at' => $occurredAt,
+                        'operation_key' => "delivery:{$delivery->id}:cancelled",
+                    ]);
                 }
                 DB::table('coupon_redemptions')->where('order_id', $order->id)->update(['status' => 'released']);
                 $this->releaseOrderReservations($order, $occurredAt);
@@ -336,6 +346,7 @@ class OrderManagementService
                 ->whereIn('id', $data['cod_collection_ids'])
                 ->where('collector_branch_user_id', (int) $data['shipper_branch_user_id'])
                 ->where('status', 'collected')
+                ->orderBy('id')
                 ->lockForUpdate()
                 ->get();
 
@@ -345,6 +356,7 @@ class OrderManagementService
                 ]);
             }
 
+            abort_if($collections->first()->collectorBranchUser->user_id == $receivedBy, 403, 'Người thu COD không được tự xác nhận nộp tiền.');
             $expectedAmount = (int) $collections->sum('amount');
             $receivedAmount = (int) $data['received_amount'];
 

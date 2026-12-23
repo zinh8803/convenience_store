@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Http\Controllers\ShipperDeliveryController as Trip;
 use App\Models\Delivery;
 use App\Models\Order;
+use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\BranchOperationsSeeder;
 use Database\Seeders\BranchStaffSeeder;
@@ -25,7 +26,7 @@ class PhaseTwoTest extends StoreSampleTestCase
     private function shipLogin(string $branch = 'FM01', string $prefix = 'shipper')
     {
         $email = $prefix.'.'.strtolower($branch).'@freshmart.test';
-        $password = 'PhaseTwo.qa.123';
+        $password = Str::random(24);
         User::where('email', $email)->firstOrFail()->update(['password_hash' => $password]);
         $c = $this->postJson('/api/v1/shipper/challenge', compact('email', 'password', 'branch'))->assertOk()->json('data');
         $input = ['challenge' => $c['challenge'], 'otp' => $c['local_code'], 'device' => 'QA'];
@@ -213,8 +214,9 @@ class PhaseTwoTest extends StoreSampleTestCase
     {
         foreach (['xem', 'quanly', 'shipper'] as $role) {
             $user = User::where('email', $role.'.fm01@freshmart.test')->firstOrFail();
-            $user->update(['password_hash' => 'TestOnly1234']);
-            $this->postJson('/api/v1/shipper/challenge', ['email' => $user->email, 'password' => 'TestOnly1234', 'branch' => $role === 'shipper' ? 'FM02' : 'FM01'])->assertForbidden();
+            $password = Str::random(24);
+            $user->update(['password_hash' => $password]);
+            $this->postJson('/api/v1/shipper/challenge', ['email' => $user->email, 'password' => $password, 'branch' => $role === 'shipper' ? 'FM02' : 'FM01'])->assertForbidden();
         }
     }
 
@@ -233,5 +235,63 @@ class PhaseTwoTest extends StoreSampleTestCase
         User::where('email', 'shipper.fm02@freshmart.test')->update(['status' => 'inactive']);
         $this->getJson('/api/v1/deliveries')->assertForbidden();
         $this->assertDatabaseHas('shipper_audits', ['action' => 'access_blocked']);
+    }
+
+    public function test_review_cancellation_closes_the_active_assignment(): void
+    {
+        $d = $this->offer();
+        $token = $this->ready();
+        $this->op(2, 'claim')->assertOk();
+        $version = $d->fresh()->version;
+        $this->login('quanly.fm01');
+        $this->postJson('/api/v1/admin/orders/'.$d->order_id.'/status', ['status' => 'cancelled', 'reason' => 'Khách hủy trước bàn giao'])->assertOk();
+        $this->assertFalse($d->assignments()->whereNull('ended_at')->exists());
+        $this->assertSame($version + 1, $d->fresh()->version);
+        $this->assertTrue($d->events()->where('event_type', 'cancelled')->exists());
+        $this->withToken($token);
+        $this->shift('end')->assertOk();
+    }
+
+    public function test_review_dispatch_alone_cannot_approve_cod_shortage(): void
+    {
+        $role = Role::where('code', 'qa_xem')->firstOrFail();
+        $role->permissions()->attach(DB::table('permissions')->where('code', 'admin.deliveries.assign')->value('id'));
+        $this->login('xem.fm01');
+        $this->postJson('/api/v1/admin/deliveries/2/resolve', ['resolution' => 'Biên bản'])->assertForbidden();
+    }
+
+    public function test_review_shipper_cannot_settle_own_cash_with_a_second_role(): void
+    {
+        $this->pickup();
+        $d = Delivery::findOrFail(2);
+        $this->op(2, 'complete', ['delivery_otp' => Trip::code($d), 'collected_vnd' => $d->cod_expected_amount])->assertOk();
+        $cash = $d->codCollections()->firstOrFail();
+        $cash->collectorBranchUser->roles()->attach(DB::table('roles')->where('code', 'qa_quanly')->value('id'));
+        $this->login('shipper.fm01');
+        $this->postJson('/api/v1/admin/cod-settlements', [
+            'branch_id' => 1, 'shipper_branch_user_id' => $cash->collector_branch_user_id,
+            'received_amount' => $cash->amount, 'cod_collection_ids' => [$cash->id],
+        ])->assertForbidden();
+        $this->assertSame('collected', $cash->fresh()->status);
+        $this->login('quanly.fm01');
+        $this->postJson('/api/v1/admin/cod-settlements', [
+            'branch_id' => 1, 'shipper_branch_user_id' => $cash->collector_branch_user_id,
+            'received_amount' => 0, 'cod_collection_ids' => [$cash->id],
+        ])->assertSuccessful();
+        $this->login('shipper.fm01');
+        $this->postJson('/api/v1/admin/deliveries/2/resolve', ['resolution' => 'Biên bản'])->assertForbidden();
+        $this->assertSame('short', $cash->fresh()->status);
+    }
+
+    public function test_review_retry_cannot_target_an_expired_shift(): void
+    {
+        $this->pickup();
+        $this->op(2, 'issues', ['reason' => 'unreachable', 'note' => 'Đã gọi'])->assertOk();
+        $this->login('quanly.fm01');
+        $this->op(2, 'retry', ['scheduled_at' => now()->addDay()->toIso8601String(), 'note' => 'Sau ca'])->assertConflict();
+        DB::table('shipper_shifts')->update(['expires_at' => now()->subMinute()]);
+        $this->login('quanly.fm01');
+        $this->op(2, 'retry', ['scheduled_at' => now()->addHour()->toIso8601String(), 'note' => 'Hẹn lại'])->assertConflict();
+        $this->op(2, 'return', ['note' => 'Yêu cầu trả về'])->assertOk();
     }
 }

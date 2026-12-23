@@ -57,3 +57,4 @@
 - [x] Phiên, ca, phân quyền, nhận đơn, bàn giao, sự cố và COD trên API và giao diện.
 - [x] Kiểm thử SQLite, MySQL, Edge, xuất gói Expo. Xem LOG-0009.
 - [ ] Nghiệm thu camera, lưu phiên và thông báo trên máy thật.
+- [x] Review PR #6 · Đóng phân công khi hủy, kiểm tra quyền duyệt thiếu COD theo chi nhánh, ngăn tự đối soát, giới hạn hẹn giao lại trong ca. Dùng mật khẩu ngẫu nhiên cho fixture.

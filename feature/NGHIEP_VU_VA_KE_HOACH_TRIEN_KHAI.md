@@ -12,7 +12,7 @@
 
 <!-- CURRENT_STATE_BEGIN -->
 ```yaml
-updated_at: "2026-12-23 23:47 +07:00"
+updated_at: "2026-12-23 23:56 +07:00"
 timezone: "Asia/Ho_Chi_Minh"
 active_phase: P2
 task: P2-03
@@ -22,12 +22,12 @@ worktree: "D:/laragon/www/convenience_store"
 branch: codex/phase-2-shipper
 base_commit: 0d8620641804a596e0c5471bbf411433d994505f
 last_verified_commit: null
-last_log: LOG-0009
+last_log: LOG-0010
 goal: "Ứng dụng giao hàng nội bộ theo ca và chi nhánh."
-last_verified: "Laravel đạt 84 bài và 2.891 kiểm tra trên từng hệ SQLite và MySQL riêng. Edge đạt 3.630 kiểm tra quyền với 32 tài khoản tại FM01, FM02, FM03. Ba luồng app kết ca thành công. Web đạt 5 bài, shared đạt 8, app đạt 2. Lint, kiểm tra kiểu, build web và Expo export Android, iOS, web đạt."
-last_change: "P2-01 đến P2-03, migration 000022, đồng bộ và đối soát."
+last_verified: "Tái hiện bốn lỗi trước khi sửa. SQLite đạt 88 bài với 2.949 kiểm tra. PhaseTwoTest trên MySQL riêng đạt 12 bài với 217 kiểm tra. Web đạt 5 bài và build, app đạt 2 bài. Lint và typecheck đạt ở cả hai."
+last_change: "Review PR #6 · Đóng phân công khi hủy, kiểm tra quyền duyệt thiếu COD theo chi nhánh, ngăn tự đối soát, giới hạn hẹn giao lại trong ca. Dùng mật khẩu ngẫu nhiên cho fixture."
 files_changed: [api/app, api/database/migrations, api/routes, api/tests, apps/app-shiper, web/src]
-uncommitted: "Thay đổi Phase 2 local"
+uncommitted: "Xem git status và PR #6"
 tests_run: ["PHPUnit", "Edge", "Vitest", "Node test", "Expo export"]
 tests_pending: ["Máy thật Android/iOS", "OTP và push thật"]
 data_changes: "store_data giữ dữ liệu cũ, chỉ thêm migration 000022."
@@ -131,6 +131,14 @@ Sao chép mẫu thành một mục mới ngay dưới dấu `LOG_INSERT_HERE`. D
 ### Nhật ký thực tế · mới nhất ở trên
 
 <!-- LOG_INSERT_HERE -->
+
+<!-- LOG-0010 -->
+#### LOG-0010 · 2026-12-23 23:56 +07:00 · P2-02 và P2-03 · VERIFY
+
+- Codex · `codex/phase-2-shipper` · [PR #6](https://github.com/zinh8803/convenience_store/pull/6) vào dev. Bản được rà soát là `ff92905`.
+- Review PR #6 · Đóng phân công khi hủy, kiểm tra quyền duyệt thiếu COD theo chi nhánh, ngăn tự đối soát, giới hạn hẹn giao lại trong ca. Dùng mật khẩu ngẫu nhiên cho fixture.
+- Tái hiện bốn lỗi trước khi sửa. SQLite đạt 88 bài với 2.949 kiểm tra. PhaseTwoTest trên MySQL riêng đạt 12 bài với 217 kiểm tra. Web đạt 5 bài và build, app đạt 2 bài. Lint và typecheck đạt ở cả hai.
+- Không thêm migration. Còn nghiệm thu thiết bị và dịch vụ thật như LOG-0009.
 
 <!-- LOG-0009 -->
 #### LOG-0009 · 2026-12-23 23:47 +07:00 · P2-01 đến P2-03 · VERIFY

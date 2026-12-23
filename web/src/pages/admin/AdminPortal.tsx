@@ -1034,7 +1034,9 @@ function Records({ page }: { page: Page }) {
                             </span>
                           ))}
                         {(r.cod_collections?.some((c) => c.status === 'short')
-                          ? ['resolve']
+                          ? canAct(currentUser, 'admin.cod_settlements.store', r.order.branch_id)
+                            ? ['resolve']
+                            : []
                           : status === 'offered'
                             ? ['offer']
                             : status === 'assigned'

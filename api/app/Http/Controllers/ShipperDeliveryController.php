@@ -77,6 +77,7 @@ class ShipperDeliveryController
             $d = Delivery::findOrFail($deliveryId);
             $settlement = CodSettlement::whereHas('items.codCollection', fn ($q) => $q->where('delivery_id', $d->id))->where('status', 'short')->lockForUpdate()->firstOrFail();
             abort_unless($settlement->branch_id == $d->order->branch_id, 403);
+            abort_if($settlement->shipperBranchUser->user_id == $r->user()->id, 403, 'Người thu COD không được tự duyệt chênh lệch.');
             $settlement->forceFill(['status' => 'settled', 'resolved_by' => $r->user()->id, 'resolution' => $r->resolution, 'settled_at' => now()])->save();
             foreach ($settlement->items as $item) {
                 $item->codCollection->update(['status' => 'settled']);
@@ -94,8 +95,12 @@ class ShipperDeliveryController
         $key = 'trip:'.hash('sha256', json_encode([$actor, $deliveryId, $action, $r->key]));
         $file = null;
         try {
-            return DB::transaction(function () use ($r, $deliveryId, $staff, $actor, $action, $key, &$file) {
-                $order = Order::lockForUpdate()->findOrFail(Delivery::findOrFail($deliveryId)->order_id);
+            // Read the immutable link before the transaction so a waiting MySQL request
+            // sees the event committed by the holder of the order lock.
+            $orderId = Delivery::findOrFail($deliveryId)->order_id;
+
+            return DB::transaction(function () use ($r, $deliveryId, $orderId, $staff, $actor, $action, $key, &$file) {
+                $order = Order::lockForUpdate()->findOrFail($orderId);
                 $d = Delivery::lockForUpdate()->findOrFail($deliveryId);
                 $assignment = $d->assignments()->whereNull('ended_at')->first();
                 $shift = null;
@@ -163,7 +168,11 @@ class ShipperDeliveryController
                     case 'retry':
                         $r->validate(['scheduled_at' => 'required|date|after:now', 'note' => 'required']);
                         abort_unless($state === 'failed' && $d->shipper_shift_id, 409);
-                        $d->scheduled_at = Carbon::parse($r->scheduled_at)->utc();
+                        $scheduled = Carbon::parse($r->scheduled_at)->utc();
+                        $owner = Shift::staff()->where('branch_id', $order->branch_id)->find($assignment->branch_user_id);
+                        $active = $owner ? Shift::current($owner->id) : null;
+                        abort_unless($active && $active->id === $d->shipper_shift_id && $scheduled->lt($active->expires_at), 409, 'Cần hẹn trong ca còn hiệu lực hoặc yêu cầu trả hàng về quầy.');
+                        $d->scheduled_at = $scheduled;
                         $d->status = 'picked_up';
                         break;
                     case 'return':
