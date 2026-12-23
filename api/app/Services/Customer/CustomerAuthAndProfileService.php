@@ -47,7 +47,7 @@ class CustomerAuthAndProfileService
             /** @var Customer $customer */
             $customer = $this->customers->create([
                 'user_id' => $user->id,
-                'customer_code' => 'KH-' . strtoupper(Str::random(8)),
+                'customer_code' => 'KH-'.strtoupper(Str::random(8)),
                 'full_name' => $data['name'],
                 'phone' => $data['phone'] ?? null,
                 'email' => isset($data['email']) ? strtolower(trim((string) $data['email'])) : null,
@@ -115,11 +115,11 @@ class CustomerAuthAndProfileService
     /**
      * @return array{session: AuthSession, refresh_token: string}|array{reused: true}
      */
-    public function rotateRefreshToken(string $rawToken): array
+    public function rotateRefreshToken(string $rawToken, string $audience = 'customer_app'): array
     {
         $tokenHash = hash('sha256', $rawToken);
 
-        return DB::transaction(function () use ($tokenHash): array {
+        return DB::transaction(function () use ($tokenHash, $audience): array {
             $token = RefreshToken::query()
                 ->where('token_hash', $tokenHash)
                 ->lockForUpdate()
@@ -133,12 +133,14 @@ class CustomerAuthAndProfileService
 
             $session = AuthSession::query()->lockForUpdate()->findOrFail($token->auth_session_id);
 
+            abort_unless($session->client_type === $audience, 401);
             // Reuse detection: if token was already used, immediately revoke the entire session!
             if ($token->used_at !== null) {
                 $session->fill([
                     'revoked_at' => now(),
                     'revoked_reason' => 'refresh_token_reuse_detected',
                 ])->save();
+                $session->pushDevices()->update(['disabled_at' => now()]);
                 $session->refreshTokens()->whereNull('revoked_at')->update(['revoked_at' => now()]);
 
                 // Commit revocation before returning 401.
@@ -159,7 +161,7 @@ class CustomerAuthAndProfileService
                 'auth_session_id' => $session->id,
                 'token_hash' => hash('sha256', $newPlain),
                 'parent_token_id' => $token->id,
-                'expires_at' => $now->copy()->addDays(30),
+                'expires_at' => $audience === 'shipper_app' ? $session->expires_at : $now->copy()->addDays(30),
             ]);
 
             $session->fill(['last_seen_at' => $now])->save();
@@ -181,7 +183,7 @@ class CustomerAuthAndProfileService
         /** @var Customer $created */
         $created = $this->customers->create([
             'user_id' => $user->id,
-            'customer_code' => 'KH-' . strtoupper(Str::random(8)),
+            'customer_code' => 'KH-'.strtoupper(Str::random(8)),
             'full_name' => $user->name,
             'phone' => $user->phone,
             'email' => $user->email,
@@ -230,6 +232,8 @@ class CustomerAuthAndProfileService
             ])->save();
 
             $session->refreshTokens()->whereNull('revoked_at')->update(['revoked_at' => now()]);
+
+            $session->pushDevices()->update(['disabled_at' => now()]);
 
             return $session->refresh();
         });

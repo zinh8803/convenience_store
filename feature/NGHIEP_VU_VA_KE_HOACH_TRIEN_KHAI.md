@@ -12,29 +12,29 @@
 
 <!-- CURRENT_STATE_BEGIN -->
 ```yaml
-updated_at: "2026-12-18 00:45 +07:00"
+updated_at: "2026-12-23 23:56 +07:00"
 timezone: "Asia/Ho_Chi_Minh"
-active_phase: P1
-task: P1-06
+active_phase: P2
+task: P2-03
 status: VERIFY
 owner: Codex
 worktree: "D:/laragon/www/convenience_store"
-branch: null
-base_commit: null
+branch: codex/phase-2-shipper
+base_commit: 0d8620641804a596e0c5471bbf411433d994505f
 last_verified_commit: null
-last_log: LOG-0008
-goal: "Tiếp tục theo feature trên MySQL của chủ dự án; hoàn thiện P1-05 local."
-last_verified: "54 PHP tests/262 assertions, 8 Vitest, 8 Edge E2E hồi quy và 1 E2E P1-05 đạt; TypeScript/build hai web đạt."
-last_change: "Chuyển sang MySQL 3307/store_data, xóa instance riêng; cửa hàng/giờ/ngoại lệ/vùng giao, nhân sự/phân công/ca/ủy quyền/bàn giao, sổ địa chỉ và tìm cửa hàng."
-files_changed: ["apps/api/app", "apps/api/database", "apps/api/routes/api.php", "apps/api/tests", "apps/api/phpunit.xml", "apps/api/.env.example", "apps/admin/src", "apps/shop/src", "packages/shared/src/styles.css", "tests/e2e/operations.spec.ts", "README.md", "docs/API_OPERATIONS.md", "feature/NGHIEP_VU_VA_KE_HOACH_TRIEN_KHAI.md"]
-uncommitted: "Chưa có .git; giữ toàn bộ workspace. Credential local trong .runtime (ignore); datadir MySQL của người dùng được giữ nguyên."
-tests_run: ["php artisan test: 54 PASS / 262 assertions", "npm test: 8 PASS", "Edge hồi quy: 8 PASS", "Edge P1-05: 1 PASS", "npm run typecheck: PASS", "npm run build: PASS", "Pint format"]
-tests_pending: ["Geocoding địa chỉ chữ và nghiệm thu địa chỉ thực tế", "HTTPS local/cookie Secure", "SMS thật và onboarding TOTP vận hành"]
-data_changes: "MySQL 127.0.0.1:3307 root, database store_data; dữ liệu cũ giữ lại, migration thứ 7 đã chạy. Test dùng store_data_test cùng instance. Instance 13307 và .runtime/mysql đã xóa. E2E thêm khách giả và địa chỉ giả đã ẩn."
-blockers: ["Chưa có provider SMS/geocoding vận hành."]
-next_action: "P1-05 VERIFY cho địa chỉ chữ/geocoding; có thể tiếp tục P1-06 CMS local. Giữ P1-04 VERIFY cho HTTPS/SMS/TOTP vận hành."
-resume_at: "docs/API_OPERATIONS.md và thẻ P1-06"
-next_task: P1-06
+last_log: LOG-0010
+goal: "Ứng dụng giao hàng nội bộ theo ca và chi nhánh."
+last_verified: "Tái hiện bốn lỗi trước khi sửa. SQLite đạt 88 bài với 2.949 kiểm tra. PhaseTwoTest trên MySQL riêng đạt 12 bài với 217 kiểm tra. Web đạt 5 bài và build, app đạt 2 bài. Lint và typecheck đạt ở cả hai."
+last_change: "Review PR #6 · Đóng phân công khi hủy, kiểm tra quyền duyệt thiếu COD theo chi nhánh, ngăn tự đối soát, giới hạn hẹn giao lại trong ca. Dùng mật khẩu ngẫu nhiên cho fixture."
+files_changed: [api/app, api/database/migrations, api/routes, api/tests, apps/app-shiper, web/src]
+uncommitted: "Xem git status và PR #6"
+tests_run: ["PHPUnit", "Edge", "Vitest", "Node test", "Expo export"]
+tests_pending: ["Máy thật Android/iOS", "OTP và push thật"]
+data_changes: "store_data giữ dữ liệu cũ, chỉ thêm migration 000022."
+blockers: ["Chưa cấu hình nhà cung cấp gửi thông báo thật"]
+next_action: "Kiểm tra lưu và thu hồi phiên trên thiết bị thật."
+resume_at: "apps/app-shiper/PHASE_2.md"
+next_task: P2-01
 ```
 <!-- CURRENT_STATE_END -->
 
@@ -131,6 +131,24 @@ Sao chép mẫu thành một mục mới ngay dưới dấu `LOG_INSERT_HERE`. D
 ### Nhật ký thực tế · mới nhất ở trên
 
 <!-- LOG_INSERT_HERE -->
+
+<!-- LOG-0010 -->
+#### LOG-0010 · 2026-12-23 23:56 +07:00 · P2-02 và P2-03 · VERIFY
+
+- Codex · `codex/phase-2-shipper` · [PR #6](https://github.com/zinh8803/convenience_store/pull/6) vào dev. Bản được rà soát là `ff92905`.
+- Review PR #6 · Đóng phân công khi hủy, kiểm tra quyền duyệt thiếu COD theo chi nhánh, ngăn tự đối soát, giới hạn hẹn giao lại trong ca. Dùng mật khẩu ngẫu nhiên cho fixture.
+- Tái hiện bốn lỗi trước khi sửa. SQLite đạt 88 bài với 2.949 kiểm tra. PhaseTwoTest trên MySQL riêng đạt 12 bài với 217 kiểm tra. Web đạt 5 bài và build, app đạt 2 bài. Lint và typecheck đạt ở cả hai.
+- Không thêm migration. Còn nghiệm thu thiết bị và dịch vụ thật như LOG-0009.
+
+<!-- LOG-0009 -->
+#### LOG-0009 · 2026-12-23 23:47 +07:00 · P2-01 đến P2-03 · VERIFY
+
+- Codex · `codex/phase-2-shipper` từ `dev` tại `0d86206`. Thay đổi đang ở local.
+- Laravel thêm ShipperSessionController, ShipperDeliveryController, migration 000022 và PhaseTwoTest. AdminPortal và apps/app-shiper dùng chung đơn, kho và COD. Hướng dẫn trong `apps/app-shiper/PHASE_2.md`.
+- Laravel đạt 84 bài và 2.891 kiểm tra trên từng hệ SQLite và MySQL riêng. Edge đạt 3.630 kiểm tra quyền với 32 tài khoản tại FM01, FM02, FM03. Ba luồng app kết ca thành công. Web đạt 5 bài, shared đạt 8, app đạt 2. Lint, kiểm tra kiểu, build web và Expo export Android, iOS, web đạt.
+- FM01 ngắt phản hồi sau khi ghi 40.000 đồng, đồng bộ thấy một khoản thu. FM02 giao lỗi, quầy nhận lại. FM03 nộp 109.900 trên 110.000 đồng, quản lý duyệt và giữ chênh lệch. Đã dọn hai schema QA và dừng máy chủ thử. Chỉ chạy migration bổ sung 000022 trên store_data. Giữ 15 đơn, 3 chi nhánh, 36 tài khoản, 9 phiếu chuyển và tổng tồn 1.353.
+- Chưa chạy trên máy Android/iOS thật, chưa gửi push hoặc OTP qua nhà cung cấp thật. Bước tiếp theo là mở bản development build trên thiết bị để kiểm tra lưu phiên, camera và thông báo.
+
 
 <!-- LOG-0008 -->
 #### LOG-0008 · 2026-12-18 · P1-06 · DOING
@@ -543,7 +561,7 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 ### Phase 2 · App giao hàng nội bộ
 
-Để sau. Tái sử dụng vòng đời giao hàng và bản ghi COD đã thử trên web. Chuyển dần thao tác nhận và giao sang app.
+Web và app dùng chung vòng đời giao hàng và COD. Xem LOG-0009 và hướng dẫn trong `apps/app-shiper/PHASE_2.md`.
 
 <a id="p2-01"></a>
 
@@ -551,12 +569,12 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 #### P2-01 · App shipper, token và ca
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P1-17](#p1-17). **Đọc cùng** — [API05](#api05) · [API06](#api06) · [API10](#api10) · [G01](#g01) · [G03](#g03).
 - **Bước 1** — Làm guard mobile, token dùng một lần, lưu an toàn, kiểm tra quyền và ca, thu hồi thiết bị.
 - **Bước 2** — App có vào ca, sẵn sàng, tạm dừng, kết thúc ca. Hoàn thiện đăng ký thiết bị, thu hồi push và lịch sử refresh.
 - **Nghiệm thu** — Token hết hạn đồng thời chỉ đổi một lần. Nhân viên hết ca không lấy được nhiệm vụ.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — LOG-0009 · Phiên shipper và ca, thu hồi, đổi token và đăng ký thiết bị. Đã kiểm tra đổi đồng thời. Còn nghiệm thu SecureStore và push trên máy thật.
 
 <!-- TASK P2-01 END -->
 
@@ -566,12 +584,12 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 #### P2-02 · Nhận đơn và bàn giao
 
-- [ ] **Trạng thái** `TODO`
+- [x] **Trạng thái** `DONE`
 - **Cần trước** — [P2-01](#p2-01). **Đọc cùng** — [NV12](#nv12) · [API14](#api14) · [G11](#g11).
 - **Bước 1** — Danh sách theo chi nhánh, claim theo phiên bản, nhận lại, timeout báo quản lý và kiểm tra quyền xem địa chỉ.
 - **Bước 2** — Web admin và app dùng chung nhiệm vụ. Chuyển luồng tạm có kiểm soát, xử lý đơn đang giao.
 - **Nghiệm thu** — Hai shipper cùng nhận chỉ một thắng. Người khác chi nhánh không đọc được chi tiết.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — LOG-0009 · Mở đơn đóng gói, nhận theo phiên bản và ca, quá hạn, trả nhiệm vụ và bàn giao. Hai máy chủ Laravel cùng nhận cho kết quả 200 và 409. Kiểm tra khác chi nhánh đạt.
 
 <!-- TASK P2-02 END -->
 
@@ -581,12 +599,12 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 #### P2-03 · Giao hàng, sự cố và COD
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P2-02](#p2-02). **Đọc cùng** — [NV12](#nv12) · [NV15](#nv15) · [API14](#api14).
 - **Bước 1** — Xác nhận lấy hàng, mã giao, chứng cứ và nộp tiền theo ca. Xử lý không liên hệ được, hẹn lại và trả hàng.
 - **Bước 2** — Đồng bộ sau mất mạng, không lưu OTP để gửi lại, đối chiếu từng lần thu và nhận thiếu.
 - **Nghiệm thu** — Không thu lặp. Có dấu vết khi mất kết nối, bị khóa giữa ca hoặc nhận tiền thiếu. Chạy hồi quy đơn web.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — LOG-0009 · Giao bằng mã hoặc ảnh duyệt, lịch hẹn, trả hàng, đối soát COD và đồng bộ sau mất phản hồi. Edge đạt cả ba chi nhánh. Còn nghiệm thu camera thiết bị thật.
 
 <!-- TASK P2-03 END -->
 

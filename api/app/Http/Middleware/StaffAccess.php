@@ -37,8 +37,19 @@ class StaffAccess
         if ($action === 'admin.inventory.transfers.locations') {
             $action = 'admin.inventory.transfers.store';
         }
+        // Resolving a shortage requires both dispatch and cash permissions at this order's branch.
+        if ($action === 'admin.deliveries.resolve') {
+            $cash = fn ($q) => $q->where('permissions.code', 'admin.cod_settlements.store');
+            $globalCash = $user->globalRoles()->where('scope_type', 'global')
+                ->where(fn ($q) => $q->where('roles.code', 'chain_admin')->orWhereHas('permissions', $cash))->exists();
+            if (! $globalCash) {
+                $branches = $user->branchUsers()->onDuty()->whereHas('roles', fn ($q) => $q->where('scope_type', 'branch')->whereHas('permissions', $cash))->pluck('branch_id');
+                abort_unless(Delivery::whereKey($request->route('deliveryId'))
+                    ->whereHas('order', fn ($q) => $q->whereIn('branch_id', $branches))->exists(), 403);
+            }
+        }
         $action = match ($action) {
-            'admin.deliveries.staff' => 'admin.deliveries.assign',
+            'admin.deliveries.manage','admin.deliveries.proof','admin.deliveries.resolve','admin.deliveries.staff' => 'admin.deliveries.assign',
             'admin.orders.answer','admin.orders.pack' => 'admin.orders.status',
             'admin.returns.proof' => 'admin.returns.index',
             'admin.branches.variants.history' => 'admin.branches.variants.prices',

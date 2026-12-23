@@ -26,6 +26,8 @@ use App\Http\Controllers\Customer\CartController as CustomerCartController;
 use App\Http\Controllers\Customer\CatalogController as CustomerCatalogController;
 use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
 use App\Http\Controllers\Customer\ProfileAndAddressController as CustomerProfileController;
+use App\Http\Controllers\ShipperDeliveryController as Trip;
+use App\Http\Controllers\ShipperSessionController as Shift;
 use App\Http\Middleware\ApiSession;
 use App\Http\Middleware\StaffAccess;
 use Illuminate\Support\Facades\Route;
@@ -69,6 +71,16 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/mobile/refresh', [CustomerAuthController::class, 'refresh'])->middleware('throttle:60,1,refresh')->name('customer.auth.mobile_refresh');
     });
 
+    foreach (['challenge', 'login', 'refresh'] as $op) {
+        Route::post("shipper/$op", [Shift::class, $op])->middleware("throttle:15,1,shipper-$op");
+    }
+    Route::middleware(Shift::class)->group(function () {
+        Route::match(['get', 'post'], 'shipper/shift', [Shift::class, 'shift']);
+        Route::post('shipper/device', [Shift::class, 'device']);
+        Route::post('shipper/logout', [Shift::class, 'logout']);
+        Route::get('deliveries/{deliveryId?}', [Trip::class, 'index']);
+        Route::post('deliveries/{deliveryId}/{action}', [Trip::class, 'change'])->whereIn('action', ['claim', 'release', 'issues', 'complete'])->middleware('throttle:30,1,trip');
+    });
     Route::middleware(ApiSession::class)->group(function (): void {
         Route::get('/me', [CustomerAuthController::class, 'me'])->name('customer.me');
         Route::post('/auth/revoke-group', [CustomerAuthController::class, 'revokeGroup'])->middleware('throttle:5,1')->name('customer.sessions.group');
@@ -245,6 +257,9 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/refunds', [AdminOrderController::class, 'storeRefund'])->name('refunds.store');
         Route::get('/deliveries/staff', [AdminOrderController::class, 'staff'])->name('deliveries.staff');
         Route::get('/deliveries', [AdminOrderController::class, 'deliveries'])->name('deliveries.index');
+        Route::get('/deliveries/{deliveryId}/proof', [Trip::class, 'proof'])->name('deliveries.proof');
+        Route::post('/deliveries/{deliveryId}/resolve', [Trip::class, 'resolve'])->name('deliveries.resolve');
+        Route::post('/deliveries/{deliveryId}/{action}', [Trip::class, 'change'])->whereIn('action', ['offer', 'handover', 'retry', 'return', 'receive', 'approve', 'reject'])->name('deliveries.manage');
         Route::post('/deliveries/{deliveryId}/assign', [AdminOrderController::class, 'assignShipper'])->name('deliveries.assign');
         Route::post('/cod-settlements', [AdminOrderController::class, 'storeCodSettlement'])->name('cod_settlements.store');
 

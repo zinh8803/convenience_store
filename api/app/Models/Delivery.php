@@ -26,6 +26,9 @@ class Delivery extends Model
     protected function casts(): array
     {
         return [
+            'offered_at' => 'datetime',
+            'version' => 'integer',
+            'shipper_shift_id' => 'integer',
             'scheduled_at' => 'datetime',
             'picked_up_at' => 'datetime',
             'delivered_at' => 'datetime',
