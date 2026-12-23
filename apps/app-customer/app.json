@@ -1,6 +1,7 @@
 {
   "expo": {
-    "name": "app-customer",
+    "name": "FreshMart",
+    "scheme": "freshmart",
     "slug": "app-customer",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -20,6 +21,20 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-notifications",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Chọn ảnh cho yêu cầu trả hàng",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      "expo-image"
+    ]
   }
 }

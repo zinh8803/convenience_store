@@ -43,10 +43,16 @@ class OrderController extends ApiController
         $customer = $this->profileService->getOrEnsureCustomerProfile($user);
         $idempotencyKey = $request->header('Idempotency-Key');
 
+        $data = $request->validated();
+        if ($request->attributes->get('customer_mobile')) {
+            abort_unless(is_string($idempotencyKey) && trim($idempotencyKey) !== '', 422, 'Thiếu mã yêu cầu.');
+            $data['channel'] = 'customer_app';
+            $data['quote_token'] = $request->validate(['quote_token' => 'required|string|max:4096'])['quote_token'];
+        }
         $order = $this->checkoutService->placeOrder(
             (int) $customer->id,
             (int) $user->id,
-            $request->validated(),
+            $data,
             is_string($idempotencyKey) ? $idempotencyKey : null
         );
 

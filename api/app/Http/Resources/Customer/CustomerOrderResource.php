@@ -44,6 +44,7 @@ class CustomerOrderResource extends JsonResource
                 'created_at' => $entry->occurred_at?->toIso8601String(),
             ])),
             'state' => $this->status,
+            'refunds' => $this->whenLoaded('payments', fn () => $this->payments->flatMap(fn ($p) => $p->refunds->map(fn ($refund) => $refund->only(['id', 'amount', 'status', 'completed_at'])))->values()),
             'payment_status' => $paidAmount >= $this->grand_total && $this->grand_total > 0 ? 'paid' : 'unpaid',
             'currency' => $this->currency,
             'subtotal_vnd' => $this->subtotal,

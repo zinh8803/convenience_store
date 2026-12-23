@@ -332,6 +332,9 @@ class CartAndCheckoutService
             }
 
             $this->checkVersion($cart, $data);
+            if (isset($data['quote_token'])) {
+                MobileQuote::verify($customerId, $data);
+            }
             $fulfillmentType = (string) ($data['fulfillment_type'] ?? 'delivery');
             $shippingAddress = null;
 
