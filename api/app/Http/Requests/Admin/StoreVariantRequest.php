@@ -8,6 +8,13 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class StoreVariantRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('sku'))) {
+            $this->merge(['sku' => strtoupper(trim($this->input('sku')))]);
+        }
+    }
+
     public function authorize(): bool
     {
         return true;

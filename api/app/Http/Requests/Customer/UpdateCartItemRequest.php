@@ -19,6 +19,8 @@ class UpdateCartItemRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'version' => ['sometimes', 'integer', 'min:1'],
+            'note' => ['nullable', 'string', 'max:255'],
             'quantity' => ['required', 'numeric', 'min:0'],
         ];
     }

@@ -68,7 +68,7 @@ export function ProductCard({
           if (e.key === 'Enter') onOpenDetail(sku)
         }}
       >
-        <img src={cover} alt={sku.name} loading="lazy" />
+        <img src={cover || undefined} alt={sku.name} loading="lazy" />
         {discountPct > 0 && (
           <span className="product-sale-tag">-{discountPct}%</span>
         )}

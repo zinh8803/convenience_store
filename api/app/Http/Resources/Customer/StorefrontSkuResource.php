@@ -20,7 +20,12 @@ class StorefrontSkuResource extends JsonResource
     {
         return [
             'id' => (string) $this->id,
+            'specifications' => $this->product->specifications,
             'sku' => $this->sku,
+            'category_ids' => $this->product->categories->pluck('id')->map(fn ($id) => (string) $id),
+            'category_name' => $this->product->categories->pluck('name')->join(', '),
+            'brand_name' => $this->product->brand?->name ?? '',
+            'barcode' => $this->barcodes->first()?->barcode ?? '',
             'name' => $this->name,
             'price_vnd' => (int) ($this->getAttribute('effective_price_vnd') ?? $this->default_price),
             'default_price_vnd' => (int) $this->default_price,

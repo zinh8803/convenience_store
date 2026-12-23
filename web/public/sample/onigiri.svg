@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280" width="400" height="280">
+    <rect width="400" height="280" fill="#F2F5F3" />
+
+        <path d="M200 58 L286 202 Q292 214 278 214 L122 214 Q108 214 114 202 Z" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="3" />
+        <circle cx="200" cy="126" r="20" fill="#FB7185" opacity="0.85" />
+        <rect x="156" y="152" width="88" height="62" rx="4" fill="#111827" />
+        <rect x="166" y="164" width="68" height="18" rx="3" fill="#0B5D46" />
+        <line x1="176" y1="173" x2="224" y2="173" stroke="#FFFFFF" stroke-width="2.5" />
+
+    <text x="380" y="264" font-family="system-ui, -apple-system, sans-serif" font-size="10" font-weight="600" fill="#9CA3AF" text-anchor="end">FreshMart</text>
+  </svg>

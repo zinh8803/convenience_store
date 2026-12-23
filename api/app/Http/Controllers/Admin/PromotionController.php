@@ -13,6 +13,7 @@ use App\Http\Resources\Admin\PromotionResource;
 use App\Services\Admin\PromotionAndCrmService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class PromotionController extends ApiController
 {
@@ -59,5 +60,31 @@ class PromotionController extends ApiController
         $coupon = $this->promotionService->createCoupon($request->validated());
 
         return $this->created(new CouponResource($coupon));
+    }
+
+    public function updateCoupon(Request $request, string $id): JsonResponse
+    {
+        $data = $request->validate([
+            'usage_limit' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:2147483647'],
+            'usage_limit_per_customer' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:2147483647'],
+            'status' => ['sometimes', 'in:active,inactive'],
+        ]);
+        abort_unless($data, 422, 'Cần chọn trạng thái hoặc hạn mức.');
+
+        return $this->ok(new CouponResource($this->promotionService->updateCoupon($id, $data)));
+    }
+
+    public function destroyCoupon(string $id): Response
+    {
+        $this->promotionService->removeCoupon($id);
+
+        return $this->noContent();
+    }
+
+    public function destroyPromotion(string $id): Response
+    {
+        $this->promotionService->removePromotion($id);
+
+        return $this->noContent();
     }
 }

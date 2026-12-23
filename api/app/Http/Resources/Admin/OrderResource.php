@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Admin;
 
+use App\Models\Order;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * @mixin \App\Models\Order
+ * @mixin Order
  */
 class OrderResource extends JsonResource
 {
@@ -20,8 +21,11 @@ class OrderResource extends JsonResource
         return [
             'id' => (string) $this->id,
             'order_number' => $this->order_number,
+            'support_requests' => $this->supportRequests,
+            'packed_at' => $this->packed_at,
             'branch_id' => (string) $this->branch_id,
             'customer_id' => $this->customer_id !== null ? (string) $this->customer_id : null,
+            'cashier_shift_id' => $this->cashier_shift_id,
             'channel' => $this->channel,
             'fulfillment_type' => $this->fulfillment_type,
             'status' => $this->status,

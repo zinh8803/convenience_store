@@ -22,6 +22,14 @@ class ApiSession
 
     public function handle(Request $request, Closure $next): Response
     {
+        $response = $this->authenticateSession($request, $next);
+        $response->headers->set('Cache-Control', 'private, no-store');
+
+        return $response;
+    }
+
+    private function authenticateSession(Request $request, Closure $next): Response
+    {
         if ($request->bearerToken() === null) {
             // Apply cookie encryption, session startup and CSRF only to browser requests.
             return (new Pipeline(app()))->send($request)

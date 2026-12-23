@@ -20,10 +20,21 @@ export function CmsNewsPage({ slug }: { slug?: string }) {
     currentUser,
     selectedBranch,
     branchSkus,
+    currentCart,
     setCartItemQuantity,
+    mutate,
     submitPostComment,
   } = useStore()
   const [selectedCatId, setSelectedCatId] = useState<string>('all')
+  function report(id: string) {
+    const reason = window.prompt('Lý do báo cáo bình luận')
+    if (reason?.trim())
+      void mutate(
+        'comments/' + id + '/report',
+        { method: 'POST', body: { reason } },
+        'Đã gửi báo cáo',
+      )
+  }
   const [commentText, setCommentText] = useState('')
   const [replyToId, setReplyToId] = useState<string | null>(null)
 
@@ -31,6 +42,12 @@ export function CmsNewsPage({ slug }: { slug?: string }) {
 
   if (slug) {
     const post = publishedPosts.find((p) => p.slug === slug)
+    if (!post && !db.newsReady)
+      return (
+        <div role="status" className="page-shell">
+          Đang tải bài viết…
+        </div>
+      )
     if (!post) {
       return (
         <div className="page-shell">
@@ -55,10 +72,12 @@ export function CmsNewsPage({ slug }: { slug?: string }) {
       .map((p) => p.trim())
       .filter((p) => p.length > 0)
 
-    const relatedPosts = publishedPosts
-      .filter((p) => p.id !== post.id)
-      .slice(0, 3)
-    const featuredSkus = branchSkus.slice(0, 3)
+    const relatedPosts = publishedPosts.filter((p) => p.id !== post.id).slice(0, 3)
+    const featuredSkus = post.featured_variant_ids?.length
+      ? post.featured_variant_ids.flatMap((id) =>
+          branchSkus.filter((s) => String(s.id) === String(id) && s.is_active_at_branch !== false),
+        )
+      : branchSkus.slice(0, 3)
 
     return (
       <div className="page-shell">
@@ -67,9 +86,7 @@ export function CmsNewsPage({ slug }: { slug?: string }) {
           <ChevronRight size={13} />
           <AppLink to="/tin-tuc">Tin tức & Ưu đãi</AppLink>
           <ChevronRight size={13} />
-          <span style={{ color: 'var(--ink-800)', fontWeight: 500 }}>
-            {post.category.name}
-          </span>
+          <span style={{ color: 'var(--ink-800)', fontWeight: 500 }}>{post.category.name}</span>
         </nav>
 
         <div className="article-layout">
@@ -208,8 +225,19 @@ export function CmsNewsPage({ slug }: { slug?: string }) {
                           </div>
                         </div>
 
-                        <p style={{ margin: '7px 0 8px', fontSize: '0.88rem', color: 'var(--ink-800)' }}>
-                          {cm.content}
+                        <p
+                          style={{
+                            margin: '7px 0 8px',
+                            fontSize: '0.88rem',
+                            color: 'var(--ink-800)',
+                          }}
+                        >
+                          {cm.content}{' '}
+                          {currentUser && (
+                            <button className="btn btn-ghost btn-sm" onClick={() => report(cm.id)}>
+                              Báo cáo
+                            </button>
+                          )}
                         </p>
 
                         {currentUser && (
@@ -217,9 +245,7 @@ export function CmsNewsPage({ slug }: { slug?: string }) {
                             type="button"
                             className="btn btn-sm btn-ghost"
                             style={{ padding: '3px 8px', fontSize: '0.76rem' }}
-                            onClick={() =>
-                              setReplyToId(replyToId === cm.id ? null : cm.id)
-                            }
+                            onClick={() => setReplyToId(replyToId === cm.id ? null : cm.id)}
                           >
                             <CornerDownRight size={12} />
                             <span>{replyToId === cm.id ? 'Hủy trả lời' : 'Trả lời'}</span>
@@ -251,7 +277,15 @@ export function CmsNewsPage({ slug }: { slug?: string }) {
                                   </span>
                                 </div>
                                 <div style={{ marginTop: 3, color: 'var(--ink-700)' }}>
-                                  {rep.content}
+                                  {rep.content}{' '}
+                                  {currentUser && (
+                                    <button
+                                      className="btn btn-ghost btn-sm"
+                                      onClick={() => report(rep.id)}
+                                    >
+                                      Báo cáo
+                                    </button>
+                                  )}
                                 </div>
                               </div>
                             ))}
@@ -265,9 +299,9 @@ export function CmsNewsPage({ slug }: { slug?: string }) {
 
               {post.allow_comments && (
                 <form
-                  onSubmit={(e) => {
+                  onSubmit={async (e) => {
                     e.preventDefault()
-                    if (submitPostComment(post.id, commentText, replyToId)) {
+                    if (await submitPostComment(post.id, commentText, replyToId)) {
                       setCommentText('')
                       setReplyToId(null)
                     }
@@ -298,7 +332,11 @@ export function CmsNewsPage({ slug }: { slug?: string }) {
                       onChange={(e) => setCommentText(e.target.value)}
                     />
                   </div>
-                  <button type="submit" className="btn btn-primary btn-sm">
+                  <button
+                    disabled={!currentUser || commentText.trim().length < 2}
+                    type="submit"
+                    className="btn btn-primary btn-sm"
+                  >
                     Gửi bình luận
                   </button>
                 </form>
@@ -324,6 +362,7 @@ export function CmsNewsPage({ slug }: { slug?: string }) {
               </p>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {!featuredSkus.length && <p>Sản phẩm trong bài chưa bán tại chi nhánh này.</p>}
                 {featuredSkus.map((sku) => {
                   const avail = parseAvailableQty(sku.available_qty)
                   return (
@@ -338,7 +377,7 @@ export function CmsNewsPage({ slug }: { slug?: string }) {
                       }}
                     >
                       <img
-                        src={sku.product.images[0]?.file_path ?? ''}
+                        src={sku.product.images[0]?.file_path}
                         alt={sku.name}
                         style={{
                           width: 52,
@@ -362,7 +401,15 @@ export function CmsNewsPage({ slug }: { slug?: string }) {
                         >
                           {sku.name}
                         </div>
-                        <div className="tabular" style={{ fontSize: '0.81rem', fontWeight: 700, color: 'var(--brand)', marginTop: 2 }}>
+                        <div
+                          className="tabular"
+                          style={{
+                            fontSize: '0.81rem',
+                            fontWeight: 700,
+                            color: 'var(--brand)',
+                            marginTop: 2,
+                          }}
+                        >
                           {formatVnd(sku.price_vnd)}
                         </div>
                       </div>
@@ -370,7 +417,13 @@ export function CmsNewsPage({ slug }: { slug?: string }) {
                         type="button"
                         className="btn btn-sm btn-outline"
                         disabled={avail <= 0}
-                        onClick={() => setCartItemQuantity(sku.id, 1)}
+                        onClick={() =>
+                          setCartItemQuantity(
+                            sku.id,
+                            Number(currentCart.items.find((i) => i.sku_id === sku.id)?.qty ?? 0) +
+                              1,
+                          )
+                        }
                         aria-label={`Thêm ${sku.name}`}
                       >
                         <Plus size={13} />
@@ -396,15 +449,18 @@ export function CmsNewsPage({ slug }: { slug?: string }) {
               </h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {relatedPosts.map((rel) => (
-                  <AppLink
-                    key={rel.id}
-                    to={`/tin-tuc/${rel.slug}`}
-                    style={{ display: 'block' }}
-                  >
+                  <AppLink key={rel.id} to={`/tin-tuc/${rel.slug}`} style={{ display: 'block' }}>
                     <div style={{ fontSize: '0.74rem', color: 'var(--ink-500)', marginBottom: 3 }}>
                       {rel.category.name} · {formatDateVn(rel.published_at)}
                     </div>
-                    <div style={{ fontSize: '0.86rem', fontWeight: 600, color: 'var(--ink-900)', lineHeight: 1.38 }}>
+                    <div
+                      style={{
+                        fontSize: '0.86rem',
+                        fontWeight: 600,
+                        color: 'var(--ink-900)',
+                        lineHeight: 1.38,
+                      }}
+                    >
                       {rel.title}
                     </div>
                   </AppLink>
@@ -473,11 +529,26 @@ export function CmsNewsPage({ slug }: { slug?: string }) {
               />
             </AppLink>
             <div style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem', color: 'var(--ink-500)' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  fontSize: '0.75rem',
+                  color: 'var(--ink-500)',
+                }}
+              >
                 <span className="badge badge-slate">{post.category.name}</span>
                 <span>{formatDateVn(post.published_at)}</span>
               </div>
-              <h2 style={{ margin: 0, fontSize: '1.02rem', color: 'var(--ink-900)', lineHeight: 1.38 }}>
+              <h2
+                style={{
+                  margin: 0,
+                  fontSize: '1.02rem',
+                  color: 'var(--ink-900)',
+                  lineHeight: 1.38,
+                }}
+              >
                 <AppLink to={`/tin-tuc/${post.slug}`}>{post.title}</AppLink>
               </h2>
               <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--ink-600)', flex: 1 }}>

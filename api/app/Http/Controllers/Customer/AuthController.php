@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\ApiController;
 use App\Http\Middleware\ApiSession;
+use App\Http\Middleware\StaffAccess;
 use App\Http\Requests\Customer\LoginRequest;
 use App\Http\Requests\Customer\RefreshTokenRequest;
 use App\Http\Requests\Customer\RegisterCustomerRequest;
@@ -16,6 +17,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 
 class AuthController extends ApiController
 {
@@ -95,9 +97,25 @@ class AuthController extends ApiController
     {
         $user = $this->requireUser($request);
         $customer = $this->authService->getOrEnsureCustomerProfile($user);
+        $global = $user->globalRoles()->where('scope_type', 'global')->with('permissions')->get();
+        $assignments = $user->branchUsers()->onDuty()->whereHas('roles')->with('roles.permissions')->get();
+        $grants = $assignments->map(function ($assignment) {
+            $roles = $assignment->roles->where('scope_type', 'branch');
+            $permissions = $roles->flatMap->permissions->pluck('code')->intersect(StaffAccess::BRANCH_ACTIONS);
+            if ($roles->contains('code', 'shipper') || $permissions->contains('admin.deliveries.assign')) {
+                $permissions->push('admin.deliveries.index');
+            }
+
+            return ['branch_id' => (string) $assignment->branch_id, 'permissions' => $permissions->unique()->values()];
+        });
 
         return $this->ok([
             'user_id' => (string) $user->id,
+            'session_id' => (string) $request->attributes->get('auth_session_id'),
+            'global_roles' => $global->pluck('code'),
+            'permissions' => $global->flatMap->permissions->pluck('code')->unique()->values(),
+            'branch_ids' => $grants->pluck('branch_id'),
+            'branch_grants' => $grants,
             'display_name' => $user->name,
             'email' => $user->email,
             'phone' => $user->phone,
@@ -117,6 +135,21 @@ class AuthController extends ApiController
         $this->authService->revokeMySession($this->requireUserId($request), $id);
 
         return $this->noContent();
+    }
+
+    public function revokeGroup(Request $request): Response
+    {
+        $data = $request->validate(['password' => 'required|string', 'scope' => 'required|in:others,all']);
+        $user = $this->requireUser($request);
+        abort_unless(Hash::check($data['password'], $user->password_hash), 422, 'Mật khẩu không chính xác.');
+        $current = $request->attributes->get('auth_session_id');
+        foreach ($user->authSessions()->whereNull('revoked_at')->get() as $session) {
+            if ((string) $session->id !== (string) $current) {
+                $this->authService->revokeMySession($user->id, $session->id);
+            }
+        }
+
+        return $data['scope'] === 'all' ? $this->logout($request) : $this->noContent();
     }
 
     public function logout(Request $request): Response

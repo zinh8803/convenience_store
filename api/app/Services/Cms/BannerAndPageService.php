@@ -12,6 +12,8 @@ use App\Services\ImageLibrary;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class BannerAndPageService
 {
@@ -48,6 +50,7 @@ class BannerAndPageService
     public function createBanner(array $data): Banner
     {
         return $this->images->saveContent($data, fn (array $fields) => $this->cms->createBanner([
+            'branch_id' => $fields['branch_id'] ?? null,
             'title' => $fields['title'],
             'target_url' => $fields['target_url'] ?? null,
             'placement' => $fields['placement'],
@@ -63,7 +66,15 @@ class BannerAndPageService
      */
     public function updateBanner(int|string $bannerId, array $data): Banner
     {
-        return $this->images->saveContent($data, fn (array $fields) => $this->cms->updateBanner($bannerId, $fields));
+        return DB::transaction(function () use ($bannerId, $data) {
+            $banner = Banner::lockForUpdate()->findOrFail($bannerId);
+            $banner->fill($data);
+            if ($banner->starts_at && $banner->ends_at && $banner->ends_at->lte($banner->starts_at)) {
+                throw ValidationException::withMessages(['ends_at' => ['Thời gian kết thúc phải sau thời gian bắt đầu.']]);
+            }
+
+            return $this->images->saveContent($data, fn (array $fields) => $this->cms->updateBanner($bannerId, $fields));
+        });
     }
 
     public function deleteBanner(int|string $bannerId): void

@@ -24,7 +24,7 @@ class StoreStockCountRequest extends FormRequest
             'items' => ['required', 'array', 'min:1'],
             'items.*.variant_id' => ['required', 'integer', 'exists:product_variants,id'],
             'items.*.lot_id' => ['nullable', 'integer', 'exists:inventory_lots,id'],
-            'items.*.counted_qty' => ['nullable', 'numeric', 'min:0'],
+            'items.*.counted_qty' => ['required', 'numeric', 'min:0', 'decimal:0,3'],
             'items.*.note' => ['nullable', 'string', 'max:255'],
         ];
     }

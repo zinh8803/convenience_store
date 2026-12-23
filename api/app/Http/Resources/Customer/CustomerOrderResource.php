@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Customer;
 
+use App\Models\Order;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * @mixin \App\Models\Order
+ * @mixin Order
  */
 class CustomerOrderResource extends JsonResource
 {
@@ -23,10 +24,24 @@ class CustomerOrderResource extends JsonResource
 
         return [
             'id' => (string) $this->id,
+            'customer_id' => (string) $this->customer_id,
+            'payment_method' => $this->payments->first()?->method,
+            'payment_provider' => $this->payments->first()?->provider,
+            'points_redeemed' => (int) $this->redeemed_points,
             'number' => $this->order_number,
+            'return_cases' => $this->whenLoaded('returns', fn () => $this->returns->map(fn ($case) => $case->only(['return_number', 'reason', 'status']))),
+            'support_requests' => $this->supportRequests,
+            'packed_at' => $this->packed_at,
             'branch_id' => (string) $this->branch_id,
             'channel' => $this->channel,
             'fulfillment_type' => $this->fulfillment_type,
+            'branch_name' => $this->whenLoaded('branch', fn () => $this->branch->name),
+            'timeline' => $this->whenLoaded('statusHistory', fn () => $this->statusHistory->map(fn ($entry) => [
+                'id' => (string) $entry->id,
+                'state' => $entry->to_status,
+                'note' => $entry->reason,
+                'created_at' => $entry->occurred_at?->toIso8601String(),
+            ])),
             'state' => $this->status,
             'payment_status' => $paidAmount >= $this->grand_total && $this->grand_total > 0 ? 'paid' : 'unpaid',
             'currency' => $this->currency,
@@ -41,9 +56,14 @@ class CustomerOrderResource extends JsonResource
             'items' => $this->whenLoaded('items', fn () => $this->items->map(fn ($item) => [
                 'id' => (string) $item->id,
                 'sku_id' => (string) $item->variant_id,
+                'note' => $item->note,
                 'sku' => $item->sku_snapshot,
                 'name' => $item->name_snapshot,
                 'unit' => $item->unit_snapshot,
+                'allows_fraction' => (bool) $item->variant?->unit?->allows_fraction,
+                'returned_qty' => $this->whenLoaded('returns', fn () => $this->returns
+                    ->whereNotIn('status', ['rejected', 'cancelled'])->flatMap->items
+                    ->where('order_item_id', $item->id)->sum('quantity')),
                 'qty' => (string) $item->quantity,
                 'unit_vnd' => $item->unit_price,
                 'discount_vnd' => $item->discount_amount,

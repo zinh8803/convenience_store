@@ -30,6 +30,9 @@ class PublicContentController extends ApiController
         $placement = $request->filled('placement') ? (string) $request->input('placement') : null;
         $homeData = $this->bannerAndPageService->getHomeContent($placement);
 
+        $branch = $request->integer('branch_id');
+        $homeData['banners'] = $homeData['banners']->filter(fn ($banner) => $banner->branch_id === null || (int) $banner->branch_id === $branch)->values();
+
         return $this->ok(new HomeContentResource($homeData));
     }
 

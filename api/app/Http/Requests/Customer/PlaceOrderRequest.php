@@ -19,6 +19,10 @@ class PlaceOrderRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'points' => ['sometimes', 'integer', 'min:0'],
+            'otp' => ['nullable', 'string', 'max:12'],
+            'version' => ['sometimes', 'integer', 'min:1'],
+            'expected_total_vnd' => ['sometimes', 'integer', 'min:0'],
             'cart_id' => ['required', 'integer', 'exists:carts,id'],
             'fulfillment_type' => ['nullable', 'string', 'in:delivery,pickup'],
             'address_id' => ['nullable', 'integer', 'exists:customer_addresses,id'],

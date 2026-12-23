@@ -13,8 +13,13 @@ class Order extends Model
 {
     protected $table = 'orders';
 
+    public function supportRequests(): HasMany
+    {
+        return $this->hasMany(OrderSupportRequest::class);
+    }
+
     protected $fillable = [
-        'order_number',
+        'earn_rate', 'redeemed_points', 'order_number',
         'branch_id',
         'customer_id',
         'created_by',

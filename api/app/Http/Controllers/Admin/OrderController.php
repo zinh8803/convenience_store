@@ -12,9 +12,15 @@ use App\Http\Requests\Admin\TransitionOrderStatusRequest;
 use App\Http\Resources\Admin\DeliveryResource;
 use App\Http\Resources\Admin\OrderResource;
 use App\Http\Resources\Admin\OrderReturnResource;
+use App\Models\BranchUser;
+use App\Models\Order;
+use App\Models\OrderReturn;
+use App\Models\OrderSupportRequest;
 use App\Services\Admin\OrderManagementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrderController extends ApiController
 {
@@ -51,6 +57,33 @@ class OrderController extends ApiController
         return $this->ok(new OrderResource($order));
     }
 
+    public function answer(Request $request, string $id): JsonResponse
+    {
+        $data = $request->validate(['request_id' => 'required|integer', 'reply' => 'required|string|max:500']);
+        $updated = OrderSupportRequest::where('order_id', $id)->whereKey($data['request_id'])->whereNull('reply')
+            ->update(['reply' => $data['reply'], 'answered_by' => $this->requireUserId($request)]);
+        abort_unless($updated, 409, 'Yêu cầu không tồn tại hoặc đã được trả lời.');
+
+        return $this->ok(['id' => $id]);
+    }
+
+    public function pack(Request $request, string $id): JsonResponse
+    {
+        $updated = Order::whereKey($id)->where('status', 'preparing')->whereNull('packed_at')
+            ->update(['packed_at' => now(), 'packed_by' => $this->requireUserId($request)]);
+        abort_unless($updated, 409, 'Đơn đã đóng gói hoặc chưa trong bước soạn hàng.');
+
+        return $this->ok(['id' => $id]);
+    }
+
+    public function proof(string $id): StreamedResponse
+    {
+        $path = OrderReturn::findOrFail($id)->proof_path;
+        abort_unless($path, 404);
+
+        return Storage::disk('local')->response($path, null, ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
+    }
+
     public function returns(Request $request): JsonResponse
     {
         $paginator = $this->orderService->paginateReturns(
@@ -75,10 +108,17 @@ class OrderController extends ApiController
         return $this->created($refund);
     }
 
+    public function staff(Request $request): JsonResponse
+    {
+        $request->validate(['branch_id' => 'required|integer|min:1']);
+
+        return $this->ok(BranchUser::onDuty()->where('branch_id', $request->integer('branch_id'))->whereHas('roles', fn ($q) => $q->where('roles.code', 'shipper'))->with('user:id,name')->get()->map(fn ($s) => ['id' => (string) $s->id, 'name' => $s->user->name]));
+    }
+
     public function deliveries(Request $request): JsonResponse
     {
         $paginator = $this->orderService->paginateDeliveries(
-            $request->only(['branch_id', 'status']),
+            $request->only(['branch_id', 'status']) + ['dispatch_branches' => $request->attributes->get('dispatch_branches'), 'assigned_staff' => $request->attributes->get('assigned_staff')],
             (int) $request->integer('per_page', 20)
         );
 

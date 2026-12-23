@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280" width="400" height="280">
+    <rect width="400" height="280" fill="#F7F4EE" />
+
+        <ellipse cx="200" cy="150" rx="108" ry="42" fill="#D97706" />
+        <ellipse cx="200" cy="144" rx="102" ry="35" fill="#F59E0B" />
+        <path d="M120 144 Q200 120 280 144" stroke="#FEF3C7" stroke-width="8" stroke-linecap="round" fill="none" />
+        <line x1="146" y1="126" x2="162" y2="148" stroke="#B45309" stroke-width="4" stroke-linecap="round" />
+        <line x1="192" y1="122" x2="208" y2="144" stroke="#B45309" stroke-width="4" stroke-linecap="round" />
+        <line x1="238" y1="126" x2="254" y2="148" stroke="#B45309" stroke-width="4" stroke-linecap="round" />
+        <rect x="116" y="156" width="168" height="44" rx="8" fill="#FAF5EB" stroke="#E5E0D5" stroke-width="2" />
+
+    <text x="380" y="264" font-family="system-ui, -apple-system, sans-serif" font-size="10" font-weight="600" fill="#9CA3AF" text-anchor="end">FreshMart</text>
+  </svg>

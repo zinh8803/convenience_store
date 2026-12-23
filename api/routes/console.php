@@ -1,8 +1,53 @@
 <?php
 
+use App\Models\Customer;
+use App\Models\Notification;
+use App\Models\Order;
+use App\Services\Admin\OrderManagementService;
+use App\Services\Customer\OrderLoyalty;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+Artisan::command('store:process', function () {
+    $orders = app(OrderManagementService::class);
+    Order::where('status', 'pending')->whereHas('payments', fn ($q) => $q->where('method', '<>', 'cod')->where('status', 'pending'))
+        ->whereIn('id', DB::table('stock_reservations as r')->join('order_items as i', 'i.id', '=', 'r.order_item_id')
+            ->where('r.status', 'active')->where('r.expires_at', '<=', now())->select('i.order_id'))
+        ->eachById(function ($o) use ($orders) {
+            DB::transaction(function () use ($orders, $o) {
+                $order = Order::lockForUpdate()->findOrFail($o->id);
+                if ($order->status !== 'pending' || $order->payments()->where('status', 'succeeded')->exists()) {
+                    return;
+                }
+                $orders->transitionOrderStatus($order->id, 'cancelled', 'Hết hạn thanh toán', (int) $order->created_by);
+                $order->payments()->where('status', 'pending')->update(['status' => 'expired']);
+            });
+        });
+    DB::table('outbox_events')->where('status', 'pending')->where('aggregate_type', 'order')->where('available_at', '<=', now())
+        ->eachById(function ($row) {
+            DB::transaction(function () use ($row) {
+                $event = DB::table('outbox_events')->where('id', $row->id)->where('status', 'pending')->lockForUpdate()->first();
+                if (! $event) {
+                    return;
+                }
+                $order = Order::with('customer')->find($event->aggregate_id);
+                $labels = ['placed' => 'đã đặt', 'confirmed' => 'đã xác nhận', 'preparing' => 'đang chuẩn bị', 'completed' => 'đã hoàn tất', 'cancelled' => 'đã hủy'];
+                $status = substr($event->event_type, 6);
+                if ($order?->customer?->user_id) {
+                    Notification::create(['user_id' => $order->customer->user_id, 'type' => 'order',
+                        'title' => 'Đơn '.$order->order_number.' '.($labels[$status] ?? $status), 'data' => ['order_id' => $order->id]]);
+                }
+                DB::table('outbox_events')->where('id', $row->id)->update(['status' => 'processed', 'processed_at' => now()]);
+            });
+        });
+});
+Artisan::command('store:tiers', function () {
+    Customer::eachById(fn ($customer) => app(OrderLoyalty::class)->tier($customer->id));
+});
+Schedule::command('store:process')->everyMinute()->withoutOverlapping();
+Schedule::command('store:tiers')->daily()->withoutOverlapping();

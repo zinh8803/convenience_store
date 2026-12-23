@@ -7,14 +7,17 @@ use App\Http\Controllers\Admin\CatalogController as AdminCatalogController;
 use App\Http\Controllers\Admin\CrmController as AdminCrmController;
 use App\Http\Controllers\Admin\ImageController;
 use App\Http\Controllers\Admin\InventoryController as AdminInventoryController;
+use App\Http\Controllers\Admin\MasterDataController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\PosController as AdminPosController;
 use App\Http\Controllers\Admin\PromotionController as AdminPromotionController;
 use App\Http\Controllers\Admin\SetingSystemController as AdminSetingSystemController;
 use App\Http\Controllers\Admin\UserAndRoleController as AdminUserAndRoleController;
+use App\Http\Controllers\Admin\WebOperationsController;
 use App\Http\Controllers\Cms\BannerController as CmsBannerController;
 use App\Http\Controllers\Cms\CommentController as CmsCommentController;
 use App\Http\Controllers\Cms\ContentPageController as CmsContentPageController;
+use App\Http\Controllers\Cms\EditorialController;
 use App\Http\Controllers\Cms\PostCategoryController as CmsPostCategoryController;
 use App\Http\Controllers\Cms\PostController as CmsPostController;
 use App\Http\Controllers\Cms\PublicContentController;
@@ -60,14 +63,15 @@ Route::prefix('v1')->group(function (): void {
     |--------------------------------------------------------------------------
     */
     Route::prefix('auth')->group(function (): void {
-        Route::post('/register', [CustomerAuthController::class, 'register'])->middleware('web')->name('customer.auth.register');
-        Route::post('/web/login', [CustomerAuthController::class, 'login'])->middleware('web')->name('customer.auth.web_login');
-        Route::post('/mobile/login', [CustomerAuthController::class, 'login'])->name('customer.auth.mobile_login');
-        Route::post('/mobile/refresh', [CustomerAuthController::class, 'refresh'])->name('customer.auth.mobile_refresh');
+        Route::post('/register', [CustomerAuthController::class, 'register'])->middleware(['web', 'throttle:10,1,register'])->name('customer.auth.register');
+        Route::post('/web/login', [CustomerAuthController::class, 'login'])->middleware(['web', 'throttle:store-login'])->name('customer.auth.web_login');
+        Route::post('/mobile/login', [CustomerAuthController::class, 'login'])->middleware('throttle:store-login')->name('customer.auth.mobile_login');
+        Route::post('/mobile/refresh', [CustomerAuthController::class, 'refresh'])->middleware('throttle:60,1,refresh')->name('customer.auth.mobile_refresh');
     });
 
     Route::middleware(ApiSession::class)->group(function (): void {
         Route::get('/me', [CustomerAuthController::class, 'me'])->name('customer.me');
+        Route::post('/auth/revoke-group', [CustomerAuthController::class, 'revokeGroup'])->middleware('throttle:5,1')->name('customer.sessions.group');
         Route::post('/auth/logout', [CustomerAuthController::class, 'logout'])->name('customer.auth.logout');
         Route::get('/auth/sessions', [CustomerAuthController::class, 'sessions'])->name('customer.auth.sessions');
         Route::delete('/auth/sessions/{id}', [CustomerAuthController::class, 'revokeSession'])->name('customer.auth.sessions.revoke');
@@ -86,6 +90,12 @@ Route::prefix('v1')->group(function (): void {
         // Customer Comment on CMS Post
         Route::post('/posts/{id}/comments', [PublicContentController::class, 'submitComment'])->name('cms.public.posts.comment');
 
+        Route::post('/comments/{id}/report', [EditorialController::class, 'report'])->name('customer.comments.report');
+
+        Route::post('/me/points/challenge', [WebOperationsController::class, 'challenge'])->middleware('throttle:5,1')->name('customer.points.challenge');
+        Route::get('/me/loyalty', [WebOperationsController::class, 'loyalty'])->name('customer.loyalty');
+        Route::post('/me/deliveries/{id}/event', [WebOperationsController::class, 'delivery'])->name('staff.delivery.event');
+
         // Customer Cart & Checkout
         Route::post('/carts', [CustomerCartController::class, 'open'])->name('customer.carts.open');
         Route::get('/carts/{id}', [CustomerCartController::class, 'show'])->name('customer.carts.show');
@@ -95,8 +105,10 @@ Route::prefix('v1')->group(function (): void {
         // Customer Orders & Returns
         Route::get('/me/orders', [CustomerOrderController::class, 'index'])->name('customer.orders.index');
         Route::post('/orders', [CustomerOrderController::class, 'store'])->name('customer.orders.store');
+        Route::get('/orders/lookup', [CustomerOrderController::class, 'lookup'])->name('customer.orders.lookup');
         Route::get('/orders/{id}', [CustomerOrderController::class, 'show'])->name('customer.orders.show');
         Route::post('/orders/{id}/cancel', [CustomerOrderController::class, 'cancel'])->name('customer.orders.cancel');
+        Route::post('/orders/{id}/support', [CustomerOrderController::class, 'support'])->name('customer.orders.support');
         Route::post('/returns', [CustomerOrderController::class, 'requestReturn'])->name('customer.returns.store');
     });
 
@@ -106,6 +118,10 @@ Route::prefix('v1')->group(function (): void {
     |--------------------------------------------------------------------------
     */
     Route::prefix('cms')->middleware([ApiSession::class, StaffAccess::class])->name('cms.')->group(function (): void {
+        Route::get('/posts/{id}/revisions', [EditorialController::class, 'revisions'])->name('posts.revisions');
+        Route::post('/posts/{id}/revisions/{revision}/restore', [EditorialController::class, 'restore'])->name('posts.restore');
+        Route::get('/reports', [EditorialController::class, 'reports'])->name('reports.index');
+        Route::post('/reports/{id}/resolve', [EditorialController::class, 'resolve'])->name('reports.resolve');
         Route::get('/categories', [CmsPostCategoryController::class, 'index'])->name('categories.index');
         Route::post('/categories', [CmsPostCategoryController::class, 'store'])->name('categories.store');
         Route::patch('/categories/{id}', [CmsPostCategoryController::class, 'update'])->name('categories.update');
@@ -137,6 +153,13 @@ Route::prefix('v1')->group(function (): void {
     |--------------------------------------------------------------------------
     */
     Route::prefix('admin')->middleware([ApiSession::class, StaffAccess::class])->name('admin.')->group(function (): void {
+        Route::get('/sales-report', [WebOperationsController::class, 'report'])->name('sales.report');
+        Route::get('/lot-alerts', [WebOperationsController::class, 'alerts'])->name('inventory.alerts');
+        Route::get('/payments', [WebOperationsController::class, 'payments'])->name('payments.index');
+        Route::post('/payments/{id}/record', [WebOperationsController::class, 'payment'])->name('payments.record');
+        Route::get('/payment-events', [WebOperationsController::class, 'events'])->name('payments.events');
+        Route::post('/returns/{id}/reject', [WebOperationsController::class, 'reject'])->name('returns.reject');
+
         // Branches & Locations
         Route::get('/branches', [AdminBranchController::class, 'index'])->name('branches.index');
         Route::get('/branches/{id}', [AdminBranchController::class, 'show'])->name('branches.show');
@@ -165,10 +188,16 @@ Route::prefix('v1')->group(function (): void {
         // Catalog & Branch Pricing
         Route::get('/brands', [AdminCatalogController::class, 'brands'])->name('brands.index');
         Route::post('/brands', [AdminCatalogController::class, 'storeBrand'])->name('brands.store');
+        Route::patch('/brands/{id}', [MasterDataController::class, 'updateBrand'])->whereNumber('id')->name('brands.update');
+        Route::delete('/brands/{id}', [MasterDataController::class, 'destroy'])->whereNumber('id')->name('brands.destroy');
         Route::get('/categories', [AdminCatalogController::class, 'categories'])->name('categories.index');
         Route::post('/categories', [AdminCatalogController::class, 'storeCategory'])->name('categories.store');
+        Route::patch('/categories/{id}', [MasterDataController::class, 'updateCategory'])->whereNumber('id')->name('categories.update');
+        Route::delete('/categories/{id}', [MasterDataController::class, 'destroy'])->whereNumber('id')->name('categories.destroy');
         Route::get('/units', [AdminCatalogController::class, 'units'])->name('units.index');
         Route::post('/units', [AdminCatalogController::class, 'storeUnit'])->name('units.store');
+        Route::patch('/units/{id}', [MasterDataController::class, 'updateUnit'])->whereNumber('id')->name('units.update');
+        Route::delete('/units/{id}', [MasterDataController::class, 'destroy'])->whereNumber('id')->name('units.destroy');
         Route::get('/resources', [ImageController::class, 'index'])->name('resources.index');
         Route::post('/resources', [ImageController::class, 'store'])->name('resources.store');
         Route::post('/products/{productId}/images', [ImageController::class, 'attach'])->name('products.images.store');
@@ -181,6 +210,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/products/{productId}/variants', [AdminCatalogController::class, 'storeVariant'])->name('products.variants.store');
         Route::put('/branches/{branchId}/variants/{variantId}', [AdminCatalogController::class, 'configureBranchProduct'])->name('branches.variants.configure');
         Route::post('/branches/{branchId}/variants/{variantId}/prices', [AdminCatalogController::class, 'scheduleBranchPrice'])->name('branches.variants.prices');
+        Route::get('/branches/{branchId}/variants/{variantId}/prices', [AdminCatalogController::class, 'prices'])->name('branches.variants.history');
 
         // Purchasing & Inventory
         Route::get('/suppliers', [AdminInventoryController::class, 'suppliers'])->name('suppliers.index');
@@ -192,8 +222,13 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/inventory/documents', [AdminInventoryController::class, 'documents'])->name('inventory.documents.index');
         Route::post('/inventory/documents', [AdminInventoryController::class, 'storeDocument'])->name('inventory.documents.store');
         Route::post('/inventory/documents/{id}/post', [AdminInventoryController::class, 'postDocument'])->name('inventory.documents.post');
+        Route::get('/inventory/transfers/locations', [AdminInventoryController::class, 'transferLocations'])->name('inventory.transfers.locations');
         Route::get('/inventory/transfers', [AdminInventoryController::class, 'transfers'])->name('inventory.transfers.index');
         Route::post('/inventory/transfers', [AdminInventoryController::class, 'storeTransfer'])->name('inventory.transfers.store');
+        Route::post('/inventory/transfers/{id}/dispatch', [AdminInventoryController::class, 'transitionTransfer'])->whereNumber('id')->name('inventory.transfers.dispatch');
+        Route::post('/inventory/transfers/{id}/receive', [AdminInventoryController::class, 'transitionTransfer'])->whereNumber('id')->name('inventory.transfers.receive');
+        Route::post('/inventory/transfers/{id}/resolve', [AdminInventoryController::class, 'transitionTransfer'])->whereNumber('id')->name('inventory.transfers.resolve');
+        Route::post('/inventory/transfers/{id}/cancel', [AdminInventoryController::class, 'transitionTransfer'])->whereNumber('id')->name('inventory.transfers.cancel');
         Route::get('/inventory/stock-counts', [AdminInventoryController::class, 'stockCounts'])->name('inventory.stock_counts.index');
         Route::post('/inventory/stock-counts', [AdminInventoryController::class, 'storeStockCount'])->name('inventory.stock_counts.store');
         Route::post('/inventory/stock-counts/{id}/approve', [AdminInventoryController::class, 'approveStockCount'])->name('inventory.stock_counts.approve');
@@ -202,9 +237,13 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/orders', [AdminOrderController::class, 'index'])->name('orders.index');
         Route::get('/orders/{id}', [AdminOrderController::class, 'show'])->name('orders.show');
         Route::post('/orders/{id}/status', [AdminOrderController::class, 'transitionStatus'])->name('orders.status');
+        Route::post('/orders/{id}/support', [AdminOrderController::class, 'answer'])->name('orders.answer');
+        Route::post('/orders/{id}/pack', [AdminOrderController::class, 'pack'])->name('orders.pack');
         Route::get('/returns', [AdminOrderController::class, 'returns'])->name('returns.index');
+        Route::get('/returns/{id}/proof', [AdminOrderController::class, 'proof'])->name('returns.proof');
         Route::post('/returns/{id}/approve', [AdminOrderController::class, 'approveReturn'])->name('returns.approve');
         Route::post('/refunds', [AdminOrderController::class, 'storeRefund'])->name('refunds.store');
+        Route::get('/deliveries/staff', [AdminOrderController::class, 'staff'])->name('deliveries.staff');
         Route::get('/deliveries', [AdminOrderController::class, 'deliveries'])->name('deliveries.index');
         Route::post('/deliveries/{deliveryId}/assign', [AdminOrderController::class, 'assignShipper'])->name('deliveries.assign');
         Route::post('/cod-settlements', [AdminOrderController::class, 'storeCodSettlement'])->name('cod_settlements.store');
@@ -216,6 +255,10 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/coupons', [AdminPromotionController::class, 'coupons'])->name('coupons.index');
         Route::post('/coupons', [AdminPromotionController::class, 'storeCoupon'])->name('coupons.store');
 
+        Route::patch('/coupons/{id}', [AdminPromotionController::class, 'updateCoupon'])->name('coupons.update');
+        Route::delete('/coupons/{id}', [AdminPromotionController::class, 'destroyCoupon'])->name('coupons.destroy');
+        Route::delete('/promotions/{id}', [AdminPromotionController::class, 'destroyPromotion'])->name('promotions.destroy');
+
         // CRM, Membership & Loyalty
         Route::get('/customers', [AdminCrmController::class, 'customers'])->name('customers.index');
         Route::get('/customers/{id}', [AdminCrmController::class, 'showCustomer'])->name('customers.show');
@@ -224,6 +267,8 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/customers/{customerId}/loyalty/adjust', [AdminCrmController::class, 'adjustLoyaltyPoints'])->name('customers.loyalty.adjust');
         Route::get('/membership-tiers', [AdminCrmController::class, 'membershipTiers'])->name('membership_tiers.index');
         Route::post('/membership-tiers', [AdminCrmController::class, 'storeMembershipTier'])->name('membership_tiers.store');
+        Route::patch('/membership-tiers/{id}', [MasterDataController::class, 'updateMembershipTier'])->whereNumber('id')->name('membership_tiers.update');
+        Route::delete('/membership-tiers/{id}', [MasterDataController::class, 'destroy'])->whereNumber('id')->name('membership_tiers.destroy');
         Route::get('/customer-tags', [AdminCrmController::class, 'tags'])->name('customer_tags.index');
         Route::post('/customer-tags', [AdminCrmController::class, 'storeTag'])->name('customer_tags.store');
 

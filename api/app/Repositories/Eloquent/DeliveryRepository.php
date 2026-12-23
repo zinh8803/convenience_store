@@ -24,6 +24,7 @@ class DeliveryRepository extends BaseRepository implements DeliveryRepositoryInt
     {
         return $this->query()
             ->with(['order.branch', 'order.addresses', 'assignments.branchUser.user', 'codCollections'])
+            ->when(isset($filters['assigned_staff']), fn ($q) => $q->where(fn ($scope) => $scope->whereHas('assignments', fn ($a) => $a->whereNull('ended_at')->whereIn('branch_user_id', $filters['assigned_staff']))->orWhereHas('order', fn ($o) => $o->whereIn('branch_id', $filters['dispatch_branches'] ?? []))))
             ->when(! empty($filters['status']), fn ($q) => $q->where('status', $filters['status']))
             ->when(! empty($filters['branch_id']), function ($q) use ($filters) {
                 $branchId = (int) $filters['branch_id'];

@@ -27,7 +27,7 @@ class StorePromotionRequest extends FormRequest
             'min_order_amount' => ['nullable', 'integer', 'min:0'],
             'starts_at' => ['required', 'date'],
             'ends_at' => ['required', 'date', 'after:starts_at'],
-            'timezone' => ['nullable', 'string', 'max:64'],
+            'timezone' => ['nullable', 'timezone'],
             'priority' => ['nullable', 'integer'],
             'stacking_group' => ['nullable', 'string', 'max:60'],
             'is_stackable' => ['nullable', 'boolean'],

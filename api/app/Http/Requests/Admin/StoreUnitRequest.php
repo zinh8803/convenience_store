@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Admin;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\MasterCodeRequest;
 
-class StoreUnitRequest extends FormRequest
+class StoreUnitRequest extends MasterCodeRequest
 {
     public function authorize(): bool
     {
@@ -18,10 +18,12 @@ class StoreUnitRequest extends FormRequest
      */
     public function rules(): array
     {
+        $patch = $this->isMethod('PATCH');
+
         return [
-            'code' => ['required', 'string', 'max:30', 'unique:units,code'],
-            'name' => ['required', 'string', 'max:80'],
-            'allows_fraction' => ['required', 'boolean'],
+            'code' => [...($patch ? ['sometimes'] : []), 'required', 'string', 'max:30', $this->uniqueCode('units')],
+            'name' => [...($patch ? ['sometimes'] : []), 'required', 'string', 'max:80'],
+            'allows_fraction' => [...($patch ? ['sometimes'] : []), 'required', 'boolean'],
         ];
     }
 }

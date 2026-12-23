@@ -19,6 +19,7 @@ class Banner extends Model
     }
 
     protected $fillable = [
+        'branch_id',
         'title',
         'target_url',
         'placement',

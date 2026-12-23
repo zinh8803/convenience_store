@@ -32,7 +32,7 @@ export function navigateTo(to: string, replace = false): void {
   } else {
     window.history.pushState({}, '', to)
   }
-  window.scrollTo({ top: 0, behavior: 'smooth' })
+  window.scrollTo({ top: 0, behavior: 'instant' })
   window.dispatchEvent(new Event(ROUTE_CHANGE_EVENT))
 }
 

@@ -8,6 +8,20 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class StoreProductRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        $variants = $this->input('variants');
+        if (! is_array($variants)) {
+            return;
+        }
+        foreach ($variants as $i => $variant) {
+            if (is_array($variant) && is_string($variant['sku'] ?? null)) {
+                $variants[$i]['sku'] = strtoupper(trim($variant['sku']));
+            }
+        }
+        $this->merge(['variants' => $variants]);
+    }
+
     public function authorize(): bool
     {
         return true;
@@ -22,6 +36,8 @@ class StoreProductRequest extends FormRequest
             'brand_id' => ['nullable', 'integer', 'exists:brands,id'],
             'name' => ['required', 'string', 'max:180'],
             'slug' => ['required', 'string', 'max:190', 'unique:products,slug'],
+            'specifications' => ['nullable', 'array:ingredients,allergens,packaging,storage'],
+            'specifications.*' => ['nullable', 'string', 'max:1000'],
             'description' => ['nullable', 'string'],
             'status' => ['nullable', 'string', 'in:active,draft,inactive'],
             'category_ids' => ['nullable', 'array'],
@@ -34,7 +50,7 @@ class StoreProductRequest extends FormRequest
             'variants.*.track_lot' => ['nullable', 'boolean'],
             'variants.*.track_expiry' => ['nullable', 'boolean'],
             'variants.*.status' => ['nullable', 'string', 'in:active,inactive'],
-            'variants.*.barcode' => ['nullable', 'string', 'max:100', 'unique:product_barcodes,barcode'],
+            'variants.*.barcode' => ['nullable', 'string', 'max:100', 'distinct', 'unique:product_barcodes,barcode'],
         ];
     }
 }

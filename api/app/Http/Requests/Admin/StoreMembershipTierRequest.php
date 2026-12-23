@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Admin;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\MasterCodeRequest;
 
-class StoreMembershipTierRequest extends FormRequest
+use Illuminate\Validation\Rule;
+
+class StoreMembershipTierRequest extends MasterCodeRequest
 {
     public function authorize(): bool
     {
@@ -18,12 +20,14 @@ class StoreMembershipTierRequest extends FormRequest
      */
     public function rules(): array
     {
+        $patch = $this->isMethod('PATCH');
+
         return [
-            'code' => ['required', 'string', 'max:40', 'unique:membership_tiers,code'],
-            'name' => ['required', 'string', 'max:80'],
-            'rank' => ['required', 'integer', 'min:1', 'unique:membership_tiers,rank'],
-            'minimum_qualified_spend' => ['required', 'integer', 'min:0'],
-            'status' => ['nullable', 'string', 'in:active,inactive'],
+            'code' => [...($patch ? ['sometimes'] : []), 'required', 'string', 'max:40', $this->uniqueCode('membership_tiers')],
+            'name' => [...($patch ? ['sometimes'] : []), 'required', 'string', 'max:80'],
+            'rank' => [...($patch ? ['sometimes'] : []), 'required', 'integer', 'min:1', Rule::unique('membership_tiers', 'rank')->ignore((int) $this->route('id'))],
+            'minimum_qualified_spend' => [...($patch ? ['sometimes'] : []), 'required', 'integer', 'min:0'],
+            'status' => [$patch ? 'sometimes' : 'nullable', 'string', 'in:active,inactive'],
         ];
     }
 }

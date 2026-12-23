@@ -15,6 +15,7 @@ use App\Models\ProductVariant;
 use App\Models\ResourceLink;
 use App\Models\Unit;
 use App\Repositories\Contracts\CatalogRepositoryInterface;
+use App\Services\SellableStock;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
@@ -198,7 +199,7 @@ class CatalogRepository extends BaseRepository implements CatalogRepositoryInter
             ->where('variant_id', $variant->id)
             ->where('starts_at', '<=', $timestamp)
             ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', $timestamp))
-            ->orderByDesc('starts_at')
+            ->orderByDesc('starts_at')->orderByDesc('id')
             ->first();
 
         return $branchPrice !== null ? (int) $branchPrice->price : (int) $variant->default_price;
@@ -211,15 +212,9 @@ class CatalogRepository extends BaseRepository implements CatalogRepositoryInter
             ->whereHas('stockLocation', fn ($q) => $q->where('branch_id', $branchId)
                 ->where('is_sellable', true)
                 ->where('status', 'active'))
-            ->get(['on_hand_qty', 'reserved_qty']);
+            ->get();
+        $pools = SellableStock::pools($balances, $branchId, $variantId);
 
-        $availableThousandths = 0;
-        foreach ($balances as $balance) {
-            $onHand = (int) round(((float) $balance->on_hand_qty) * 1000);
-            $reserved = (int) round(((float) $balance->reserved_qty) * 1000);
-            $availableThousandths += max(0, $onHand - $reserved);
-        }
-
-        return number_format($availableThousandths / 1000, 3, '.', '');
+        return number_format(array_sum(array_column($pools, 'qty')), 3, '.', '');
     }
 }

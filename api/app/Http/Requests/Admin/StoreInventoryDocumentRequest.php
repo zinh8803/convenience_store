@@ -20,7 +20,7 @@ class StoreInventoryDocumentRequest extends FormRequest
     {
         return [
             'code' => ['nullable', 'string', 'max:50', 'unique:inventory_documents,code'],
-            'type' => ['required', 'string', 'in:receipt,return_receipt,adjustment_in,adjustment_out,transfer_out,transfer_in'],
+            'type' => ['required', 'string', 'in:receipt,return_receipt,adjustment_in,adjustment_out'],
             'branch_id' => ['required', 'integer', 'exists:branches,id'],
             'supplier_id' => ['nullable', 'integer', 'exists:suppliers,id'],
             'purchase_order_id' => ['nullable', 'integer', 'exists:purchase_orders,id'],

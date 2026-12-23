@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -28,6 +29,11 @@ class BranchUser extends Model
             'joined_at' => 'datetime',
             'left_at' => 'datetime',
         ];
+    }
+
+    public function scopeOnDuty(Builder $query): void
+    {
+        $query->where('status', 'active')->where('joined_at', '<=', now())->whereNull('left_at');
     }
 
     public function branch(): BelongsTo

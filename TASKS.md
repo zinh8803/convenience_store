@@ -4,3 +4,50 @@
 - [x] PR #2 · Demo, payload, tồn kho, ID đơn và phiếu trả.
 - [x] API · Kho ảnh dùng chung cho sản phẩm, SKU, bài viết và banner.
 - [x] PR #4 · Đồng bộ ảnh SKU, chống gắn trùng và giữ ảnh tĩnh khi rollback.
+
+## Tích hợp Web
+
+- [x] Thay cơ sở dữ liệu trình duyệt và tài khoản demo bằng API Laravel.
+- [x] Nối Web mua hàng, quản trị, kho, CMS và kiểm tra báo giá lúc tạo đơn.
+- [x] Kiểm thử cookie, CSRF, giỏ, đơn, trả hàng và quản trị với SQLite cô lập.
+- [ ] Xác nhận trên MySQL có dữ liệu nghiệp vụ, kiểm tra giao nhận, COD và thanh toán thực tế.
+- [x] Nạp StoreSampleSeeder và kiểm tra danh mục, đăng nhập, đơn khách và quản trị trên MySQL.
+
+## Nghiệm thu CMS và bán hàng
+
+- [x] Đối chiếu Phase 1, kiểm thử Edge và API, ghi nhận kết quả trong handoff/CMS_COMMERCE_QA.md.
+- [x] Chặn đặt SKU đã ngừng bán từ giỏ cũ.
+- [x] Chặn hoàn tất đơn giao tận nơi khi chưa có bằng chứng giao.
+- [x] Phát hiện xung đột phiên bản giỏ.
+- [x] Đồng bộ quy tắc hiển thị phản hồi khi ẩn bình luận cha.
+
+## Bổ sung và kiểm thử Phase 1
+
+- [x] Thêm migration 000017 và 000018, quản trị CMS, banner, phiên bản, trang tĩnh và kiểm duyệt.
+- [x] Mở rộng danh mục, vùng và giờ nhận đơn, tồn theo lô, mã giảm, điểm, thanh toán local, giao nhận, trả hàng và tác vụ nền.
+- [x] Kiểm tra đơn 74.000₫, hoàn 24.000₫, mốc 13 giờ, tranh món cuối, timeout và thu muộn. PHPUnit 36 test với 998 assertions. Web đạt lint, typecheck, 4 test và build. Edge kiểm tra mua hàng và 20 mục Admin.
+- [ ] Hoàn tất các tiêu chí còn mở trong handoff/CMS_COMMERCE_QA.md, gồm sandbox, OTP ngoài local và nghiệm thu theo vai trò.
+
+## Admin, hiệu năng Web và kiểm thử API
+
+- [x] Thiết kế lại dashboard quản trị, điều hướng, lọc và danh sách thu gọn. Kiểm tra Edge desktop và mobile.
+- [x] Tải riêng Admin, giảm gọi API và truy vấn danh mục, đóng gói font local. Web đạt lint, typecheck, 4 test và build.
+- [x] Kiểm thử quyền, phiên, CSRF, giới hạn đăng nhập và danh mục. PHPUnit đạt 41 test, 1.113 assertions. Xem handoff/UI_API_QA.md.
+
+- [x] Kiểm thử thao tác 20 mục Admin trên Edge, phân quyền 3 chi nhánh qua API, sửa lỗi và chạy lại SQLite, MySQL và web. Xem [báo cáo](handoff/ADMIN_20_QA.md).
+
+- [x] CRUD ngành hàng, thương hiệu, đơn vị và hạng thành viên. Phân quyền kho, thanh toán, doanh thu theo chi nhánh và kiểm thử lại 20 mục Admin.
+
+- [x] Tạo 32 tài khoản kiểm thử, 11 vai trò chi nhánh và kiểm tra đăng nhập web, phạm vi quyền trên MySQL local.
+
+- [x] Admin điều chuyển kho liên chi nhánh, xuất và nhận có chứng từ, dữ liệu vận hành mẫu và kiểm thử 32 tài khoản. Xem [kết quả](handoff/TRANSFER_QA.md).
+
+- [x] Nhận điều chuyển nhiều đợt, báo thiếu, mở lại, trả kho gửi, chốt thất thoát. Xác minh 32 tài khoản trên store_data. [Kết quả](handoff/RECEIPT_QA.md).
+
+- [x] Chia phần thiếu theo SKU và lô trong cùng lần đối chiếu, thử 11 vai trò và giữ dữ liệu cũ trên store_data. [Chi tiết](handoff/SPLIT_QA.md).
+
+- [x] Rà soát P1-01 đến P1-17, bổ sung các luồng CMS và bán hàng trên web, kiểm thử theo vai trò tại local. [Báo cáo](handoff/PHASE_ONE_WEB_QA.md).
+
+- [x] Thử Edge và MySQL theo vai trò, sửa tranh lượt ưu đãi và kiểm kê lô, hoàn thiện quản lý mã, kiểm tra gián đoạn worker và đưa web về store_data. [Chi tiết](handoff/PHASE_ONE_MYSQL.md).
+
+- [x] Review PR #5, sửa và kiểm thử hạn lô, cổng thanh toán, đơn vị trả hàng và khóa chống tạo đơn trùng.

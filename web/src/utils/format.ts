@@ -1,5 +1,3 @@
-import { createProductIllustration, type ProductVisualKind } from './productArtwork'
-
 export function formatVnd(amount: number): string {
   const rounded = Math.round(amount)
   return `${rounded.toLocaleString('vi-VN')}₫`
@@ -70,19 +68,4 @@ export function generateUuid(): string {
     const value = char === 'x' ? rand : (rand & 0x3) | 0x8
     return value.toString(16)
   })
-}
-
-export function generateRequestId(): string {
-  return `rq_${Math.random().toString(36).slice(2, 10)}`
-}
-
-export function createArtworkSvg(
-  _legacyIcon: string,
-  title: string,
-  _accentStart?: string,
-  _accentEnd?: string,
-  tag?: string,
-  visualKind: ProductVisualKind = 'editorial_lunch',
-): string {
-  return createProductIllustration(visualKind, tag ?? title.slice(0, 18))
 }

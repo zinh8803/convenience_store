@@ -20,6 +20,7 @@ class ConfigureBranchProductRequest extends FormRequest
     {
         return [
             'is_active' => ['required', 'boolean'],
+            'safety_stock' => ['sometimes', 'numeric', 'min:0'],
             'reorder_point' => ['nullable', 'numeric', 'min:0'],
         ];
     }

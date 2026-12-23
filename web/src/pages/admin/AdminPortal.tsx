@@ -1,1546 +1,1454 @@
+import { exportSales } from './exportSales'
+import { ShipperSelect, PriceHistory } from './Operations'
+import Transfers from './Transfers'
+import { canAct, masterPaths, masterPermission } from './access'
+import './admin.css'
 import {
-  ArrowLeft,
-  Boxes,
-  ClipboardList,
+  type LucideIcon,
+  ArrowRightLeft,
   LayoutDashboard,
-  Lock,
+  ShoppingBag,
+  Truck,
+  Undo2,
+  ChartColumn,
+  Wallet,
+  History,
+  Package,
+  Warehouse,
+  AlarmClock,
+  ClipboardCheck,
+  Shapes,
+  Tag,
+  Ruler,
+  Images,
+  Users,
+  Award,
+  Percent,
+  Ticket,
   Newspaper,
-  Settings2,
+  Folders,
+  FileText,
+  PanelsTopLeft,
+  MessageCircle,
+  Flag,
   Store,
-  TicketPercent,
+  Contact,
+  UserRound,
+  ShieldCheck,
+  Clock,
+  Settings,
+  ScrollText,
+  ArrowUpRight,
+  ArrowLeft,
+  Search,
+  ChevronRight,
+  Menu,
+  X,
+  RefreshCw,
 } from 'lucide-react'
-import { useState } from 'react'
-import {
-  canStaffManageBranch,
-  getNextAllowedAdminStates,
-} from '../../services/storeGateway'
+import { Editor, RecordTools, type RecordData, type LotChoice } from './RecordTools'
+import { useDeferredValue, useEffect, useState } from 'react'
+import { list, message } from '../../data/storeData'
 import { useStore } from '../../state/storeContext'
-import type { CouponRecord } from '../../types/domain'
-import { formatDateTimeVn, formatDateVn, formatVnd } from '../../utils/format'
-import { useRouterLocation } from '../../utils/router'
-import { AppLink, OrderStateBadge, TierBadge } from '../../ui/atoms/Primitives'
+import { AppLink } from '../../ui/atoms/Primitives'
 import { ToastViewport } from '../../ui/molecules/Controls'
-import { DemoIntegrationBar } from '../../ui/organisms/ModalsAndDrawers'
+import { useRouterLocation } from '../../utils/router'
+import { formatVnd } from '../../utils/format'
 
-export function AdminPortal() {
-  const {
-    db,
-    currentUser,
-    switchDemoAccount,
-    adminTransitionOrderState,
-    adminSettleOrderCod,
-    adminReviewReturnRequest,
-    adminUpdateBranchSku,
-    adminReceiveInventoryLot,
-    adminToggleBranchOnline,
-    adminCreateCmsPost,
-    adminTogglePostPublish,
-    adminModerateComment,
-    adminCreateCoupon,
-    adminAdjustCustomerPoints,
-    adminUpsertSystemSetting,
-  } = useStore()
-  const { location } = useRouterLocation()
+const pages = {
+  dashboard: ['Tổng quan', 'admin/orders'],
+  orders: ['Đơn hàng', 'admin/orders'],
+  deliveries: ['Giao hàng và COD', 'admin/deliveries'],
+  returns: ['Trả hàng', 'admin/returns'],
+  branches: ['Chi nhánh', 'admin/branches'],
+  transfers: ['Điều chuyển kho', 'admin/inventory/transfers'],
+  catalog: ['Giá bán và tồn kho', 'admin/inventory/balances'],
+  sales: ['Doanh thu', 'admin/sales-report'],
+  alerts: ['Cảnh báo hạn dùng', 'admin/lot-alerts'],
+  counts: ['Kiểm kê', 'admin/inventory/stock-counts'],
+  payments: ['Thanh toán', 'admin/payments'],
+  paymentEvents: ['Sự kiện thanh toán', 'admin/payment-events'],
+  staff: ['Phân công', 'admin/branch-users'],
+  roles: ['Vai trò', 'admin/roles'],
+  products: ['Sản phẩm', 'admin/products'],
+  groups: ['Ngành hàng', 'admin/categories'],
+  brands: ['Thương hiệu', 'admin/brands'],
+  units: ['Đơn vị', 'admin/units'],
+  resources: ['Kho ảnh', 'admin/resources'],
+  tiers: ['Hạng thành viên', 'admin/membership-tiers'],
+  sections: ['Chuyên mục', 'cms/categories'],
+  banners: ['Banner', 'cms/banners'],
+  pages: ['Trang tĩnh', 'cms/pages'],
+  reports: ['Báo cáo vi phạm', 'cms/reports'],
+  cms: ['Bài viết', 'cms/posts'],
+  comments: ['Bình luận', 'cms/comments'],
+  promotions: ['Khuyến mãi', 'admin/promotions'],
+  coupons: ['Mã giảm giá', 'admin/coupons'],
+  customers: ['Khách hàng', 'admin/customers'],
+  users: ['Nhân viên', 'admin/users'],
+  shifts: ['Ca bán hàng', 'admin/pos/shifts'],
+  system: ['Cấu hình', 'admin/settings'],
+  logs: ['Nhật ký', 'admin/audit-logs'],
+} as const
+type Page = keyof typeof pages
+type Row = RecordData & {
+  id: string
+  name?: string
+  key?: string
+  value_json?: unknown
+  status?: string
+  content?: string
+  title?: string
+  branch_id?: string
+  order_number?: string
+  return_number?: string
+  code?: string
+  full_name?: string
+  email?: string
+  action?: string
+  reason?: string
+  address?: string
+  grand_total_vnd?: number
+  branch?: { name: string }
+  customer?: { full_name: string }
+  variant?: { name: string; default_price_vnd: number; track_lot?: boolean; track_expiry?: boolean }
+  lot_balances?: LotChoice[]
+  stock_location?: { branch_id: string; name: string }
+  stock_location_id?: string
+  order?: { branch_id: string; order_number: string }
+  cod_collections?: Array<{
+    id: string
+    amount: number
+    collector_branch_user_id: string
+    status: string
+  }>
+  variant_id?: string
+  available_qty?: string
+  items?: {
+    name_snapshot: string
+    quantity: string
+    note?: string
+    reservations?: { lot?: { lot_code: string; expires_at?: string }; quantity: string }[]
+  }[]
+  support_requests?: { id: string; message: string; reply?: string }[]
+  packed_at?: string
+  cancel_reason?: string
+  channel?: string
+  cashier_shift_id?: string
+  discount_type?: string
+  discount_value?: number
+  placed_at?: string
+  created_at?: string
+  opened_at?: string
+}
+const transitions: Record<string, string[]> = {
+  pending: ['confirmed', 'cancelled'],
+  confirmed: ['preparing', 'completed', 'cancelled'],
+  preparing: ['completed', 'cancelled'],
+}
+const states: Record<string, string> = {
+  cancelled: 'Đã hủy',
+  confirmed: 'Đã xác nhận',
+  preparing: 'Đang chuẩn bị',
+  succeeded: 'Thành công',
+  rejected: 'Từ chối',
+  assigned: 'Đã phân công',
+  failed: 'Thất bại',
+  expired: 'Hết hạn',
+  delivered: 'Đã giao',
+  picked_up: 'Đã lấy hàng',
+  returned: 'Đã trả hàng',
+  processed: 'Đã xử lý',
+  refund_required: 'Chờ hoàn tiền',
+  mismatch: 'Sai số tiền',
+  counting: 'Đang đếm',
+}
+const labels: Record<string, string> = {
+  confirmed: 'Xác nhận',
+  preparing: 'Chuẩn bị',
+  completed: 'Hoàn tất',
+  cancelled: 'Hủy đơn',
+  pending: 'Chờ xác nhận',
+  requested: 'Chờ duyệt',
+  active: 'Hoạt động',
+  inactive: 'Tạm dừng',
+  published: 'Đã đăng',
+  review: 'Chờ duyệt',
+  draft: 'Bản nháp',
+  archived: 'Lưu trữ',
+  approved: 'Đã duyệt',
+  hidden: 'Đã ẩn',
+}
 
-  const [branchFilter, setBranchFilter] = useState<string>('all')
-  const [selectedCatalogBranchId, setSelectedCatalogBranchId] = useState<string>('1')
-  const [editingSkuId, setEditingSkuId] = useState<string | null>(null)
-  const [editListPrice, setEditListPrice] = useState<number>(40000)
-  const [editPromoPrice, setEditPromoPrice] = useState<string>('')
-  const [editPromoBadge, setEditPromoBadge] = useState<string>('')
-  const [editAvailQty, setEditAvailQty] = useState<number>(20)
-
-  const [lotSkuId, setLotSkuId] = useState<string>('120')
-  const [lotCode, setLotCode] = useState<string>('LOT-NEW-20261221')
-  const [lotQty, setLotQty] = useState<number>(20)
-  const [lotCost, setLotCost] = useState<number>(21000)
-  const [lotExpiry, setLotExpiry] = useState<string>('2026-12-28')
-
-  const [postTitle, setPostTitle] = useState('')
-  const [postExcerpt, setPostExcerpt] = useState('')
-  const [postContent, setPostContent] = useState('')
-  const [postCatId, setPostCatId] = useState('pc-1')
-
-  const [cpCode, setCpCode] = useState('')
-  const [cpDesc, setCpDesc] = useState('')
-  const [cpType, setCpType] = useState<'percent' | 'fixed'>('percent')
-  const [cpVal, setCpVal] = useState<number>(10)
-  const [cpMax, setCpMax] = useState<number>(20000)
-  const [cpMin, setCpMin] = useState<number>(50000)
-  const [cpTier, setCpTier] = useState<CouponRecord['required_tier']>(null)
-
-  const [settingKey, setSettingKey] = useState('loyalty.point_value_vnd')
-  const [settingVal, setSettingVal] = useState('500')
-
-  if (!currentUser || currentUser.audience !== 'ADMIN_WEB') {
-    return (
-      <div className="page-shell" style={{ maxWidth: 620 }}>
-        <div className="card card-pad" style={{ textAlign: 'center', padding: '40px 28px' }}>
-          <div
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 10,
-              background: 'var(--sale-soft)',
-              color: 'var(--sale)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginBottom: 12,
-            }}
-          >
-            <Lock size={20} />
-          </div>
-          <h1 style={{ margin: '0 0 8px', fontSize: '1.22rem', color: 'var(--ink-900)' }}>
-            Khu vực dành cho Nhân sự Quản trị
-          </h1>
-          <p style={{ margin: '0 0 20px', fontSize: '0.87rem', color: 'var(--ink-600)' }}>
-            Tài khoản hiện tại không có quyền truy cập phân hệ điều hành chuỗi và chi nhánh.
-          </p>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={() => switchDemoAccount('1')}
-            >
-              Chuyển sang Admin Toàn Chuỗi
-            </button>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => switchDemoAccount('10')}
-            >
-              Chuyển sang Quản lý CN Quận 1
-            </button>
-            <AppLink to="/" className="btn btn-ghost btn-sm">
-              <ArrowLeft size={14} />
-              <span>Về cửa hàng</span>
-            </AppLink>
-          </div>
-        </div>
-        <DemoIntegrationBar />
-        <ToastViewport />
-      </div>
-    )
-  }
-
-  const subPath = location.pathname.replace(/^\/admin\/?/, '') || 'dashboard'
-
-  const adminNav = [
-    { key: 'dashboard', to: '/admin', label: 'Tổng quan', Icon: LayoutDashboard },
-    { key: 'orders', to: '/admin/orders', label: 'Đơn hàng & Giao nhận', Icon: ClipboardList },
-    { key: 'catalog', to: '/admin/catalog', label: 'Giá bán & Lô kho', Icon: Boxes },
-    { key: 'branches', to: '/admin/branches', label: 'Chi nhánh', Icon: Store },
-    { key: 'cms', to: '/admin/cms', label: 'Tin tức & Bình luận', Icon: Newspaper },
-    { key: 'promotions', to: '/admin/promotions', label: 'Khuyến mãi & CRM', Icon: TicketPercent },
-    { key: 'system', to: '/admin/system', label: 'Nhân sự & Cấu hình', Icon: Settings2 },
+function NewRecord({ page }: { page: Page }) {
+  const { mutate } = useStore()
+  const scopes = ['branch_ids', 'variant_ids', 'category_ids', 'membership_tier_ids']
+  const optional = [
+    ...scopes,
+    'max_discount',
+    'min_order_amount',
+    'usage_limit',
+    'usage_limit_per_customer',
   ]
+  const forms: Partial<Record<Page, string[]>> = {
+    branches: ['code', 'name', 'address'],
 
-  const effectiveOrders =
-    branchFilter === 'all'
-      ? db.orders
-      : db.orders.filter((o) => o.branch_id === branchFilter)
-
-  const completedOrders = effectiveOrders.filter((o) => o.state === 'COMPLETED')
-  const refundedTotal = db.returns
-    .filter(
-      (r) =>
-        r.status === 'refunded' &&
-        (branchFilter === 'all' || r.branch_id === branchFilter),
-    )
-    .reduce((s, r) => s + r.refund_vnd, 0)
-
-  const netGoodsRevenue = Math.max(
-    0,
-    completedOrders.reduce(
-      (s, o) => s + Math.max(0, o.total_vnd - o.shipping_fee_vnd),
-      0,
-    ) - refundedTotal,
+    promotions: [
+      'name',
+      'discount_type',
+      'discount_value',
+      'starts_at',
+      'ends_at',
+      'min_order_amount',
+      'max_discount',
+      ...scopes,
+    ],
+    coupons: ['promotion_id', 'code', 'usage_limit', 'usage_limit_per_customer'],
+    system: ['key', 'value'],
+  }
+  const fields = forms[page]
+  if (!fields) return null
+  const names: Record<string, string> = {
+    code: 'Mã',
+    name: 'Tên',
+    address: 'Địa chỉ',
+    title: 'Tiêu đề',
+    slug: 'Đường dẫn ngắn',
+    content: 'Nội dung',
+    discount_value: 'Mức giảm',
+    max_discount: 'Giảm tối đa (₫)',
+    min_order_amount: 'Đơn tối thiểu (₫)',
+    usage_limit: 'Tổng số lượt',
+    usage_limit_per_customer: 'Số lượt mỗi khách',
+    branch_ids: 'ID chi nhánh',
+    variant_ids: 'ID SKU',
+    category_ids: 'ID danh mục',
+    membership_tier_ids: 'ID hạng thành viên',
+    starts_at: 'Bắt đầu',
+    ends_at: 'Kết thúc',
+    promotion_id: 'ID khuyến mãi',
+    key: 'Khóa',
+    value: 'Giá trị',
+  }
+  return (
+    <details className="card card-pad">
+      <summary>{page === 'system' ? 'Lưu cấu hình' : 'Tạo mới'}</summary>
+      <form
+        className="live-form"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          const form = e.currentTarget
+          const body = Object.fromEntries(new FormData(form))
+          for (const field of optional) {
+            const value = String(body[field] ?? '').trim()
+            if (!value) delete body[field]
+            else if (scopes.includes(field))
+              Object.assign(body, { [field]: value.split(/[,\s]+/).map(Number) })
+          }
+          if (page === 'promotions') {
+            Object.assign(body, {
+              status: 'active',
+              is_stackable: !!body.is_stackable,
+              starts_at: new Date(String(body.starts_at)).toISOString(),
+              ends_at: new Date(String(body.ends_at)).toISOString(),
+            })
+            if (body.start && body.end) {
+              const weekdays = body.day ? [Number(body.day)] : [1, 2, 3, 4, 5, 6, 7]
+              Object.assign(body, {
+                time_windows: weekdays.map((weekday) => ({
+                  weekday,
+                  starts_at_local: body.start + ':00',
+                  ends_at_local: body.end + ':00',
+                  ends_next_day: String(body.end) <= String(body.start),
+                })),
+              })
+            }
+            delete body.day
+            delete body.start
+            delete body.end
+          }
+          if (page === 'cms') body.status = 'draft'
+          if (
+            await mutate(
+              pages[page][1],
+              { method: page === 'system' ? 'PUT' : 'POST', body },
+              'Đã lưu',
+            )
+          )
+            form.reset()
+        }}
+      >
+        {page === 'promotions' && (
+          <>
+            <label>
+              Phạm vi giảm
+              <select className="input" name="type">
+                <option value="order_discount">Mã giảm đơn</option>
+                <option value="item_discount">Tự động theo SKU</option>
+                <option value="shipping_discount">Hỗ trợ phí giao</option>
+              </select>
+            </label>
+            <label>
+              <input type="checkbox" name="is_stackable" /> Cho phép cộng dồn với mã
+            </label>
+            <label>
+              Ngày áp dụng
+              <select name="day" className="input">
+                <option value="">Hằng ngày</option>
+                {['Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy', 'Chủ nhật'].map(
+                  (day, i) => (
+                    <option key={day} value={i + 1}>
+                      {day}
+                    </option>
+                  ),
+                )}
+              </select>
+            </label>
+            <label>
+              Từ giờ (Việt Nam)
+              <input className="input" type="time" name="start" required />
+            </label>
+            <label>
+              Đến giờ (trùng giờ bắt đầu là cả ngày)
+              <input className="input" type="time" name="end" required />
+            </label>
+          </>
+        )}
+        {fields.map((f) =>
+          f === 'discount_type' ? (
+            <select key={f} className="input" name={f}>
+              <option value="percent">Phần trăm</option>
+              <option value="fixed">Số tiền</option>
+            </select>
+          ) : (
+            <label key={f}>
+              {names[f]}
+              {f === 'content' ? (
+                <textarea required className="input" name={f} />
+              ) : (
+                <input
+                  className="input"
+                  name={f}
+                  required={!optional.includes(f)}
+                  placeholder={
+                    scopes.includes(f) ? 'Ví dụ 1,2 hoặc để trống cho tất cả' : undefined
+                  }
+                  type={f.endsWith('_at') ? 'datetime-local' : 'text'}
+                />
+              )}
+            </label>
+          ),
+        )}
+        <button className="btn btn-primary">Lưu</button>
+      </form>
+    </details>
   )
+}
 
-  const pendingCodTotal = effectiveOrders
-    .filter((o) => o.delivery && o.delivery.cod_vnd > 0 && !o.delivery.cod_settled)
-    .reduce((s, o) => s + (o.delivery?.cod_vnd ?? 0), 0)
-
-  const pendingComments = db.posts.flatMap((p) =>
-    p.comments
-      .filter((c) => c.status === 'pending')
-      .map((c) => ({ ...c, post_id: p.id, post_title: p.title })),
+const groups: [string, Page[]][] = [
+  [
+    'Điều hành',
+    ['dashboard', 'orders', 'deliveries', 'returns', 'sales', 'payments', 'paymentEvents'],
+  ],
+  [
+    'Hàng hóa',
+    [
+      'products',
+      'catalog',
+      'transfers',
+      'alerts',
+      'counts',
+      'groups',
+      'brands',
+      'units',
+      'resources',
+    ],
+  ],
+  ['Khách hàng', ['customers', 'tiers', 'promotions', 'coupons']],
+  ['Nội dung', ['cms', 'sections', 'pages', 'banners', 'comments', 'reports']],
+  ['Hệ thống', ['branches', 'staff', 'users', 'roles', 'shifts', 'system', 'logs']],
+]
+const icons: Record<Page, LucideIcon> = {
+  dashboard: LayoutDashboard,
+  orders: ShoppingBag,
+  deliveries: Truck,
+  returns: Undo2,
+  sales: ChartColumn,
+  payments: Wallet,
+  paymentEvents: History,
+  products: Package,
+  catalog: Warehouse,
+  transfers: ArrowRightLeft,
+  alerts: AlarmClock,
+  counts: ClipboardCheck,
+  groups: Shapes,
+  brands: Tag,
+  units: Ruler,
+  resources: Images,
+  customers: Users,
+  tiers: Award,
+  promotions: Percent,
+  coupons: Ticket,
+  cms: Newspaper,
+  sections: Folders,
+  pages: FileText,
+  banners: PanelsTopLeft,
+  comments: MessageCircle,
+  reports: Flag,
+  branches: Store,
+  staff: Contact,
+  users: UserRound,
+  roles: ShieldCheck,
+  shifts: Clock,
+  system: Settings,
+  logs: ScrollText,
+}
+const statusColors: Record<string, string> = {
+  pending: '#f2ab42',
+  confirmed: '#5685e9',
+  preparing: '#9474d9',
+  completed: '#0c9777',
+  cancelled: '#e27374',
+}
+function Dashboard({ rows }: { rows: Row[] }) {
+  const [branch, setBranch] = useState('')
+  const [period, setPeriod] = useState('all')
+  const [today] = useState(() => new Date())
+  const branches = [...new Set(rows.map((r) => r.branch?.name).filter(Boolean))]
+  const orders = rows.filter(
+    (r) =>
+      (!branch || r.branch?.name === branch) &&
+      (period === 'all' ||
+        new Date(r.placed_at ?? r.created_at ?? 0).getTime() >=
+          today.getTime() - Number(period) * 86400000),
   )
-
+  const count = (status: string) => orders.filter((o) => o.status === status).length
+  const sum = (list: Row[]) => list.reduce((t, o) => t + Number(o.grand_total_vnd ?? 0), 0)
+  const revenue = sum(orders.filter((o) => o.status === 'completed'))
+  const metrics: [string, string | number, LucideIcon, string][] = [
+    ['Giá trị đơn hoàn tất', formatVnd(revenue), Wallet, 'green'],
+    ['Tổng đơn hàng', orders.length, ShoppingBag, 'blue'],
+    ['Chờ xác nhận', count('pending'), Clock, 'gold'],
+    ['Đang xử lý', count('confirmed') + count('preparing'), Package, 'purple'],
+  ]
+  let progress = 0
+  const pie = Object.entries(statusColors)
+    .map(([key, color]) => {
+      const start = progress
+      progress += (100 * count(key)) / (orders.length || 1)
+      return color + ' ' + start + '% ' + progress + '%'
+    })
+    .join(',')
+  const amounts = branches
+    .filter((b) => !branch || branch === b)
+    .map((name) => ({
+      name,
+      total: sum(orders.filter((o) => o.branch?.name === name && o.status !== 'cancelled')),
+    }))
+    .sort((a, b) => b.total - a.total)
   return (
     <>
-      <div className="admin-shell">
-        <aside className="admin-sidebar">
-          <div className="admin-sidebar-brand">
+      <div className="ops-filters">
+        <select aria-label="Chi nhánh" value={branch} onChange={(e) => setBranch(e.target.value)}>
+          <option value="">Tất cả chi nhánh</option>
+          {branches.map((b) => (
+            <option key={b}>{b}</option>
+          ))}
+        </select>
+        <select aria-label="Thời gian" value={period} onChange={(e) => setPeriod(e.target.value)}>
+          <option value="all">Toàn bộ thời gian</option>
+          <option value="7">7 ngày qua</option>
+          <option value="30">30 ngày qua</option>
+        </select>
+      </div>
+      <div className="ops-metrics">
+        {metrics.map(([title, value, Icon, tone]) => (
+          <div className="ops-panel" key={title}>
+            <i className={tone}>
+              <Icon size={21} />
+            </i>
+            <span>{title}</span>
+            <strong>{value}</strong>
+          </div>
+        ))}
+      </div>
+      <div className="ops-plots">
+        <section className="ops-panel">
+          <h3>Giá trị đơn theo chi nhánh</h3>
+          <small>Không bao gồm đơn đã hủy</small>
+          <div className="ops-bars">
+            {!amounts.length && 'Chưa có đơn hàng'}
+            {amounts.map((b) => (
+              <div key={b.name}>
+                <div>
+                  <span>{b.name}</span>
+                  <b>{formatVnd(b.total)}</b>
+                </div>
+                <div className="ops-track">
+                  <span style={{ width: (100 * b.total) / (amounts[0].total || 1) + '%' }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+        <section className="ops-panel">
+          <h3>Trạng thái đơn hàng</h3>
+          <div className="ops-split">
+            <div
+              className="ops-pie"
+              style={{ background: orders.length ? 'conic-gradient(' + pie + ')' : '#edf1f4' }}
+            >
+              <div>
+                <strong>{orders.length}</strong>đơn hàng
+              </div>
+            </div>
             <div>
-              <div style={{ fontWeight: 800, fontSize: '0.98rem', color: 'var(--ink-900)', letterSpacing: '-0.02em' }}>
-                FRESHMART OPS
-              </div>
-              <div style={{ fontSize: '0.76rem', color: 'var(--ink-500)', marginTop: 2 }}>
-                {currentUser.display_name} ·{' '}
-                {currentUser.is_chain_admin
-                  ? 'Toàn chuỗi'
-                  : `Chi nhánh #${currentUser.branch_ids.join(',')}`}
-              </div>
-            </div>
-          </div>
-
-          <div className="admin-nav-list">
-            {adminNav.map(({ key, to, label, Icon }) => {
-              const active =
-                key === 'dashboard'
-                  ? subPath === 'dashboard'
-                  : subPath.startsWith(key)
-              return (
-                <AppLink
-                  key={key}
-                  to={to}
-                  className={`admin-nav-item ${active ? 'active' : ''}`}
-                >
-                  <Icon size={16} strokeWidth={1.8} />
-                  <span>{label}</span>
-                </AppLink>
-              )
-            })}
-          </div>
-
-          <div style={{ marginTop: 'auto', paddingTop: 12 }}>
-            <AppLink to="/" className="admin-nav-item">
-              <ArrowLeft size={15} />
-              <span>Về trang bán hàng</span>
-            </AppLink>
-          </div>
-        </aside>
-
-        <main className="admin-main">
-          <div
-            className="card card-pad"
-            style={{
-              marginBottom: 20,
-              display: 'flex',
-              flexWrap: 'wrap',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: 12,
-            }}
-          >
-            <div>
-              <div style={{ fontWeight: 700, fontSize: '1.08rem', color: 'var(--ink-900)' }}>
-                Hệ thống Điều hành Cửa hàng
-              </div>
-              <div style={{ fontSize: '0.81rem', color: 'var(--ink-500)', marginTop: 2 }}>
-                Vai trò hiện tại: <strong>{currentUser.role_label}</strong>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: '0.81rem', color: 'var(--ink-600)', fontWeight: 500 }}>
-                Chi nhánh:
-              </span>
-              <select
-                className="select"
-                style={{ width: 230 }}
-                value={branchFilter}
-                onChange={(e) => setBranchFilter(e.target.value)}
-              >
-                <option value="all">Tất cả chi nhánh (4)</option>
-                {db.branches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.code} · {b.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {/* 1. DASHBOARD */}
-          {subPath === 'dashboard' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-              <div className="grid-4">
-                <div className="card card-pad tabular">
-                  <div style={{ fontSize: '0.76rem', color: 'var(--ink-500)', fontWeight: 600 }}>
-                    Doanh thu hàng thuần
-                  </div>
-                  <div style={{ fontSize: '1.42rem', fontWeight: 800, color: 'var(--ink-900)', margin: '6px 0 3px' }}>
-                    {formatVnd(netGoodsRevenue)}
-                  </div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--ink-500)' }}>
-                    Đã trừ hoàn trả ({formatVnd(refundedTotal)})
-                  </div>
+              {Object.entries(statusColors).map(([key, color]) => (
+                <div className="ops-key" key={key}>
+                  <i style={{ background: color }} />
+                  {states[key] ?? labels[key]}
+                  <b>{count(key)}</b>
                 </div>
-
-                <div className="card card-pad tabular">
-                  <div style={{ fontSize: '0.76rem', color: 'var(--ink-500)', fontWeight: 600 }}>
-                    Đơn hàng trực tuyến
-                  </div>
-                  <div style={{ fontSize: '1.42rem', fontWeight: 800, color: 'var(--ink-900)', margin: '6px 0 3px' }}>
-                    {effectiveOrders.length}
-                  </div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--ink-500)' }}>
-                    Hoàn tất: {completedOrders.length} · Đang mở:{' '}
-                    {effectiveOrders.filter((o) => o.state !== 'COMPLETED' && o.state !== 'CANCELLED').length}
-                  </div>
-                </div>
-
-                <div className="card card-pad tabular">
-                  <div style={{ fontSize: '0.76rem', color: 'var(--ink-500)', fontWeight: 600 }}>
-                    COD chờ nộp quỹ
-                  </div>
-                  <div style={{ fontSize: '1.42rem', fontWeight: 800, color: 'var(--warn)', margin: '6px 0 3px' }}>
-                    {formatVnd(pendingCodTotal)}
-                  </div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--ink-500)' }}>
-                    Đối soát riêng theo ca giao
-                  </div>
-                </div>
-
-                <div className="card card-pad tabular">
-                  <div style={{ fontSize: '0.76rem', color: 'var(--ink-500)', fontWeight: 600 }}>
-                    Tác vụ chờ duyệt
-                  </div>
-                  <div style={{ fontSize: '1.42rem', fontWeight: 800, color: 'var(--ink-900)', margin: '6px 0 3px' }}>
-                    {pendingComments.length + db.returns.filter((r) => r.status === 'pending').length}
-                  </div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--ink-500)' }}>
-                    {pendingComments.length} bình luận ·{' '}
-                    {db.returns.filter((r) => r.status === 'pending').length} phiếu trả hàng
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid-2">
-                <section className="card card-pad">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                    <h2 style={{ margin: 0, fontSize: '1rem', color: 'var(--ink-900)' }}>
-                      Đơn hàng gần đây
-                    </h2>
-                    <AppLink to="/admin/orders" className="btn btn-sm btn-outline">
-                      Điều phối đơn
-                    </AppLink>
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    {effectiveOrders.slice(0, 5).map((ord) => (
-                      <div
-                        key={ord.id}
-                        className="tabular"
-                        style={{
-                          padding: '10px 12px',
-                          border: '1px solid var(--border)',
-                          borderRadius: 'var(--radius-sm)',
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          gap: 8,
-                          flexWrap: 'wrap',
-                        }}
-                      >
-                        <div style={{ fontSize: '0.84rem' }}>
-                          <strong style={{ color: 'var(--ink-900)' }}>#{ord.number}</strong> · {ord.customer_name}
-                          <div style={{ color: 'var(--ink-500)', fontSize: '0.76rem', marginTop: 2 }}>
-                            {ord.branch_name} · {formatVnd(ord.total_vnd)} ({ord.payment_method})
-                          </div>
-                        </div>
-                        <OrderStateBadge state={ord.state} />
-                      </div>
-                    ))}
-                  </div>
-                </section>
-
-                <section className="card card-pad">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                    <h2 style={{ margin: 0, fontSize: '1rem', color: 'var(--ink-900)' }}>
-                      Theo dõi lô hàng FEFO
-                    </h2>
-                    <AppLink to="/admin/catalog" className="btn btn-sm btn-outline">
-                      Quản lý kho
-                    </AppLink>
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    {db.inventoryLots.slice(0, 4).map((lot) => (
-                      <div
-                        key={lot.id}
-                        className="tabular"
-                        style={{
-                          padding: '10px 12px',
-                          border: '1px solid var(--border)',
-                          borderRadius: 'var(--radius-sm)',
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          gap: 8,
-                          fontSize: '0.83rem',
-                        }}
-                      >
-                        <div>
-                          <strong style={{ color: 'var(--ink-900)' }}>{lot.lot_code}</strong> · {lot.sku_name}
-                          <div style={{ fontSize: '0.75rem', color: 'var(--ink-500)', marginTop: 2 }}>
-                            {lot.branch_name} · Tồn: {lot.on_hand_qty} (Giữ: {lot.reserved_qty}) · HSD:{' '}
-                            {formatDateVn(lot.expires_at)}
-                          </div>
-                        </div>
-                        <span
-                          className={`badge ${lot.status === 'near_expiry' ? 'badge-amber' : 'badge-emerald'}`}
-                        >
-                          {lot.status === 'near_expiry' ? 'Cận hạn' : 'Đạt chuẩn'}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              </div>
-            </div>
-          )}
-
-          {/* 2. ĐƠN HÀNG & ĐỔI TRẢ */}
-          {subPath.startsWith('orders') && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-              <section className="card card-pad">
-                <h2 style={{ margin: '0 0 6px', fontSize: '1.05rem', color: 'var(--ink-900)' }}>
-                  Xử lý đơn hàng & Đối soát tiền thu hộ (COD)
-                </h2>
-                <p style={{ margin: '0 0 14px', fontSize: '0.82rem', color: 'var(--ink-500)' }}>
-                  Nhân sự chỉ được phép chuyển trạng thái đơn thuộc phạm vi chi nhánh được phân công.
-                </p>
-
-                <div className="table-wrap">
-                  <table className="data-table tabular">
-                    <thead>
-                      <tr>
-                        <th>Mã đơn / Chi nhánh</th>
-                        <th>Khách hàng</th>
-                        <th>Thanh toán</th>
-                        <th>Trạng thái</th>
-                        <th>Giao nhận & COD</th>
-                        <th>Cập nhật</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {effectiveOrders.map((ord) => {
-                        const nextStates = getNextAllowedAdminStates(ord.state)
-                        const hasScope = canStaffManageBranch(currentUser, ord.branch_id)
-                        const branchShippers = db.staff.filter(
-                          (s) =>
-                            s.role_code === 'SHIPPER' &&
-                            (s.branch_id === ord.branch_id || s.branch_id === null),
-                        )
-                        const defaultShipper = branchShippers[0]?.name ?? 'Đỗ Thành Đạt'
-
-                        return (
-                          <tr key={ord.id}>
-                            <td>
-                              <strong style={{ color: 'var(--ink-900)' }}>#{ord.number}</strong>
-                              <div style={{ fontSize: '0.76rem', color: 'var(--ink-500)' }}>
-                                {ord.branch_name}
-                              </div>
-                            </td>
-                            <td>
-                              {ord.customer_name}
-                              <div style={{ fontSize: '0.76rem', color: 'var(--ink-500)' }}>
-                                {ord.customer_phone}
-                              </div>
-                            </td>
-                            <td>
-                              <strong>{formatVnd(ord.total_vnd)}</strong>
-                              <div style={{ fontSize: '0.75rem', color: 'var(--ink-500)' }}>
-                                {ord.payment_method} · {ord.payment_status}
-                              </div>
-                            </td>
-                            <td>
-                              <OrderStateBadge state={ord.state} />
-                            </td>
-                            <td style={{ fontSize: '0.8rem' }}>
-                              {ord.delivery ? (
-                                <>
-                                  <div>
-                                    {ord.delivery.shipper_name} ({ord.delivery.status})
-                                  </div>
-                                  <div style={{ marginTop: 2 }}>
-                                    COD: <strong>{formatVnd(ord.delivery.cod_vnd)}</strong>{' '}
-                                    {ord.delivery.cod_vnd > 0 && (
-                                      <span
-                                        className={`badge ${ord.delivery.cod_settled ? 'badge-emerald' : 'badge-amber'}`}
-                                      >
-                                        {ord.delivery.cod_settled ? 'Đã nộp' : 'Chưa nộp'}
-                                      </span>
-                                    )}
-                                  </div>
-                                </>
-                              ) : (
-                                <span style={{ color: 'var(--ink-400)' }}>Chưa phân công</span>
-                              )}
-                            </td>
-                            <td>
-                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                                {nextStates.map((st) => (
-                                  <button
-                                    key={st}
-                                    type="button"
-                                    className={`btn btn-sm ${st === 'CANCELLED' || st === 'DELIVERY_EXCEPTION' ? 'btn-danger' : 'btn-primary'}`}
-                                    title={hasScope ? '' : 'Ngoài phạm vi chi nhánh được phân công'}
-                                    onClick={() =>
-                                      adminTransitionOrderState(
-                                        ord.id,
-                                        st,
-                                        undefined,
-                                        defaultShipper,
-                                      )
-                                    }
-                                  >
-                                    {st}
-                                  </button>
-                                ))}
-
-                                {ord.delivery &&
-                                  ord.delivery.cod_vnd > 0 &&
-                                  !ord.delivery.cod_settled &&
-                                  ord.state === 'COMPLETED' && (
-                                    <button
-                                      type="button"
-                                      className="btn btn-sm btn-outline"
-                                      onClick={() => adminSettleOrderCod(ord.id)}
-                                    >
-                                      Xác nhận nộp COD
-                                    </button>
-                                  )}
-                              </div>
-                            </td>
-                          </tr>
-                        )
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-
-              <section className="card card-pad">
-                <h2 style={{ margin: '0 0 12px', fontSize: '1.05rem', color: 'var(--ink-900)' }}>
-                  Yêu cầu đổi / trả hàng
-                </h2>
-                <div className="table-wrap">
-                  <table className="data-table tabular">
-                    <thead>
-                      <tr>
-                        <th>Mã phiếu / Đơn gốc</th>
-                        <th>Khách hàng & Lý do</th>
-                        <th>Sản phẩm trả</th>
-                        <th>Tiền hoàn</th>
-                        <th>Trạng thái</th>
-                        <th>Xử lý</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {db.returns.map((ret) => (
-                        <tr key={ret.id}>
-                          <td>
-                            <strong>#{ret.id}</strong>
-                            <div style={{ fontSize: '0.76rem', color: 'var(--ink-500)' }}>
-                              #{ret.order_number}
-                            </div>
-                          </td>
-                          <td>
-                            <strong>{ret.customer_name}</strong>
-                            <div style={{ fontSize: '0.78rem', color: 'var(--ink-600)' }}>
-                              {ret.reason}
-                            </div>
-                          </td>
-                          <td style={{ fontSize: '0.8rem' }}>
-                            {ret.items.map((i) => `${i.name} (x${i.qty})`).join(', ')}
-                          </td>
-                          <td>
-                            <strong>{formatVnd(ret.refund_vnd)}</strong>
-                          </td>
-                          <td>
-                            <span
-                              className={`badge ${
-                                ret.status === 'refunded'
-                                  ? 'badge-emerald'
-                                  : ret.status === 'rejected'
-                                    ? 'badge-red'
-                                    : 'badge-amber'
-                              }`}
-                            >
-                              {ret.status}
-                            </span>
-                          </td>
-                          <td>
-                            {ret.status === 'pending' ? (
-                              <div style={{ display: 'flex', gap: 6 }}>
-                                <button
-                                  type="button"
-                                  className="btn btn-sm btn-primary"
-                                  onClick={() => adminReviewReturnRequest(ret.id, true)}
-                                >
-                                  Duyệt hoàn tiền
-                                </button>
-                                <button
-                                  type="button"
-                                  className="btn btn-sm btn-danger"
-                                  onClick={() => adminReviewReturnRequest(ret.id, false)}
-                                >
-                                  Từ chối
-                                </button>
-                              </div>
-                            ) : (
-                              <span style={{ fontSize: '0.78rem', color: 'var(--ink-500)' }}>
-                                {ret.reviewed_by}
-                              </span>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-            </div>
-          )}
-
-          {/* 3. CATALOG & KHO FEFO */}
-          {subPath.startsWith('catalog') && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-              <section className="card card-pad">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
-                  <div>
-                    <h2 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--ink-900)' }}>
-                      Giá bán & Tồn kho theo Chi nhánh
-                    </h2>
-                    <div style={{ fontSize: '0.8rem', color: 'var(--ink-500)' }}>
-                      Thay đổi sẽ được áp dụng ngay trên trang mua hàng của chi nhánh tương ứng.
-                    </div>
-                  </div>
-
-                  <select
-                    className="select"
-                    style={{ width: 250 }}
-                    value={selectedCatalogBranchId}
-                    onChange={(e) => setSelectedCatalogBranchId(e.target.value)}
-                  >
-                    {db.branches.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="table-wrap">
-                  <table className="data-table tabular">
-                    <thead>
-                      <tr>
-                        <th>Sản phẩm</th>
-                        <th>Giá niêm yết</th>
-                        <th>Giá ưu đãi</th>
-                        <th>Tồn bán được</th>
-                        <th>Trạng thái</th>
-                        <th>Thao tác</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {db.baseSkus.map((sku) => {
-                        const ov = db.branchOverrides.find(
-                          (o) =>
-                            o.branch_id === selectedCatalogBranchId &&
-                            o.sku_id === sku.id,
-                        )
-                        if (!ov) return null
-                        const isEditing = editingSkuId === sku.id
-
-                        return (
-                          <tr key={sku.id}>
-                            <td>
-                              <strong style={{ color: 'var(--ink-900)' }}>{sku.name}</strong>
-                              <div style={{ fontSize: '0.75rem', color: 'var(--ink-500)' }}>
-                                {sku.sku} · {sku.barcode}
-                              </div>
-                            </td>
-                            <td>
-                              {isEditing ? (
-                                <input
-                                  type="number"
-                                  className="input tabular"
-                                  style={{ width: 104 }}
-                                  value={editListPrice}
-                                  onChange={(e) =>
-                                    setEditListPrice(Number.parseInt(e.target.value, 10) || 0)
-                                  }
-                                />
-                              ) : (
-                                formatVnd(ov.list_price_vnd)
-                              )}
-                            </td>
-                            <td>
-                              {isEditing ? (
-                                <div style={{ display: 'flex', gap: 6 }}>
-                                  <input
-                                    type="number"
-                                    className="input tabular"
-                                    style={{ width: 96 }}
-                                    placeholder="Không giảm"
-                                    value={editPromoPrice}
-                                    onChange={(e) => setEditPromoPrice(e.target.value)}
-                                  />
-                                  <input
-                                    className="input"
-                                    style={{ width: 120 }}
-                                    placeholder="Nhãn"
-                                    value={editPromoBadge}
-                                    onChange={(e) => setEditPromoBadge(e.target.value)}
-                                  />
-                                </div>
-                              ) : ov.promo_price_vnd ? (
-                                <span style={{ color: 'var(--sale)', fontWeight: 600 }}>
-                                  {formatVnd(ov.promo_price_vnd)}
-                                </span>
-                              ) : (
-                                '—'
-                              )}
-                            </td>
-                            <td>
-                              {isEditing ? (
-                                <input
-                                  type="number"
-                                  className="input tabular"
-                                  style={{ width: 80 }}
-                                  value={editAvailQty}
-                                  onChange={(e) =>
-                                    setEditAvailQty(Number.parseInt(e.target.value, 10) || 0)
-                                  }
-                                />
-                              ) : (
-                                <strong>
-                                  {ov.available_qty} {sku.unit.name.toLowerCase()}
-                                </strong>
-                              )}
-                            </td>
-                            <td>
-                              <span
-                                className={`badge ${ov.is_active ? 'badge-emerald' : 'badge-slate'}`}
-                              >
-                                {ov.is_active ? 'Đang bán' : 'Tạm ẩn'}
-                              </span>
-                            </td>
-                            <td>
-                              {isEditing ? (
-                                <div style={{ display: 'flex', gap: 6 }}>
-                                  <button
-                                    type="button"
-                                    className="btn btn-sm btn-primary"
-                                    onClick={() => {
-                                      const promoNum = editPromoPrice.trim()
-                                        ? Number.parseInt(editPromoPrice, 10)
-                                        : null
-                                      const ok = adminUpdateBranchSku(
-                                        selectedCatalogBranchId,
-                                        sku.id,
-                                        {
-                                          listPriceVnd: editListPrice,
-                                          promoPriceVnd: promoNum,
-                                          promoBadge: promoNum
-                                            ? editPromoBadge || 'Giá ưu đãi'
-                                            : null,
-                                          availableQty: editAvailQty,
-                                          isActive: ov.is_active,
-                                        },
-                                      )
-                                      if (ok) setEditingSkuId(null)
-                                    }}
-                                  >
-                                    Lưu
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="btn btn-sm btn-outline"
-                                    onClick={() => setEditingSkuId(null)}
-                                  >
-                                    Hủy
-                                  </button>
-                                </div>
-                              ) : (
-                                <button
-                                  type="button"
-                                  className="btn btn-sm btn-outline"
-                                  onClick={() => {
-                                    setEditingSkuId(sku.id)
-                                    setEditListPrice(ov.list_price_vnd)
-                                    setEditPromoPrice(
-                                      ov.promo_price_vnd ? String(ov.promo_price_vnd) : '',
-                                    )
-                                    setEditPromoBadge(ov.promo_badge ?? '')
-                                    setEditAvailQty(ov.available_qty)
-                                  }}
-                                >
-                                  Chỉnh sửa
-                                </button>
-                              )}
-                            </td>
-                          </tr>
-                        )
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-
-              <div className="grid-2">
-                <section className="card card-pad">
-                  <h2 style={{ margin: '0 0 12px', fontSize: '1.02rem', color: 'var(--ink-900)' }}>
-                    Nhập lô hàng mới (FEFO)
-                  </h2>
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault()
-                      adminReceiveInventoryLot({
-                        branchId: selectedCatalogBranchId,
-                        skuId: lotSkuId,
-                        lotCode,
-                        qty: lotQty,
-                        costVnd: lotCost,
-                        expiresAt: lotExpiry,
-                      })
-                    }}
-                  >
-                    <div className="field-group">
-                      <label className="field-label">Sản phẩm</label>
-                      <select
-                        className="select"
-                        value={lotSkuId}
-                        onChange={(e) => setLotSkuId(e.target.value)}
-                      >
-                        {db.baseSkus.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.sku} · {s.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="grid-2">
-                      <div className="field-group">
-                        <label className="field-label">Mã lô</label>
-                        <input
-                          className="input"
-                          value={lotCode}
-                          onChange={(e) => setLotCode(e.target.value)}
-                        />
-                      </div>
-                      <div className="field-group">
-                        <label className="field-label">Hạn sử dụng</label>
-                        <input
-                          type="date"
-                          className="input"
-                          value={lotExpiry}
-                          onChange={(e) => setLotExpiry(e.target.value)}
-                        />
-                      </div>
-                    </div>
-                    <div className="grid-2">
-                      <div className="field-group">
-                        <label className="field-label">Số lượng nhập</label>
-                        <input
-                          type="number"
-                          className="input tabular"
-                          min={1}
-                          value={lotQty}
-                          onChange={(e) =>
-                            setLotQty(Number.parseInt(e.target.value, 10) || 1)
-                          }
-                        />
-                      </div>
-                      <div className="field-group">
-                        <label className="field-label">Giá vốn đơn vị (VND)</label>
-                        <input
-                          type="number"
-                          className="input tabular"
-                          value={lotCost}
-                          onChange={(e) =>
-                            setLotCost(Number.parseInt(e.target.value, 10) || 0)
-                          }
-                        />
-                      </div>
-                    </div>
-                    <button type="submit" className="btn btn-primary btn-sm">
-                      Xác nhận nhập kho
-                    </button>
-                  </form>
-                </section>
-
-                <section className="card card-pad">
-                  <h2 style={{ margin: '0 0 12px', fontSize: '1.02rem', color: 'var(--ink-900)' }}>
-                    Lô hàng đang lưu kho
-                  </h2>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    {db.inventoryLots.map((lot) => (
-                      <div
-                        key={lot.id}
-                        className="tabular"
-                        style={{
-                          padding: '10px 12px',
-                          border: '1px solid var(--border)',
-                          borderRadius: 'var(--radius-sm)',
-                          fontSize: '0.82rem',
-                        }}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                          <strong style={{ color: 'var(--ink-900)' }}>
-                            {lot.lot_code} · {lot.sku_code}
-                          </strong>
-                          <span
-                            className={`badge ${lot.status === 'near_expiry' ? 'badge-amber' : 'badge-emerald'}`}
-                          >
-                            HSD: {formatDateVn(lot.expires_at)}
-                          </span>
-                        </div>
-                        <div style={{ color: 'var(--ink-600)', marginTop: 3 }}>
-                          {lot.branch_name} · Tồn thực: <strong>{lot.on_hand_qty}</strong> · Đang giữ:{' '}
-                          <strong>{lot.reserved_qty}</strong> · Giá vốn: {formatVnd(lot.cost_vnd)}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              </div>
-            </div>
-          )}
-
-          {/* 4. CHI NHÁNH */}
-          {subPath.startsWith('branches') && (
-            <div className="grid-2">
-              {db.branches.map((branch) => (
-                <section key={branch.id} className="card card-pad">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <span className="badge badge-slate">{branch.code}</span>
-                      <span
-                        className={`badge ${branch.online_enabled ? 'badge-emerald' : 'badge-amber'}`}
-                      >
-                        {branch.online_enabled ? 'Nhận đơn Online' : 'Tạm ngưng Online'}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      className={`btn btn-sm ${branch.online_enabled ? 'btn-danger' : 'btn-primary'}`}
-                      onClick={() =>
-                        adminToggleBranchOnline(
-                          branch.id,
-                          !branch.online_enabled,
-                          'Tạm ngưng nhận đơn để kiểm kê định kỳ',
-                        )
-                      }
-                    >
-                      {branch.online_enabled ? 'Tạm ngưng đơn' : 'Mở nhận đơn'}
-                    </button>
-                  </div>
-
-                  <h3 style={{ margin: '12px 0 4px', fontSize: '1.02rem', color: 'var(--ink-900)' }}>
-                    {branch.name}
-                  </h3>
-                  <div style={{ fontSize: '0.84rem', color: 'var(--ink-600)' }}>
-                    {branch.address} · {branch.phone}
-                  </div>
-                  <div className="tabular" style={{ fontSize: '0.81rem', color: 'var(--ink-500)', marginTop: 8 }}>
-                    {branch.delivery_zones
-                      .map(
-                        (z) =>
-                          `${z.name}: phí ${formatVnd(z.fee_vnd)}, tối thiểu ${formatVnd(z.min_order_vnd)}`,
-                      )
-                      .join(' · ')}
-                  </div>
-                </section>
               ))}
             </div>
+          </div>
+        </section>
+      </div>
+      <section className="ops-panel">
+        <div className="ops-between">
+          <h3>Đơn hàng gần đây</h3>
+          <AppLink to="/admin/orders">
+            Xem tất cả <ArrowUpRight size={16} />
+          </AppLink>
+        </div>
+        {!orders.length ? (
+          <p>Không có đơn trong khoảng đã chọn.</p>
+        ) : (
+          <div className="ops-table">
+            <table>
+              <thead>
+                <tr>
+                  {[
+                    'Mã đơn',
+                    'Khách hàng',
+                    'Chi nhánh',
+                    'Hình thức',
+                    'Trạng thái',
+                    'Tổng tiền',
+                  ].map((k) => (
+                    <th key={k}>{k}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {orders.slice(0, 8).map((r) => (
+                  <tr key={r.id}>
+                    <td>
+                      <AppLink to={'/admin/orders?q=' + encodeURIComponent(r.order_number ?? '')}>
+                        {r.order_number}
+                      </AppLink>
+                    </td>
+                    <td>{r.customer?.full_name || 'Khách lẻ'}</td>
+                    <td>{r.branch?.name}</td>
+                    <td>{r.fulfillment_type === 'delivery' ? 'Giao hàng' : 'Tại quầy'}</td>
+                    <td>
+                      <span className="ops-status" data-state={r.status}>
+                        {states[r.status ?? ''] ?? labels[r.status ?? ''] ?? r.status}
+                      </span>
+                    </td>
+                    <td>{formatVnd(Number(r.grand_total_vnd))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </>
+  )
+}
+
+function Records({ page }: { page: Page }) {
+  const { db, mutate, currentUser } = useStore()
+  const canUpdateOrder = (r: Row) => canAct(currentUser, 'admin.orders.status', r.branch_id)
+  const [search, setSearch] = useState(
+    () => new URLSearchParams(window.location.search).get('q') ?? '',
+  )
+  const [filter, setFilter] = useState('')
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const [channel, setChannel] = useState('')
+  const [shift, setShift] = useState('')
+  const [branchFilter, setBranchFilter] = useState('')
+  const [limit, setLimit] = useState(15)
+  const [data, setData] = useState<{ rows?: Row[]; error?: string; source?: string }>({})
+  const term = useDeferredValue(search.trim().toLowerCase())
+  const path = pages[page][1]
+  const queryPath = page === 'sales' ? path + '?from=' + from + '&to=' + to : path
+  useEffect(() => {
+    let active = true
+    const timer = setTimeout(() => {
+      list<Row>(queryPath)
+        .then((rows) => {
+          if (active) setData({ rows, source: queryPath })
+        })
+        .catch((e) => {
+          if (active) setData({ error: message(e) })
+        })
+    }, 0)
+    return () => {
+      clearTimeout(timer)
+      active = false
+    }
+  }, [queryPath, db])
+  if (data.error) return <p role="alert">{data.error}</p>
+  if (!data.rows)
+    return (
+      <div className="ops-loading" role="status">
+        Đang tải…
+      </div>
+    )
+  if (page === 'dashboard') return <Dashboard rows={data.rows} />
+  const statuses = [...new Set(data.rows.map((r) => r.status).filter(Boolean))]
+  const scoped = [
+    'orders',
+    'catalog',
+    'sales',
+    'alerts',
+    'counts',
+    'payments',
+    'paymentEvents',
+  ].includes(page)
+  const rowBranch = (r: Row) =>
+    String(page === 'sales' ? r.id : (r.stock_location?.branch_id ?? r.branch_id ?? ''))
+  const branches = [...new Set(data.rows.map(rowBranch).filter(Boolean))]
+  const localDay = (s: string) =>
+    new Date(s).toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' })
+  const visible = data.rows.filter(
+    (r) =>
+      (page !== 'orders' ||
+        ((!channel || r.channel === channel) &&
+          (!shift || String(r.cashier_shift_id ?? 'none') === shift) &&
+          (!from || localDay(r.placed_at!) >= from) &&
+          (!to || localDay(r.placed_at!) <= to))) &&
+      (!scoped || !branches.includes(branchFilter) || rowBranch(r) === branchFilter) &&
+      (!filter || filter === r.status) &&
+      (!term || JSON.stringify(r).toLowerCase().includes(term)),
+  )
+  return (
+    <>
+      <div className="ops-tools">
+        <label>
+          <Search size={18} />
+          <input
+            type="search"
+            aria-label="Tìm dữ liệu"
+            placeholder="Tìm theo mã, tên, chi nhánh…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </label>
+        {scoped && branches.length > 1 && (
+          <select
+            aria-label="Lọc chi nhánh"
+            value={branchFilter}
+            onChange={(e) => setBranchFilter(e.target.value)}
+          >
+            <option value="">Mọi chi nhánh được phép</option>
+            {branches.map((id) => (
+              <option key={id} value={id}>
+                {db.branches.find((b) => String(b.id) === id)?.name ?? 'Chi nhánh #' + id}
+              </option>
+            ))}
+          </select>
+        )}
+        {!!statuses.length && (
+          <select
+            aria-label="Trạng thái"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          >
+            <option value="">Mọi trạng thái</option>
+            {statuses.map((s) => (
+              <option key={s} value={s}>
+                {states[s!] ?? labels[s!] ?? s}
+              </option>
+            ))}
+          </select>
+        )}
+        {page === 'orders' && (
+          <>
+            <select
+              aria-label="Kênh bán"
+              value={channel}
+              onChange={(e) => setChannel(e.target.value)}
+            >
+              <option value="">Mọi kênh</option>
+              {[...new Set(data.rows.map((r) => r.channel))].map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+            <select aria-label="Ca bán" value={shift} onChange={(e) => setShift(e.target.value)}>
+              <option value="">Mọi ca</option>
+              {[...new Set(data.rows.map((r) => String(r.cashier_shift_id ?? 'none')))].map((c) => (
+                <option key={c} value={c}>
+                  {c === 'none' ? 'Không gắn ca' : 'Ca #' + c}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+        <span>{visible.length} kết quả</span>
+      </div>
+      {['orders', 'sales'].includes(page) && (
+        <div className="ops-tools">
+          <label>
+            Đặt từ
+            <input
+              type="date"
+              value={from}
+              max={to || undefined}
+              onChange={(e) => {
+                setFrom(e.target.value)
+                if (to && e.target.value > to) setTo('')
+              }}
+            />
+          </label>
+          <label>
+            Đến
+            <input
+              type="date"
+              min={from || undefined}
+              value={to}
+              onChange={(e) => {
+                setTo(e.target.value)
+                if (from && e.target.value && e.target.value < from) setFrom('')
+              }}
+            />
+          </label>
+          {page === 'sales' && (
+            <button
+              className="btn btn-outline"
+              disabled={!visible.length || data.source !== queryPath}
+              onClick={() => exportSales(visible, from, to)}
+            >
+              Xuất CSV
+            </button>
           )}
-
-          {/* 5. CMS TIN TỨC & BÌNH LUẬN */}
-          {subPath.startsWith('cms') && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-              <div className="grid-2">
-                <section className="card card-pad">
-                  <h2 style={{ margin: '0 0 12px', fontSize: '1.04rem', color: 'var(--ink-900)' }}>
-                    Đăng bài viết mới
-                  </h2>
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault()
-                      if (!postTitle.trim() || !postContent.trim()) return
-                      const ok = adminCreateCmsPost({
-                        title: postTitle,
-                        excerpt: postExcerpt || postContent.slice(0, 110),
-                        content: postContent,
-                        categoryId: postCatId,
-                        publishNow: true,
-                      })
-                      if (ok) {
-                        setPostTitle('')
-                        setPostExcerpt('')
-                        setPostContent('')
-                      }
-                    }}
-                  >
-                    <div className="field-group">
-                      <label className="field-label">Chuyên mục</label>
-                      <select
-                        className="select"
-                        value={postCatId}
-                        onChange={(e) => setPostCatId(e.target.value)}
-                      >
-                        {db.postCategories.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="field-group">
-                      <label className="field-label">Tiêu đề</label>
-                      <input
-                        className="input"
-                        placeholder="Nhập tiêu đề bài viết..."
-                        value={postTitle}
-                        onChange={(e) => setPostTitle(e.target.value)}
-                      />
-                    </div>
-                    <div className="field-group">
-                      <label className="field-label">Tóm tắt ngắn</label>
-                      <input
-                        className="input"
-                        value={postExcerpt}
-                        onChange={(e) => setPostExcerpt(e.target.value)}
-                      />
-                    </div>
-                    <div className="field-group">
-                      <label className="field-label">Nội dung chi tiết</label>
-                      <textarea
-                        className="textarea"
-                        rows={4}
-                        value={postContent}
-                        onChange={(e) => setPostContent(e.target.value)}
-                      />
-                    </div>
-                    <button type="submit" className="btn btn-primary btn-sm">
-                      Xuất bản bài viết
-                    </button>
-                  </form>
-                </section>
-
-                <section className="card card-pad">
-                  <h2 style={{ margin: '0 0 12px', fontSize: '1.04rem', color: 'var(--ink-900)' }}>
-                    Kiểm duyệt bình luận ({pendingComments.length} chờ duyệt)
-                  </h2>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    {db.posts.flatMap((p) =>
-                      p.comments.map((cm) => (
-                        <div
-                          key={cm.id}
-                          style={{
-                            border: '1px solid var(--border)',
-                            borderRadius: 'var(--radius-sm)',
-                            padding: '11px 13px',
-                            background:
-                              cm.status === 'pending' ? 'var(--warn-soft)' : 'var(--bg-surface)',
-                            fontSize: '0.83rem',
-                          }}
-                        >
-                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
-                            <strong style={{ color: 'var(--ink-900)' }}>
-                              {cm.author_name}{' '}
-                              <span style={{ fontWeight: 400, color: 'var(--ink-500)' }}>
-                                · {p.title.slice(0, 34)}...
-                              </span>
-                            </strong>
-                            <span
-                              className={`badge ${
-                                cm.status === 'approved'
-                                  ? 'badge-emerald'
-                                  : cm.status === 'hidden'
-                                    ? 'badge-red'
-                                    : 'badge-amber'
-                              }`}
-                            >
-                              {cm.status}
-                            </span>
-                          </div>
-                          <div style={{ margin: '6px 0 8px', color: 'var(--ink-700)' }}>
-                            {cm.content}
-                          </div>
-                          <div style={{ display: 'flex', gap: 6 }}>
-                            {cm.status !== 'approved' && (
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-primary"
-                                onClick={() => adminModerateComment(p.id, cm.id, 'approved')}
-                              >
-                                Duyệt
-                              </button>
-                            )}
-                            {cm.status !== 'hidden' && (
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-danger"
-                                onClick={() => adminModerateComment(p.id, cm.id, 'hidden')}
-                              >
-                                Ẩn
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      )),
+        </div>
+      )}
+      <NewRecord page={page} />
+      {page === 'roles' && currentUser?.is_chain_admin && (
+        <Editor path="admin/permissions" spec="name code" title="Tạo mã quyền" />
+      )}
+      {(!masterPaths.includes(path) || canAct(currentUser, masterPermission(path, 'store'))) && (
+        <Editor path={path} />
+      )}
+      {!visible.length && (
+        <div className="ops-panel">
+          {data.rows.length ? 'Không có kết quả phù hợp.' : 'Chưa có dữ liệu.'}
+        </div>
+      )}
+      {visible.slice(0, limit).map((r, i) => {
+        const status = r.status ?? ''
+        const branch = r.stock_location?.branch_id ?? r.branch_id
+        const can = (code: string) => canAct(currentUser, code, branch)
+        const compact = ['products', 'catalog', 'branches', 'orders'].includes(page)
+        const url = path + '/' + r.id
+        return (
+          <article
+            key={page === 'alerts' ? rowBranch(r) + '-' + r.id : (r.id ?? r.key ?? i)}
+            className={compact ? 'ops-record' : 'card card-pad live-form'}
+          >
+            <details
+              open={!compact || (!!term && visible.length === 1)}
+              className={compact ? 'ops-expand' : 'ops-static'}
+            >
+              <summary hidden={!compact}>
+                {page === 'products' && r.images?.[0]?.file_path ? (
+                  <img loading="lazy" src={r.images[0].file_path} width="52" height="46" alt="" />
+                ) : (
+                  <i>
+                    {page === 'orders' ? (
+                      <ShoppingBag size={19} />
+                    ) : page === 'branches' ? (
+                      <Store size={19} />
+                    ) : (
+                      <Package size={19} />
                     )}
-                  </div>
-                </section>
-              </div>
-
-              <section className="card card-pad">
-                <h2 style={{ margin: '0 0 12px', fontSize: '1.04rem', color: 'var(--ink-900)' }}>
-                  Danh sách bài viết
-                </h2>
-                <div className="table-wrap">
-                  <table className="data-table">
-                    <thead>
-                      <tr>
-                        <th>Tiêu đề</th>
-                        <th>Chuyên mục</th>
-                        <th>Trạng thái</th>
-                        <th>Thao tác</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {db.posts.map((p) => (
-                        <tr key={p.id}>
-                          <td>
-                            <strong style={{ color: 'var(--ink-900)' }}>{p.title}</strong>
-                            <div style={{ fontSize: '0.75rem', color: 'var(--ink-500)' }}>
-                              /tin-tuc/{p.slug}
-                            </div>
-                          </td>
-                          <td>{p.category.name}</td>
-                          <td>
-                            <span
-                              className={`badge ${p.status === 'published' ? 'badge-emerald' : 'badge-slate'}`}
-                            >
-                              {p.status}
-                            </span>
-                          </td>
-                          <td>
-                            {p.status === 'published' ? (
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-danger"
-                                onClick={() => adminTogglePostPublish(p.id, 'archived')}
-                              >
-                                Gỡ bài
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-primary"
-                                onClick={() => adminTogglePostPublish(p.id, 'published')}
-                              >
-                                Xuất bản
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  </i>
+                )}
+                <div>
+                  <strong>{r.name ?? r.order_number ?? r.variant?.name ?? r.code}</strong>
+                  <small>
+                    {page === 'products'
+                      ? r.variants?.map((v) => v.sku).join(' · ')
+                      : page === 'orders'
+                        ? [r.customer?.full_name, r.branch?.name].filter(Boolean).join(' · ')
+                        : (r.address ?? r.stock_location?.name)}
+                  </small>
                 </div>
-              </section>
-            </div>
-          )}
-
-          {/* 6. KHUYẾN MÃI & CRM */}
-          {subPath.startsWith('promotions') && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-              <div className="grid-2">
-                <section className="card card-pad">
-                  <h2 style={{ margin: '0 0 12px', fontSize: '1.04rem', color: 'var(--ink-900)' }}>
-                    Tạo mã giảm giá mới
-                  </h2>
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault()
-                      if (!cpCode.trim()) return
-                      const ok = adminCreateCoupon({
-                        code: cpCode,
-                        description: cpDesc || `Mã ưu đãi ${cpCode.toUpperCase()}`,
-                        discountType: cpType,
-                        discountValue: cpVal,
-                        maxDiscountVnd: cpMax,
-                        minSubtotalVnd: cpMin,
-                        requiredTier: cpTier,
-                      })
-                      if (ok) {
-                        setCpCode('')
-                        setCpDesc('')
-                      }
-                    }}
-                  >
-                    <div className="grid-2">
-                      <div className="field-group">
-                        <label className="field-label">Mã giảm giá</label>
+                <b>
+                  {page === 'orders'
+                    ? formatVnd(Number(r.grand_total_vnd))
+                    : page === 'products' && r.variants?.[0]?.default_price_vnd != null
+                      ? (r.variants.length > 1 ? 'Từ ' : '') +
+                        formatVnd(Math.min(...r.variants.map((v) => Number(v.default_price_vnd))))
+                      : page === 'catalog'
+                        ? 'Tồn ' + Number(r.available_qty)
+                        : ''}
+                </b>
+                {status && (
+                  <span className="ops-status" data-state={status}>
+                    {states[status] ?? labels[status] ?? status}
+                  </span>
+                )}
+                <ChevronRight size={18} />
+              </summary>
+              <div className="live-form">
+                <div className="live-row">
+                  <strong>
+                    #{r.id}{' '}
+                    {r.order_number ??
+                      r.order?.order_number ??
+                      r.return_number ??
+                      r.title ??
+                      r.name ??
+                      r.full_name ??
+                      r.variant?.name ??
+                      r.code ??
+                      r.action ??
+                      r.key ??
+                      r.opened_at}
+                  </strong>
+                  {status && (
+                    <span className="ops-status" data-state={status}>
+                      {states[status] ?? labels[status] ?? status}
+                    </span>
+                  )}
+                </div>
+                <div>
+                  {[
+                    r.branch?.name ??
+                      (['payments', 'paymentEvents', 'alerts', 'counts', 'catalog'].includes(
+                        page,
+                      ) && branch
+                        ? (db.branches.find((b) => String(b.id) === String(branch))?.name ??
+                          'Chi nhánh #' + branch)
+                        : undefined),
+                    r.customer?.full_name,
+                    r.placed_at && new Date(r.placed_at).toLocaleString('vi-VN'),
+                    r.fulfillment_type &&
+                      (r.fulfillment_type === 'delivery' ? 'Giao hàng' : 'Tại quầy'),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}{' '}
+                  {r.reason} {r.address} {r.email} {r.stock_location?.name}
+                  {r.available_qty && ' · Có thể bán ' + r.available_qty}
+                  {r.variant && ' · Giá mặc định ' + formatVnd(r.variant.default_price_vnd)}
+                  {r.discount_value != null &&
+                    (r.discount_type === 'percent'
+                      ? r.discount_value + '%'
+                      : formatVnd(Number(r.discount_value)))}
+                  {r.grand_total_vnd != null && formatVnd(r.grand_total_vnd)}
+                  {r.value_json != null && JSON.stringify(r.value_json)}
+                  {(page === 'comments' || page === 'reports') && r.content}
+                </div>
+                {page === 'orders' && (
+                  <>
+                    {r.cancel_reason && <p>Lý do hủy · {r.cancel_reason}</p>}
+                    {r.packed_at ? (
+                      <p>Đã đóng gói · {new Date(r.packed_at).toLocaleString('vi-VN')}</p>
+                    ) : (
+                      status === 'preparing' &&
+                      canUpdateOrder(r) && (
+                        <button
+                          className="btn btn-outline"
+                          onClick={() => mutate(url + '/pack', { method: 'POST' }, 'Đã đóng gói')}
+                        >
+                          Xác nhận đóng gói
+                        </button>
+                      )
+                    )}
+                    {r.support_requests?.map((q) => (
+                      <section key={q.id}>
+                        <strong>Khách cần hỗ trợ</strong>
+                        <p>{q.message}</p>
+                        {q.reply ? (
+                          <p>Đã trả lời · {q.reply}</p>
+                        ) : (
+                          canUpdateOrder(r) && (
+                            <form
+                              className="live-row"
+                              onSubmit={(e) => {
+                                e.preventDefault()
+                                void mutate(
+                                  url + '/support',
+                                  {
+                                    method: 'POST',
+                                    body: {
+                                      request_id: q.id,
+                                      reply: new FormData(e.currentTarget).get('reply'),
+                                    },
+                                  },
+                                  'Đã trả lời khách',
+                                )
+                              }}
+                            >
+                              <input
+                                className="input"
+                                name="reply"
+                                required
+                                maxLength={500}
+                                placeholder="Phản hồi khách hàng"
+                              />
+                              <button className="btn btn-primary">Trả lời</button>
+                            </form>
+                          )
+                        )}
+                      </section>
+                    ))}
+                  </>
+                )}
+                {page === 'orders' &&
+                  r.items?.map((line, index) => (
+                    <div key={index}>
+                      {line.name_snapshot} × {Number(line.quantity)}{' '}
+                      {line.note && ' · ' + line.note}
+                      {line.reservations
+                        ?.filter((x) => x.lot)
+                        .map((x) => (
+                          <small key={x.lot?.lot_code}>
+                            {' '}
+                            · Lô {x.lot?.lot_code} × {Number(x.quantity)} · HSD{' '}
+                            {x.lot?.expires_at?.slice(0, 10)}
+                          </small>
+                        ))}
+                    </div>
+                  ))}
+                <div className="live-row">
+                  {page === 'deliveries' &&
+                    r.order &&
+                    canAct(currentUser, 'admin.deliveries.assign', r.order.branch_id) &&
+                    ['pending', 'failed'].includes(status) && (
+                      <form
+                        className="live-row"
+                        onSubmit={(e) => {
+                          e.preventDefault()
+                          void mutate(
+                            url + '/assign',
+                            {
+                              method: 'POST',
+                              body: Object.fromEntries(new FormData(e.currentTarget)),
+                            },
+                            'Đã phân công',
+                          )
+                        }}
+                      >
+                        <ShipperSelect branch={String(r.order.branch_id)} />
+                        <button className="btn btn-outline">Giao cho nhân viên</button>
+                      </form>
+                    )}
+                  {r.cod_collections
+                    ?.filter(
+                      (c) =>
+                        c.status === 'collected' &&
+                        canAct(currentUser, 'admin.cod_settlements.store', r.order?.branch_id),
+                    )
+                    .map((c) => (
+                      <form
+                        key={c.id}
+                        className="live-row"
+                        onSubmit={(e) => {
+                          e.preventDefault()
+                          void mutate(
+                            'admin/cod-settlements',
+                            {
+                              method: 'POST',
+                              body: {
+                                branch_id: r.order?.branch_id,
+                                shipper_branch_user_id: c.collector_branch_user_id,
+                                received_amount: new FormData(e.currentTarget).get('amount'),
+                                cod_collection_ids: [c.id],
+                              },
+                            },
+                            'Đã đối soát COD',
+                          )
+                        }}
+                      >
+                        <span>Đã thu {formatVnd(c.amount)}</span>
                         <input
                           className="input"
-                          placeholder="Ví dụ: TET2027"
-                          value={cpCode}
-                          onChange={(e) => setCpCode(e.target.value.toUpperCase())}
-                        />
-                      </div>
-                      <div className="field-group">
-                        <label className="field-label">Hạng áp dụng</label>
-                        <select
-                          className="select"
-                          value={cpTier ?? ''}
-                          onChange={(e) =>
-                            setCpTier(
-                              e.target.value
-                                ? (e.target.value as CouponRecord['required_tier'])
-                                : null,
-                            )
-                          }
-                        >
-                          <option value="">Mọi khách hàng</option>
-                          <option value="SILVER">Từ Hạng Bạc</option>
-                          <option value="GOLD">Chỉ Hạng Vàng</option>
-                        </select>
-                      </div>
-                    </div>
-                    <div className="grid-3">
-                      <div className="field-group">
-                        <label className="field-label">Hình thức</label>
-                        <select
-                          className="select"
-                          value={cpType}
-                          onChange={(e) =>
-                            setCpType(e.target.value as 'percent' | 'fixed')
-                          }
-                        >
-                          <option value="percent">Theo %</option>
-                          <option value="fixed">Số tiền VND</option>
-                        </select>
-                      </div>
-                      <div className="field-group">
-                        <label className="field-label">Mức giảm</label>
-                        <input
+                          name="amount"
                           type="number"
-                          className="input tabular"
-                          value={cpVal}
-                          onChange={(e) =>
-                            setCpVal(Number.parseInt(e.target.value, 10) || 0)
-                          }
+                          required
+                          min="0"
+                          placeholder="Thực nhận"
                         />
-                      </div>
-                      <div className="field-group">
-                        <label className="field-label">Giảm tối đa</label>
-                        <input
-                          type="number"
-                          className="input tabular"
-                          value={cpMax}
-                          onChange={(e) =>
-                            setCpMax(Number.parseInt(e.target.value, 10) || 0)
-                          }
-                        />
-                      </div>
-                    </div>
-                    <div className="field-group">
-                      <label className="field-label">Đơn hàng tối thiểu (VND)</label>
-                      <input
-                        type="number"
-                        className="input tabular"
-                        value={cpMin}
-                        onChange={(e) =>
-                          setCpMin(Number.parseInt(e.target.value, 10) || 0)
-                        }
-                      />
-                    </div>
-                    <button type="submit" className="btn btn-primary btn-sm">
-                      Phát hành mã
-                    </button>
-                  </form>
-                </section>
-
-                <section className="card card-pad">
-                  <h2 style={{ margin: '0 0 12px', fontSize: '1.04rem', color: 'var(--ink-900)' }}>
-                    Mã giảm giá đang mở
-                  </h2>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    {db.coupons.map((cp) => (
-                      <div
-                        key={cp.id}
-                        className="tabular"
-                        style={{
-                          padding: '10px 12px',
-                          border: '1px solid var(--border)',
-                          borderRadius: 'var(--radius-sm)',
-                          fontSize: '0.82rem',
-                        }}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                          <strong style={{ color: 'var(--ink-900)' }}>{cp.code}</strong>
-                          <span className="badge badge-slate">
-                            Đã dùng {cp.used_count}/{cp.usage_limit}
-                          </span>
-                        </div>
-                        <div style={{ color: 'var(--ink-600)', marginTop: 3 }}>
-                          {cp.description}
-                        </div>
-                      </div>
+                        <button className="btn btn-outline">Đối soát COD</button>
+                      </form>
                     ))}
-                  </div>
-                </section>
-              </div>
-
-              <section className="card card-pad">
-                <h2 style={{ margin: '0 0 12px', fontSize: '1.04rem', color: 'var(--ink-900)' }}>
-                  Khách hàng thành viên (CRM)
-                </h2>
-                <div className="table-wrap">
-                  <table className="data-table tabular">
-                    <thead>
-                      <tr>
-                        <th>Khách hàng</th>
-                        <th>Hạng & Chi tiêu năm</th>
-                        <th>Điểm khả dụng</th>
-                        <th>Ghi chú chăm sóc</th>
-                        <th>Điều chỉnh</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {Object.values(db.identities)
-                        .filter((u) => u.customer !== null)
-                        .map((u) => {
-                          const c = u.customer!
-                          return (
-                            <tr key={u.user_id}>
-                              <td>
-                                <strong style={{ color: 'var(--ink-900)' }}>{c.full_name}</strong>
-                                <div style={{ fontSize: '0.75rem', color: 'var(--ink-500)' }}>
-                                  {c.customer_code} · {c.phone}
-                                </div>
-                              </td>
-                              <td>
-                                <TierBadge tier={c.membership.tier.code} />
-                                <div style={{ fontSize: '0.76rem', marginTop: 3 }}>
-                                  {formatVnd(c.membership.qualified_spend_vnd)}
-                                </div>
-                              </td>
-                              <td>
-                                <strong>
-                                  {c.loyalty.points_balance - c.loyalty.reserved_points} điểm
-                                </strong>{' '}
-                                (Giữ: {c.loyalty.reserved_points})
-                              </td>
-                              <td style={{ fontSize: '0.78rem' }}>
-                                <div>{c.tags.join(' · ')}</div>
-                                <div style={{ color: 'var(--ink-500)' }}>
-                                  {c.crm_notes[0] ?? '—'}
-                                </div>
-                              </td>
-                              <td>
-                                <button
-                                  type="button"
-                                  className="btn btn-sm btn-outline"
-                                  onClick={() =>
-                                    adminAdjustCustomerPoints(
-                                      u.user_id,
-                                      10,
-                                      'Cộng điểm chăm sóc khách hàng',
-                                    )
-                                  }
-                                >
-                                  +10 điểm
-                                </button>
-                              </td>
-                            </tr>
+                  {page === 'orders' &&
+                    canUpdateOrder(r) &&
+                    transitions[status]
+                      ?.filter(
+                        (next) => !(r.fulfillment_type === 'delivery' && next === 'completed'),
+                      )
+                      .map((next) => (
+                        <button
+                          className={next === 'cancelled' ? 'btn btn-outline' : 'btn btn-primary'}
+                          key={next}
+                          onClick={() => {
+                            const reason =
+                              next === 'cancelled'
+                                ? window.prompt('Lý do hủy đơn ' + r.order_number)?.trim()
+                                : undefined
+                            if (next === 'cancelled' && !reason) return
+                            void mutate(
+                              url + '/status',
+                              { method: 'POST', body: { status: next, reason } },
+                              'Đã cập nhật đơn',
+                            )
+                          }}
+                        >
+                          {labels[next]}
+                        </button>
+                      ))}
+                  {page === 'returns' && status === 'requested' && (
+                    <button
+                      className="btn btn-primary"
+                      onClick={() => mutate(url + '/approve', { method: 'POST' }, 'Đã duyệt')}
+                    >
+                      Duyệt trả hàng
+                    </button>
+                  )}
+                  {page === 'branches' && (
+                    <button
+                      className="btn btn-outline"
+                      onClick={() =>
+                        mutate(
+                          url,
+                          {
+                            method: 'PATCH',
+                            body: { status: status === 'active' ? 'inactive' : 'active' },
+                          },
+                          'Đã cập nhật chi nhánh',
+                        )
+                      }
+                    >
+                      {status === 'active' ? 'Tạm dừng' : 'Kích hoạt'}
+                    </button>
+                  )}
+                  {page === 'cms' && (
+                    <button
+                      className="btn btn-outline"
+                      onClick={() =>
+                        mutate(
+                          url + (status === 'published' ? '/archive' : '/publish'),
+                          { method: 'POST' },
+                          'Đã cập nhật bài viết',
+                        )
+                      }
+                    >
+                      {status === 'published'
+                        ? 'Lưu trữ'
+                        : status === 'review'
+                          ? 'Duyệt và đăng'
+                          : 'Đăng bài'}
+                    </button>
+                  )}
+                  {page === 'comments' &&
+                    ['approved', 'hidden'].map((next) => (
+                      <button
+                        className="btn btn-outline"
+                        key={next}
+                        onClick={() =>
+                          mutate(
+                            url + '/moderate',
+                            { method: 'PATCH', body: { status: next } },
+                            'Đã kiểm duyệt',
                           )
-                        })}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-            </div>
-          )}
-
-          {/* 7. SYSTEM SETTINGS & POS */}
-          {subPath.startsWith('system') && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-              <div className="grid-2">
-                <section className="card card-pad">
-                  <h2 style={{ margin: '0 0 6px', fontSize: '1.04rem', color: 'var(--ink-900)' }}>
-                    Tham số vận hành hệ thống
-                  </h2>
-                  <p style={{ margin: '0 0 12px', fontSize: '0.8rem', color: 'var(--ink-500)' }}>
-                    Đồng bộ với bảng cấu hình trung tâm và áp dụng ngay cho công thức tính giá.
-                  </p>
-
-                  <form
-                    style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}
-                    onSubmit={(e) => {
-                      e.preventDefault()
-                      adminUpsertSystemSetting(settingKey, settingVal)
-                    }}
-                  >
-                    <select
-                      className="select"
-                      style={{ flex: 1, minWidth: 190 }}
-                      value={settingKey}
-                      onChange={(e) => {
-                        setSettingKey(e.target.value)
-                        const found = db.systemSettings.find((s) => s.key === e.target.value)
-                        if (found) setSettingVal(found.value)
+                        }
+                      >
+                        {next === 'approved' ? 'Duyệt' : 'Ẩn'}
+                      </button>
+                    ))}
+                  {page === 'customers' && (
+                    <form
+                      className="live-row"
+                      onSubmit={(e) => {
+                        e.preventDefault()
+                        void mutate(
+                          url + '/loyalty/adjust',
+                          {
+                            method: 'POST',
+                            body: Object.fromEntries(new FormData(e.currentTarget)),
+                          },
+                          'Đã cập nhật điểm',
+                        )
                       }}
                     >
-                      {db.systemSettings.map((s) => (
-                        <option key={s.id} value={s.key}>
-                          {s.key}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      className="input tabular"
-                      style={{ width: 104 }}
-                      value={settingVal}
-                      onChange={(e) => setSettingVal(e.target.value)}
-                    />
-                    <button type="submit" className="btn btn-primary btn-sm">
-                      Cập nhật
-                    </button>
-                  </form>
-
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    {db.systemSettings.map((s) => (
-                      <div
-                        key={s.id}
-                        className="tabular"
-                        style={{
-                          padding: '9px 11px',
-                          background: 'var(--bg-subtle)',
-                          borderRadius: 'var(--radius-sm)',
-                          fontSize: '0.81rem',
-                        }}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                          <span style={{ fontWeight: 600, color: 'var(--ink-900)' }}>{s.key}</span>
-                          <strong>{s.value}</strong>
-                        </div>
-                        <div style={{ color: 'var(--ink-500)', fontSize: '0.75rem', marginTop: 2 }}>
-                          {s.description}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-
-                <section className="card card-pad">
-                  <h2 style={{ margin: '0 0 6px', fontSize: '1.04rem', color: 'var(--ink-900)' }}>
-                    Đối soát két tiền mặt POS
-                  </h2>
-                  <p style={{ margin: '0 0 12px', fontSize: '0.8rem', color: 'var(--ink-500)' }}>
-                    Tiền kỳ vọng = Đầu ca + Bán tiền mặt + COD nộp quầy − Hoàn tiền mặt.
-                  </p>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    {db.posShifts.map((sh) => (
-                      <div
-                        key={sh.id}
-                        className="tabular"
-                        style={{
-                          border: '1px solid var(--border)',
-                          borderRadius: 'var(--radius-sm)',
-                          padding: '12px 14px',
-                          fontSize: '0.83rem',
-                        }}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                          <strong style={{ color: 'var(--ink-900)' }}>
-                            {sh.terminal_code} · {sh.branch_name}
-                          </strong>
-                          <span
-                            className={`badge ${sh.status === 'open' ? 'badge-emerald' : 'badge-slate'}`}
+                      <input
+                        className="input"
+                        required
+                        type="number"
+                        name="points_delta"
+                        placeholder="Số điểm tăng hoặc giảm"
+                      />
+                      <button className="btn btn-outline">Điều chỉnh điểm</button>
+                    </form>
+                  )}
+                  {page === 'catalog' &&
+                    r.stock_location &&
+                    can('admin.inventory.stock_counts.store') && (
+                      <Editor
+                        path="admin/inventory/stock-counts"
+                        title="Kiểm kê SKU"
+                        spec={
+                          r.variant?.track_lot || r.variant?.track_expiry
+                            ? 'counted_qty lot_id'
+                            : 'counted_qty'
+                        }
+                        lots={r.lot_balances}
+                        extra={{ stock_location_id: r.stock_location_id, variant_id: r.variant_id }}
+                      />
+                    )}
+                  {page === 'catalog' &&
+                    r.stock_location &&
+                    can('admin.inventory.documents.store') &&
+                    can('admin.inventory.documents.post') && (
+                      <details>
+                        <summary>Nhập hàng</summary>
+                        <form
+                          className="live-form"
+                          onSubmit={async (e) => {
+                            e.preventDefault()
+                            const form = e.currentTarget
+                            const fields = new FormData(form)
+                            const item = {
+                              stock_location_id: r.stock_location_id,
+                              variant_id: r.variant_id,
+                              quantity: fields.get('quantity'),
+                              unit_cost: fields.get('unit_cost'),
+                              lot_id: fields.get('lot_id') || null,
+                            }
+                            if (
+                              await mutate(
+                                'admin/inventory/documents',
+                                {
+                                  method: 'POST',
+                                  body: {
+                                    branch_id: r.stock_location?.branch_id,
+                                    type: 'receipt',
+                                    status: 'posted',
+                                    items: [item],
+                                  },
+                                },
+                                'Đã ghi sổ nhập hàng',
+                              )
+                            )
+                              form.reset()
+                          }}
+                        >
+                          <input
+                            className="input"
+                            name="quantity"
+                            required
+                            type="number"
+                            min="1"
+                            placeholder="Số lượng"
+                          />
+                          <input
+                            className="input"
+                            name="unit_cost"
+                            required
+                            type="number"
+                            min="0"
+                            placeholder="Đơn giá nhập"
+                          />
+                          {(r.variant?.track_lot || r.variant?.track_expiry) && (
+                            <label>
+                              Lô nhập *
+                              <input
+                                className="input"
+                                name="lot_id"
+                                type="number"
+                                min="1"
+                                required
+                                list={'receipt-lots-' + r.id}
+                                placeholder="Chọn hoặc nhập ID lô mới"
+                              />
+                              <datalist id={'receipt-lots-' + r.id}>
+                                {r.lot_balances?.map(({ lot_id, lot }) => (
+                                  <option key={lot_id} value={lot_id}>
+                                    {lot.lot_code}
+                                  </option>
+                                ))}
+                              </datalist>
+                            </label>
+                          )}
+                          <button className="btn btn-outline">Ghi sổ nhập hàng</button>
+                        </form>
+                        {can('admin.inventory.lots.store') && (
+                          <form
+                            className="live-form"
+                            onSubmit={(e) => {
+                              e.preventDefault()
+                              void mutate(
+                                'admin/inventory/lots',
+                                {
+                                  method: 'POST',
+                                  body: {
+                                    variant_id: r.variant_id,
+                                    ...Object.fromEntries(new FormData(e.currentTarget)),
+                                  },
+                                },
+                                'Đã lưu lô hàng',
+                                (id) => window.alert('ID lô hàng ' + id),
+                              )
+                            }}
                           >
-                            {sh.status === 'open' ? 'Đang mở ca' : 'Đã chốt ca'}
-                          </span>
-                        </div>
-                        <div style={{ marginTop: 5, color: 'var(--ink-600)' }}>
-                          Thu ngân: {sh.cashier_name} · Đầu ca: {formatVnd(sh.opening_cash_vnd)} · Bán TM:{' '}
-                          {formatVnd(sh.cash_sales_vnd)} · COD: {formatVnd(sh.cod_deposited_vnd)} · Hoàn: −
-                          {formatVnd(sh.cash_refunds_vnd)}
-                        </div>
-                        <div style={{ marginTop: 5, fontWeight: 700, color: 'var(--brand)' }}>
-                          Số dư kỳ vọng: {formatVnd(sh.expected_cash_vnd)}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              </div>
-
-              <div className="grid-2">
-                <section className="card card-pad">
-                  <h2 style={{ margin: '0 0 12px', fontSize: '1.04rem', color: 'var(--ink-900)' }}>
-                    Nhân sự trong ca
-                  </h2>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    {db.staff.map((st) => (
-                      <div
-                        key={st.id}
-                        style={{
-                          padding: '10px 12px',
-                          border: '1px solid var(--border)',
-                          borderRadius: 'var(--radius-sm)',
-                          fontSize: '0.82rem',
+                            <input className="input" name="lot_code" required placeholder="Mã lô" />
+                            <label>
+                              Hạn dùng
+                              <input className="input" name="expires_at" type="date" />
+                            </label>
+                            <button className="btn btn-outline">Lưu lô hàng</button>
+                          </form>
+                        )}
+                      </details>
+                    )}
+                  {page === 'catalog' &&
+                    r.stock_location &&
+                    can('admin.branches.variants.prices') && (
+                      <form
+                        className="live-row"
+                        onSubmit={(e) => {
+                          e.preventDefault()
+                          const data = new FormData(e.currentTarget)
+                          const price = data.get('price')
+                          void mutate(
+                            'admin/branches/' +
+                              r.stock_location?.branch_id +
+                              '/variants/' +
+                              r.variant_id +
+                              '/prices',
+                            {
+                              method: 'POST',
+                              body: {
+                                price,
+                                replace_current: true,
+                                starts_at: data.get('starts_at')
+                                  ? new Date(String(data.get('starts_at'))).toISOString()
+                                  : new Date().toISOString(),
+                                ends_at: data.get('ends_at')
+                                  ? new Date(String(data.get('ends_at'))).toISOString()
+                                  : null,
+                              },
+                            },
+                            'Đã cập nhật giá',
+                          )
                         }}
                       >
-                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                          <strong style={{ color: 'var(--ink-900)' }}>
-                            {st.name} · {st.role_name}
-                          </strong>
-                          <span className="badge badge-slate">{st.scope_type}</span>
-                        </div>
-                        <div style={{ color: 'var(--ink-500)', marginTop: 3 }}>
-                          {st.branch_name} · {st.shift_label}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-
-                <section className="card card-pad">
-                  <h2 style={{ margin: '0 0 12px', fontSize: '1.04rem', color: 'var(--ink-900)' }}>
-                    Nhật ký thao tác quản trị
-                  </h2>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    {db.auditLogs.slice(0, 8).map((log) => (
-                      <div
-                        key={log.id}
-                        className="tabular"
-                        style={{
-                          padding: '9px 11px',
-                          background: 'var(--bg-subtle)',
-                          borderRadius: 'var(--radius-sm)',
-                          fontSize: '0.79rem',
-                        }}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                          <strong style={{ color: 'var(--ink-900)' }}>{log.action}</strong>
-                          <span style={{ color: 'var(--ink-400)' }}>{log.request_id}</span>
-                        </div>
-                        <div style={{ color: 'var(--ink-700)', marginTop: 2 }}>
-                          {log.target_label}
-                        </div>
-                        <div style={{ color: 'var(--ink-400)', fontSize: '0.73rem', marginTop: 2 }}>
-                          {log.actor_name} · {log.branch_label} · {formatDateTimeVn(log.created_at)}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </section>
+                        <input
+                          required
+                          className="input"
+                          type="number"
+                          min="0"
+                          name="price"
+                          placeholder="Giá bán mới"
+                        />
+                        <label>
+                          Bắt đầu (mặc định ngay bây giờ)
+                          <input name="starts_at" type="datetime-local" className="input" />
+                        </label>
+                        <label>
+                          Hết hiệu lực (tùy chọn)
+                          <input type="datetime-local" name="ends_at" className="input" />
+                        </label>
+                        <button className="btn btn-outline">Lưu giá</button>
+                      </form>
+                    )}
+                </div>
+                {page === 'catalog' &&
+                  r.stock_location &&
+                  can('admin.branches.variants.prices') && (
+                    <PriceHistory
+                      path={'admin/branches/' + branch + '/variants/' + r.variant_id + '/prices'}
+                    />
+                  )}
+                <RecordTools path={path} row={r} />
               </div>
-            </div>
-          )}
-        </main>
-      </div>
-
-      <DemoIntegrationBar />
-      <ToastViewport />
+            </details>
+          </article>
+        )
+      })}
+      {limit < visible.length && (
+        <button className="btn btn-outline" onClick={() => setLimit(limit + 15)}>
+          Xem thêm
+        </button>
+      )}
     </>
+  )
+}
+
+export function AdminPortal() {
+  const { currentUser, db: store } = useStore()
+  const { location } = useRouterLocation()
+  const slug = location.pathname.split('/')[2]
+  const canView = (key: Page) => {
+    if (currentUser?.is_chain_admin) return true
+    const special: Partial<Record<Page, string>> = {
+      catalog: 'admin.inventory.balances',
+      sales: 'admin.sales.report',
+      alerts: 'admin.inventory.alerts',
+      counts: 'admin.inventory.stock_counts.index',
+      paymentEvents: 'admin.payments.events',
+      shifts: 'admin.pos.shifts.index',
+    }
+    const code = special[key] ?? pages[key][1].replaceAll('-', '_').replaceAll('/', '.') + '.index'
+    return (
+      currentUser?.permissions.includes(code) ||
+      currentUser?.branch_grants.some((grant) => grant.permissions.includes(code))
+    )
+  }
+  const allowed = groups.flatMap(([, keys]) => keys).filter(canView)
+  const page = Object.hasOwn(pages, slug) ? (slug as Page) : (allowed[0] ?? 'dashboard')
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const [refresh, setRefresh] = useState(0)
+  const isStaff = currentUser?.audience === 'ADMIN_WEB'
+  if (!isStaff)
+    return (
+      <main className="ops-gate">
+        <ShieldCheck size={40} />
+        <h2>Cần tài khoản nhân viên</h2>
+        <AppLink className="btn btn-primary" to="/tai-khoan">
+          Tài khoản
+        </AppLink>
+        <AppLink to="/">Về cửa hàng</AppLink>
+        <ToastViewport />
+      </main>
+    )
+  return (
+    <div
+      className={'ops ' + (open ? 'ops-open' : '')}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') setOpen(false)
+      }}
+    >
+      {open && (
+        <button
+          className="ops-shade"
+          aria-label="Đóng bảng điều hướng"
+          onClick={() => setOpen(false)}
+        />
+      )}
+      <aside>
+        <div className="ops-logo">
+          <span>
+            <Store size={21} />
+          </span>
+          FreshMart <small>ADMIN</small>
+          <button onClick={() => setOpen(false)} aria-label="Đóng menu">
+            <X />
+          </button>
+        </div>
+        <label className="ops-find">
+          <Search size={17} />
+          <input
+            type="search"
+            aria-label="Tìm chức năng"
+            placeholder="Tìm chức năng"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+        <nav
+          aria-label="Quản trị"
+          onClick={(e) => {
+            if ((e.target as Element).closest('a')) {
+              setOpen(false)
+              setQuery('')
+            }
+          }}
+        >
+          {!allowed.some((key) =>
+            pages[key][0].toLowerCase().includes(query.trim().toLowerCase()),
+          ) && <p>Không có chức năng phù hợp.</p>}
+          {groups.map(([group, keys]) => {
+            const matched = keys.filter(
+              (k) => canView(k) && pages[k][0].toLowerCase().includes(query.trim().toLowerCase()),
+            )
+            return (
+              matched.length > 0 && (
+                <section key={group}>
+                  <h4>{group}</h4>
+                  {matched.map((key) => {
+                    const Icon = icons[key]
+                    return (
+                      <AppLink
+                        key={key}
+                        to={'/admin/' + key}
+                        aria-current={page === key ? 'page' : undefined}
+                      >
+                        <Icon size={17} />
+                        {pages[key][0]}
+                      </AppLink>
+                    )
+                  })}
+                </section>
+              )
+            )
+          })}
+        </nav>
+        <AppLink className="ops-exit" to="/">
+          <ArrowLeft size={17} /> Về cửa hàng
+        </AppLink>
+      </aside>
+      <main>
+        <header>
+          <button aria-label="Mở menu" onClick={() => setOpen(true)}>
+            <Menu />
+          </button>
+          <span>Quản trị cửa hàng</span>
+          <ChevronRight size={15} />
+          <b>{pages[page][0]}</b>
+          <AppLink to="/tai-khoan" className="ops-user">
+            <i>{currentUser.display_name?.slice(0, 1) || 'A'}</i>
+            <span>
+              {currentUser.display_name}
+              <small>{currentUser.is_chain_admin ? 'Quản trị toàn chuỗi' : 'Nhân viên'}</small>
+            </span>
+          </AppLink>
+        </header>
+        <div className="ops-body">
+          <div className="ops-heading">
+            <h1>{pages[page][0]}</h1>
+            <button
+              className="ops-refresh"
+              aria-label="Làm mới dữ liệu"
+              onClick={() => setRefresh((n) => n + 1)}
+            >
+              <RefreshCw size={16} />
+            </button>
+          </div>
+          {canView(page) ? (
+            page === 'transfers' ? (
+              <Transfers key={store.loadedAt + ':' + refresh} />
+            ) : (
+              <Records key={page + store.loadedAt + ':' + refresh + location.search} page={page} />
+            )
+          ) : (
+            <section className="ops-panel" role="alert">
+              Bạn chưa được cấp quyền xem mục này.
+            </section>
+          )}
+        </div>
+      </main>
+      <ToastViewport />
+    </div>
   )
 }

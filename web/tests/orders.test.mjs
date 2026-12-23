@@ -4,7 +4,10 @@ import { stockCovers, orderPayload, remainingQty, canReturn } from '../src/servi
 
 test('Laravel checkout uses validated payment fields and coupon_code', () => {
   for (const [method, expected, provider] of [
-    ['COD', 'cod'], ['BANK_QR', 'bank_transfer'], ['MOMO', 'gateway', 'momo'], ['ZALOPAY', 'gateway', 'zalopay'],
+    ['COD', 'cod'],
+    ['BANK_QR', 'bank_transfer'],
+    ['MOMO', 'gateway', 'momo'],
+    ['ZALOPAY', 'gateway', 'zalopay'],
   ]) {
     const result = orderPayload({ cart_id: '3', payment_method: method, coupon: 'BAC10' })
     assert.equal(result.payment_method, expected)
@@ -13,6 +16,15 @@ test('Laravel checkout uses validated payment fields and coupon_code', () => {
     assert.equal('coupon' in result, false)
   }
   assert.throws(() => orderPayload({ points: 10 }))
+})
+
+test('Checkout preserves version and OTP for points only', () => {
+  const options = { payment_method: 'COD', points_proof: '012345', version: 4 }
+  const body = orderPayload({ ...options, points: 10 })
+  assert.equal(body.version, 4)
+  assert.equal(body.otp, '012345')
+  assert.equal(body.points, 10)
+  assert.equal(orderPayload(options).otp, undefined)
 })
 
 test('stock must be active, local and sufficient for all lines', () => {
@@ -35,4 +47,9 @@ test('a pending return consumes capacity until rejected, and a refund cannot be 
   assert.equal(canReturn(order, [...items, ...items], []), false)
   line.returned_qty = 1
   assert.equal(canReturn(order, items, []), false)
+})
+
+test('return quantity keeps thousandths without floating point drift', () => {
+  const line = { id: '7', qty: '0.300', returned_qty: 0.1 }
+  assert.equal(remainingQty(line, '5', []), 0.2)
 })

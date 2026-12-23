@@ -8,34 +8,30 @@ import {
   User,
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { customerSection } from '../../data/storeData'
 import { useStore } from '../../state/storeContext'
 import { formatVnd } from '../../utils/format'
 import { navigateTo, useRouterLocation } from '../../utils/router'
 import { AppLink } from '../atoms/Primitives'
 import { ToastViewport } from '../molecules/Controls'
-import {
-  BranchPickerModal,
-  BranchSwitchConfirmModal,
-  DemoIntegrationBar,
-  QuickCartDrawer,
-} from '../organisms/ModalsAndDrawers'
+import { BranchPickerModal, QuickCartDrawer } from '../organisms/ModalsAndDrawers'
 
 export function StoreLayout({ children }: { children: ReactNode }) {
   const {
+    db,
     selectedBranch,
     currentUser,
     currentCart,
     cartItemCount,
     unreadNotificationCount,
-    switchDemoAccount,
+
     setIsBranchModalOpen,
     setIsCartDrawerOpen,
   } = useStore()
   const { location } = useRouterLocation()
-  const [searchKeyword, setSearchKeyword] = useState(
-    () => location.params.get('q') ?? '',
-  )
+  const [searchKeyword, setSearchKeyword] = useState(() => location.params.get('q') ?? '')
 
+  const section = customerSection(location.pathname)
   const navItems = [
     { to: '/', label: 'Trang chủ' },
     { to: '/san-pham', label: 'Sản phẩm' },
@@ -48,8 +44,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
   const availablePoints = currentUser?.customer
     ? Math.max(
         0,
-        currentUser.customer.loyalty.points_balance -
-          currentUser.customer.loyalty.reserved_points,
+        currentUser.customer.loyalty.points_balance - currentUser.customer.loyalty.reserved_points,
       )
     : null
 
@@ -57,13 +52,11 @@ export function StoreLayout({ children }: { children: ReactNode }) {
     <>
       <div className="utility-bar">
         <div className="container utility-bar-inner">
-          <span className="utility-tagline">
-            Giao nhanh 18–25 phút từ cửa hàng gần bạn · Kiểm soát thực phẩm tươi theo lô FEFO
-          </span>
+          <span className="utility-tagline">Chọn cửa hàng để xem giá và tồn kho</span>
           <div className="utility-links">
             <AppLink to="/cua-hang" className="utility-link">
               <MapPin size={12} />
-              <span>Hệ thống 4 chi nhánh TP.HCM</span>
+              <span>Hệ thống cửa hàng</span>
             </AppLink>
             <span style={{ opacity: 0.3 }}>|</span>
             <button
@@ -71,9 +64,6 @@ export function StoreLayout({ children }: { children: ReactNode }) {
               className="utility-link"
               style={{ background: 'transparent', border: 'none', padding: 0, fontSize: 'inherit' }}
               onClick={() => {
-                if (!currentUser || currentUser.audience !== 'ADMIN_WEB') {
-                  switchDemoAccount('1')
-                }
                 navigateTo('/admin')
               }}
             >
@@ -99,9 +89,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
                 onClick={() => setIsBranchModalOpen(true)}
                 title="Đổi cửa hàng phục vụ"
               >
-                <span
-                  className={`branch-dot ${selectedBranch.online_enabled ? '' : 'paused'}`}
-                />
+                <span className={`branch-dot ${selectedBranch.online_enabled ? '' : 'paused'}`} />
                 <span className="branch-trigger-text">{selectedBranch.name}</span>
                 <ChevronDown size={14} style={{ flexShrink: 0, opacity: 0.65 }} />
               </button>
@@ -181,7 +169,16 @@ export function StoreLayout({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main>{children}</main>
+      <main>
+        {currentUser && section && db.section !== section ? (
+          <div className="store-load" role="status">
+            <span>Đang tải dữ liệu…</span>
+            <div />
+          </div>
+        ) : (
+          children
+        )}
+      </main>
 
       <footer className="store-footer">
         <div className="container">
@@ -198,7 +195,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
                 <span>FRESHMART</span>
               </div>
               <p style={{ margin: 0, color: 'var(--ink-500)', lineHeight: 1.6 }}>
-                Hệ thống cửa hàng tiện lợi phục vụ bữa ăn tươi chế biến trong ngày, đồ uống ướp lạnh và nhu yếu phẩm 24/7 tại TP.HCM.
+                Tra cứu giá bán và đặt hàng theo chi nhánh.
               </p>
             </div>
 
@@ -218,12 +215,8 @@ export function StoreLayout({ children }: { children: ReactNode }) {
               <strong style={{ color: 'var(--ink-900)', display: 'block', marginBottom: 10 }}>
                 Điểm bán đang phục vụ
               </strong>
-              <div style={{ color: 'var(--ink-800)', fontWeight: 600 }}>
-                {selectedBranch.name}
-              </div>
-              <div style={{ color: 'var(--ink-500)', marginTop: 4 }}>
-                {selectedBranch.address}
-              </div>
+              <div style={{ color: 'var(--ink-800)', fontWeight: 600 }}>{selectedBranch.name}</div>
+              <div style={{ color: 'var(--ink-500)', marginTop: 4 }}>{selectedBranch.address}</div>
               <div
                 style={{
                   color: 'var(--brand)',
@@ -243,9 +236,9 @@ export function StoreLayout({ children }: { children: ReactNode }) {
       </footer>
 
       <BranchPickerModal />
-      <BranchSwitchConfirmModal />
+
       <QuickCartDrawer />
-      <DemoIntegrationBar />
+
       <ToastViewport />
     </>
   )

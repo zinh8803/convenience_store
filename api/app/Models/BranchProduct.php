@@ -15,7 +15,7 @@ class BranchProduct extends Model
         'branch_id',
         'variant_id',
         'is_active',
-        'reorder_point',
+        'safety_stock', 'reorder_point',
     ];
 
     protected function casts(): array

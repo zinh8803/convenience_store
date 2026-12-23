@@ -1,40 +1,48 @@
 import { Search } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import { resolveBranchSkusFromMock } from '../../services/storeGateway'
+import { useDeferredValue, useMemo, useState } from 'react'
+import { filterSkus } from '../../services/storeGateway'
 import { useStore } from '../../state/storeContext'
-import type { StorefrontSku } from '../../types/domain'
 import { useRouterLocation } from '../../utils/router'
 import { CategoryIcon, EmptyState } from '../../ui/atoms/Primitives'
 import { ProductCard } from '../../ui/molecules/Controls'
 import { ProductDetailModal } from '../../ui/organisms/ModalsAndDrawers'
 
 export function CatalogPage() {
-  const { db, selectedBranch, setIsBranchModalOpen } = useStore()
+  const { db, branchSkus, selectedBranch, setIsBranchModalOpen } = useStore()
   const { location } = useRouterLocation()
 
   const initialCategory = location.params.get('category') ?? 'all'
   const initialQuery = location.params.get('q') ?? ''
   const initialPromo = location.params.get('promo') === '1'
 
+  const [page, setPage] = useState(1)
   const [selectedCategory, setSelectedCategory] = useState(initialCategory)
   const [keyword, setKeyword] = useState(initialQuery)
   const [onlyPromo, setOnlyPromo] = useState(initialPromo)
   const [onlyInStock, setOnlyInStock] = useState(false)
   const [sortBy, setSortBy] = useState<'popular' | 'price_asc' | 'price_desc'>('popular')
-  const [detailSku, setDetailSku] = useState<StorefrontSku | null>(null)
+  const linked = location.params.get('sku')
+  const [detailId, setDetailId] = useState<string | null>(linked)
+  const detailSku = branchSkus.find((item) => String(item.id) === detailId) ?? null
 
+  const deferredKeyword = useDeferredValue(keyword)
   const filteredSkus = useMemo(() => {
-    return resolveBranchSkusFromMock(db, selectedBranch.id, {
-      q: keyword,
+    return filterSkus(db, {
+      q: deferredKeyword,
       categoryId: selectedCategory,
       onlyPromo,
       onlyInStock,
       sortBy,
     })
-  }, [db, keyword, onlyInStock, onlyPromo, selectedBranch.id, selectedCategory, sortBy])
+  }, [db, deferredKeyword, onlyInStock, onlyPromo, selectedCategory, sortBy])
 
+  const pages = Math.max(1, Math.ceil(filteredSkus.length / 16))
+  const active = Math.min(page, pages)
   return (
     <div className="page-shell">
+      {linked && !db.skus.some((s) => String(s.id) === linked) && (
+        <p role="status">Sản phẩm được giới thiệu chưa bán ở chi nhánh này.</p>
+      )}
       <div className="section-head">
         <div>
           <h1 className="section-title">Danh mục sản phẩm</h1>
@@ -56,12 +64,10 @@ export function CatalogPage() {
             </button>
           </p>
         </div>
-        <span className="badge badge-slate tabular">
-          {filteredSkus.length} mặt hàng
-        </span>
+        <span className="badge badge-slate tabular">{filteredSkus.length} mặt hàng</span>
       </div>
 
-      <div className="card card-pad" style={{ marginBottom: 20 }}>
+      <div className="card card-pad catalog-controls" style={{ marginBottom: 20 }}>
         <div
           style={{
             display: 'flex',
@@ -107,24 +113,35 @@ export function CatalogPage() {
               style={{ paddingLeft: 34 }}
               placeholder="Lọc theo tên món, thương hiệu, mã SKU hoặc mã vạch..."
               value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
+              onChange={(e) => {
+                setPage(1)
+                setKeyword(e.target.value)
+              }}
             />
           </div>
 
           <select
             className="select"
             value={sortBy}
-            onChange={(e) =>
-              setSortBy(e.target.value as 'popular' | 'price_asc' | 'price_desc')
-            }
+            onChange={(e) => setSortBy(e.target.value as 'popular' | 'price_asc' | 'price_desc')}
           >
             <option value="popular">Sắp xếp: Phổ biến</option>
             <option value="price_asc">Giá: Thấp đến cao</option>
             <option value="price_desc">Giá: Cao đến thấp</option>
           </select>
 
-          <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: '0.84rem', color: 'var(--ink-700)' }}>
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+          <div
+            style={{
+              display: 'flex',
+              gap: 16,
+              flexWrap: 'wrap',
+              fontSize: '0.84rem',
+              color: 'var(--ink-700)',
+            }}
+          >
+            <label
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}
+            >
               <input
                 type="checkbox"
                 checked={onlyPromo}
@@ -133,7 +150,9 @@ export function CatalogPage() {
               <span>Đang giảm giá</span>
             </label>
 
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+            <label
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}
+            >
               <input
                 type="checkbox"
                 checked={onlyInStock}
@@ -166,17 +185,36 @@ export function CatalogPage() {
         />
       ) : (
         <div className="grid-products">
-          {filteredSkus.map((sku) => (
+          {filteredSkus.slice((active - 1) * 16, active * 16).map((sku) => (
             <ProductCard
               key={sku.id}
               sku={sku}
-              onOpenDetail={(item) => setDetailSku(item)}
+              onOpenDetail={(item) => setDetailId(String(item.id))}
             />
           ))}
         </div>
       )}
 
-      <ProductDetailModal sku={detailSku} onClose={() => setDetailSku(null)} />
+      {pages > 1 && (
+        <div className="live-row">
+          <button
+            className="btn btn-outline"
+            disabled={active === 1}
+            onClick={() => setPage(active - 1)}
+          >
+            Trang trước
+          </button>
+          {active}/{pages}
+          <button
+            className="btn btn-outline"
+            disabled={active === pages}
+            onClick={() => setPage(active + 1)}
+          >
+            Trang sau
+          </button>
+        </div>
+      )}
+      <ProductDetailModal sku={detailSku} onClose={() => setDetailId(null)} />
     </div>
   )
 }

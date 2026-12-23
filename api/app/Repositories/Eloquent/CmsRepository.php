@@ -52,6 +52,8 @@ class CmsRepository extends BaseRepository implements CmsRepositoryInterface
         $query = $this->query()->with(['category', 'author']);
 
         if ($publicOnly) {
+            $query->with(['comments' => fn ($q) => $q->where('status', 'approved')->whereNull('parent_id')
+                ->with(['user', 'replies' => fn ($r) => $r->where('status', 'approved')->with('user')])]);
             $query->where('status', 'published')
                 ->whereNotNull('published_at')
                 ->where('published_at', '<=', now());

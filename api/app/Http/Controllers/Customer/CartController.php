@@ -44,7 +44,7 @@ class CartController extends ApiController
             (int) $customer->id,
             $id,
             $skuId,
-            (float) $request->validated('quantity')
+            (float) $request->validated('quantity'), $request->validated()
         );
 
         return $this->ok(new CartResource($cart));
@@ -55,7 +55,7 @@ class CartController extends ApiController
         $customer = $this->profileService->getOrEnsureCustomerProfile($this->requireUser($request));
         $quote = $this->cartService->calculateQuote((int) $customer->id, $id, $request->validated());
 
-        unset($quote['coupon'], $quote['lines']);
+        unset($quote['automatic'],$quote['coupon_amount'],$quote['coupon'], $quote['lines']);
 
         return $this->ok($quote);
     }

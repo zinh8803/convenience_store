@@ -95,6 +95,10 @@ class PromotionRepository extends BaseRepository implements PromotionRepositoryI
             ->where('coupon_id', $couponId)
             ->whereIn('status', ['redeemed', 'reserved'])
             ->when($customerId !== null, fn ($q) => $q->where('customer_id', $customerId))
+            // Under MySQL REPEATABLE READ a plain count can predate the wait
+            // for the coupon lock. Checkout needs a current read. Quotes stay non-locking.
+            ->when((new CouponRedemption)->getConnection()->transactionLevel() > 0,
+                fn ($query) => $query->lockForUpdate())
             ->count();
     }
 

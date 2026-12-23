@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Customer;
 
+use App\Models\Branch;
+use App\Models\Payment;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * @mixin \App\Models\Branch
+ * @mixin Branch
  */
 class StorefrontBranchResource extends JsonResource
 {
@@ -26,6 +28,8 @@ class StorefrontBranchResource extends JsonResource
             'latitude' => $this->latitude !== null ? (float) $this->latitude : null,
             'longitude' => $this->longitude !== null ? (float) $this->longitude : null,
             'timezone' => $this->timezone,
+            'fee_vnd' => $this->fee_vnd,
+            'simulator_enabled' => Payment::simulatorEnabled(),
             'online_enabled' => $this->status === 'active',
             'distance_km' => $this->getAttribute('distance_km'),
             'business_hours' => $this->whenLoaded('businessHours', fn () => $this->businessHours->map(fn ($h) => [

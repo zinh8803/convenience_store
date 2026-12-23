@@ -7,6 +7,7 @@ namespace App\Services\Cms;
 use App\Models\PostCategory;
 use App\Repositories\Contracts\CmsRepositoryInterface;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class PostCategoryService
@@ -47,7 +48,13 @@ class PostCategoryService
 
     public function deleteCategory(int|string $id): void
     {
-        $this->cms->deletePostCategory($id);
+        DB::transaction(function () use ($id) {
+            $category = PostCategory::lockForUpdate()->findOrFail($id);
+            if ($category->children()->exists() || $category->posts()->exists()) {
+                throw ValidationException::withMessages(['category' => ['Chuyển bài viết và chuyên mục con sang mục khác trước khi xóa.']]);
+            }
+            $this->cms->deletePostCategory($id);
+        });
     }
 
     private function assertNoParentCycle(int $categoryId, int $proposedParentId): void

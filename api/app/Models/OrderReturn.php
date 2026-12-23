@@ -12,7 +12,10 @@ class OrderReturn extends Model
 {
     protected $table = 'returns';
 
+    protected $hidden = ['proof_path'];
+
     protected $fillable = [
+        'proof_path',
         'return_number',
         'order_id',
         'receiving_branch_id',

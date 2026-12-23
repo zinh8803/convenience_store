@@ -1,9 +1,14 @@
-import { AdminPortal } from './pages/admin/AdminPortal'
+import { lazy, Suspense } from 'react'
+import { StaticPage } from './pages/shop/StaticPage'
+const AdminPortal = lazy(() =>
+  import('./pages/admin/AdminPortal').then((m) => ({ default: m.AdminPortal })),
+)
 import { CatalogPage } from './pages/shop/CatalogPage'
 import { CheckoutPage } from './pages/shop/CheckoutPage'
 import { CmsNewsPage } from './pages/shop/CmsNewsPage'
 import { HomePage } from './pages/shop/HomePage'
-import { AccountPage, OrdersPage } from './pages/shop/OrdersAndAccountPages'
+import { AccountPage } from './pages/shop/AccountPage'
+import { OrdersPage } from './pages/shop/OrdersAndAccountPages'
 import { StoreFinderPage } from './pages/shop/StoreFinderPage'
 import { StoreProvider } from './state/StoreProvider'
 import { StoreLayout } from './ui/templates/StoreLayout'
@@ -14,13 +19,25 @@ function AppRouter() {
   const path = location.pathname
 
   if (path.startsWith('/admin')) {
-    return <AdminPortal />
+    return (
+      <Suspense
+        fallback={
+          <div className="store-load" role="status">
+            Đang mở quản trị…
+          </div>
+        }
+      >
+        <AdminPortal />
+      </Suspense>
+    )
   }
 
   let pageContent = <HomePage />
 
-  if (path === '/san-pham') {
-    pageContent = <CatalogPage />
+  if (path.startsWith('/trang/')) {
+    pageContent = <StaticPage key={path} slug={decodeURIComponent(path.slice(7))} />
+  } else if (path === '/san-pham') {
+    pageContent = <CatalogPage key={location.search} />
   } else if (path === '/cua-hang') {
     pageContent = <StoreFinderPage />
   } else if (path === '/tin-tuc') {
@@ -43,8 +60,10 @@ function AppRouter() {
 }
 
 export function App() {
+  const { location } = useRouterLocation()
+  const admin = location.pathname.startsWith('/admin')
   return (
-    <StoreProvider>
+    <StoreProvider key={admin ? 'admin' : 'shop'}>
       <AppRouter />
     </StoreProvider>
   )
