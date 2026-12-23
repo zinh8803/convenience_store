@@ -98,7 +98,7 @@ class WebOperationsController extends ApiController
             $order = Order::lockForUpdate()->findOrFail($payment->order_id);
             $p = Payment::lockForUpdate()->findOrFail($payment->id);
             $simulated = $p->method === 'gateway';
-            abort_if($simulated && (! app()->environment('local', 'testing') || $p->provider !== 'local_simulator'), 403);
+            abort_if($simulated && (! Payment::simulatorEnabled() || $p->provider !== 'local_simulator'), 403);
             abort_if($p->method === 'cod' && $order->fulfillment_type === 'delivery', 422, 'Thu tiền khi xác nhận giao hàng.');
             $provider = $simulated ? 'local_simulator' : 'manual';
             $prior = DB::table('payment_events')->where('provider', $provider)->where('provider_event_id', $data['reference'])->first();

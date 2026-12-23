@@ -10,6 +10,7 @@ use App\Models\Cart;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\OrderReturn;
+use App\Models\Payment;
 use App\Models\ProductVariant;
 use App\Models\Promotion;
 use App\Models\ReturnItem;
@@ -296,20 +297,33 @@ class CartAndCheckoutService
         $scopeKey = "customer:{$customerId}";
         $requestHash = hash('sha256', json_encode($data, JSON_THROW_ON_ERROR));
 
-        if ($idempotencyKey !== null && $idempotencyKey !== '') {
-            $existingRecord = $this->orders->findIdempotencyRecord($scopeKey, 'orders.create', $idempotencyKey);
-            if ($existingRecord !== null) {
-                if ($existingRecord->request_hash !== $requestHash) {
-                    abort(409, 'Idempotency-Key đã được sử dụng với dữ liệu đầu vào khác.');
-                }
-                if ($existingRecord->resource_id !== null) {
-                    return $this->orders->findOrderDetailOrFail($existingRecord->resource_id);
-                }
-            }
+        if ($idempotencyKey !== null && mb_strlen($idempotencyKey) > 120) {
+            throw ValidationException::withMessages(['idempotency_key' => ['Mã yêu cầu không được vượt quá 120 ký tự.']]);
         }
 
         return DB::transaction(function () use ($customerId, $userId, $data, $idempotencyKey, $scopeKey, $requestHash): Order {
+            if ($idempotencyKey !== null && $idempotencyKey !== '') {
+                // Serialize retries for the same customer before the first snapshot read.
+                DB::table('customers')->where('id', $customerId)->lockForUpdate()->first(['id']);
+            }
             $cart = $this->carts->findCartWithItemsOrFail($data['cart_id'], true);
+
+            if ($idempotencyKey !== null && $idempotencyKey !== '') {
+                $existingRecord = $this->orders->findIdempotencyRecord($scopeKey, 'orders.create', $idempotencyKey);
+                if ($existingRecord !== null) {
+                    if ($existingRecord->request_hash !== $requestHash) {
+                        abort(409, 'Idempotency-Key đã được sử dụng với dữ liệu đầu vào khác.');
+                    }
+                    if ($existingRecord->resource_id !== null) {
+                        return $this->orders->findOrderDetailOrFail($existingRecord->resource_id);
+                    }
+                }
+            }
+
+            if (($data['payment_method'] ?? null) === 'gateway' &&
+                (! Payment::simulatorEnabled() || ($data['payment_provider'] ?? null) !== 'local_simulator')) {
+                throw ValidationException::withMessages(['payment_provider' => ['Cổng thanh toán chưa khả dụng. Hãy chọn phương thức khác.']]);
+            }
 
             if ((int) $cart->customer_id !== $customerId || $cart->status !== 'active') {
                 throw ValidationException::withMessages([
@@ -447,7 +461,7 @@ class CartAndCheckoutService
             $this->orders->createPayment([
                 'order_id' => $order->id,
                 'method' => $paymentMethod,
-                'provider' => $paymentMethod === 'gateway' ? ($data['payment_provider'] ?? 'sandbox') : null,
+                'provider' => $paymentMethod === 'gateway' ? 'local_simulator' : null,
                 'status' => 'pending',
                 'amount' => $order->grand_total,
                 'currency' => 'VND',
@@ -483,6 +497,13 @@ class CartAndCheckoutService
             ]);
 
             if ($idempotencyKey !== null && $idempotencyKey !== '') {
+                // Expired records still occupy the unique key. Retire only this scope.
+                $expired = DB::table('idempotency_records')->where('scope_key', $scopeKey)
+                    ->where('operation', 'orders.create')->where('idempotency_key', $idempotencyKey)
+                    ->where('expires_at', '<=', $now)->value('id');
+                if ($expired !== null) {
+                    DB::table('idempotency_records')->where('id', $expired)->delete();
+                }
                 $this->orders->saveIdempotencyRecord([
                     'scope_key' => $scopeKey,
                     'operation' => 'orders.create',
@@ -613,6 +634,9 @@ class CartAndCheckoutService
                 }
 
                 $qty = (float) $reqItem['quantity'];
+                if (! $orderItem->variant?->unit?->allows_fraction && floor($qty) !== $qty) {
+                    throw ValidationException::withMessages(['items' => ['Đơn vị này chỉ nhận trả số lượng nguyên.']]);
+                }
                 // The order lock serializes competing requests for the same line.
                 $claimed = ReturnItem::query()
                     ->where('order_item_id', $orderItemId)

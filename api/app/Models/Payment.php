@@ -11,6 +11,11 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Payment extends Model
 {
+    public static function simulatorEnabled(): bool
+    {
+        return app()->environment('local', 'testing');
+    }
+
     protected $table = 'payments';
 
     protected $fillable = [

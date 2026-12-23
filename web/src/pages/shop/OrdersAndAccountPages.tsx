@@ -7,12 +7,18 @@ import { formatDateTimeVn, formatVnd } from '../../utils/format'
 import { AppLink, EmptyState, OrderStateBadge } from '../../ui/atoms/Primitives'
 
 export function OrdersPage({ orderId }: { orderId?: string }) {
-  const { db, currentUser, cancelCustomerOrder, reorderPastOrder, submitReturnRequest, mutate } =
-    useStore()
+  const {
+    db,
+    currentUser,
+    cancelCustomerOrder,
+    reorderPastOrder,
+    submitReturnRequest,
+    pushToast,
+    mutate,
+  } = useStore()
   const [returnTarget, setReturnTarget] = useState<CustomerOrder | null>(null)
   const [proof, setProof] = useState<File>()
   const [returnReason, setReturnReason] = useState('')
-  const [returnQtys, setReturnQtys] = useState<Record<string, number>>({})
 
   const myOrders = currentUser?.customer
     ? db.orders.filter((o) => o.customer_id === currentUser.customer?.id)
@@ -375,12 +381,7 @@ export function OrdersPage({ orderId }: { orderId?: string }) {
                   type="button"
                   className="btn btn-sm btn-outline"
                   onClick={() => {
-                    const initQtys: Record<string, number> = {}
-                    for (const i of selectedOrder.items) {
-                      const remain = remainingQty(i, selectedOrder.id, [])
-                      initQtys[i.id] = remain > 0 ? 1 : 0
-                    }
-                    setReturnQtys(initQtys)
+                    setReturnReason('')
                     setProof(undefined)
                     setReturnTarget(selectedOrder)
                   }}
@@ -396,7 +397,30 @@ export function OrdersPage({ orderId }: { orderId?: string }) {
 
       {returnTarget && (
         <div className="overlay-backdrop" onClick={() => setReturnTarget(null)}>
-          <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
+          <form
+            className="modal-panel"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={async (e) => {
+              e.preventDefault()
+              const form = new FormData(e.currentTarget)
+              const lines = returnTarget.items
+                .map((item) => ({ orderItemId: item.id, qty: Number(form.get(item.id)) }))
+                .filter((line) => line.qty > 0)
+              if (!lines.length) {
+                pushToast('error', 'Hãy chọn ít nhất một mặt hàng để trả.')
+                return
+              }
+              if (
+                await submitReturnRequest({
+                  orderId: returnTarget.id,
+                  proof,
+                  reason: returnReason,
+                  lines,
+                })
+              )
+                setReturnTarget(null)
+            }}
+          >
             <div
               style={{
                 display: 'flex',
@@ -423,7 +447,7 @@ export function OrdersPage({ orderId }: { orderId?: string }) {
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 14 }}>
               {returnTarget.items.map((item) => {
-                const bought = Number.parseInt(item.qty, 10) || 0
+                const bought = Number(item.qty) || 0
                 const remain = remainingQty(item, returnTarget.id, [])
                 return (
                   <div
@@ -452,16 +476,10 @@ export function OrdersPage({ orderId }: { orderId?: string }) {
                       style={{ width: 76 }}
                       min={0}
                       max={remain}
-                      value={returnQtys[item.id] ?? 0}
-                      onChange={(e) =>
-                        setReturnQtys((prev) => ({
-                          ...prev,
-                          [item.id]: Math.min(
-                            remain,
-                            Math.max(0, Number.parseInt(e.target.value, 10) || 0),
-                          ),
-                        }))
-                      }
+                      name={item.id}
+                      aria-label={'Số lượng trả ' + item.name}
+                      step={item.allows_fraction ? 0.001 : 1}
+                      defaultValue={Math.min(1, remain)}
                     />
                   </div>
                 )
@@ -481,6 +499,7 @@ export function OrdersPage({ orderId }: { orderId?: string }) {
               <label className="field-label">Lý do trả hàng</label>
               <input
                 className="input"
+                required
                 value={returnReason}
                 onChange={(e) => setReturnReason(e.target.value)}
               />
@@ -494,28 +513,11 @@ export function OrdersPage({ orderId }: { orderId?: string }) {
               >
                 Hủy bỏ
               </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={async () => {
-                  const ok = await submitReturnRequest({
-                    orderId: returnTarget.id,
-                    proof,
-                    reason: returnReason,
-                    lines: Object.entries(returnQtys)
-                      .filter(([, qty]) => qty > 0)
-                      .map(([orderItemId, qty]) => ({
-                        orderItemId,
-                        qty,
-                      })),
-                  })
-                  if (ok) setReturnTarget(null)
-                }}
-              >
+              <button type="submit" className="btn btn-primary">
                 Gửi yêu cầu trả hàng
               </button>
             </div>
-          </div>
+          </form>
         </div>
       )}
     </div>

@@ -49,3 +49,5 @@
 - [x] Rà soát P1-01 đến P1-17, bổ sung các luồng CMS và bán hàng trên web, kiểm thử theo vai trò tại local. [Báo cáo](handoff/PHASE_ONE_WEB_QA.md).
 
 - [x] Thử Edge và MySQL theo vai trò, sửa tranh lượt ưu đãi và kiểm kê lô, hoàn thiện quản lý mã, kiểm tra gián đoạn worker và đưa web về store_data. [Chi tiết](handoff/PHASE_ONE_MYSQL.md).
+
+- [x] Review PR #5, sửa và kiểm thử hạn lô, cổng thanh toán, đơn vị trả hàng và khóa chống tạo đơn trùng.

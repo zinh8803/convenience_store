@@ -159,7 +159,7 @@ export function CheckoutPage() {
           onChange={(e) => setPayment(e.target.value as PaymentMethodCode)}
         >
           <option value="COD">Thanh toán khi nhận hàng</option>
-          {import.meta.env.DEV && (
+          {selectedBranch.simulator_enabled && (
             <option value="LOCAL">Giả lập thanh toán trực tuyến (local)</option>
           )}
           <option value="BANK_QR">Chuyển khoản ngân hàng</option>
@@ -235,7 +235,11 @@ export function CheckoutPage() {
         <button
           className="btn btn-primary"
           disabled={
-            !quote || (points > 0 && !otp) || insufficient || (mode === 'delivery' && !addressId)
+            !quote ||
+            (payment === 'LOCAL' && !selectedBranch.simulator_enabled) ||
+            (points > 0 && !otp) ||
+            insufficient ||
+            (mode === 'delivery' && !addressId)
           }
           onClick={() => {
             const attemptKey = JSON.stringify([key, otp, quote?.grand_total_vnd])

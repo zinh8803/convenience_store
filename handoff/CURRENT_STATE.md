@@ -30,3 +30,7 @@ Web demo dùng dữ liệu mẫu. Chỉ kiểm tra health của API. Chưa chạ
 ## Nghiệm thu Edge và MySQL
 
 Đã xử lý tranh mã, kiểm kê theo lô, vòng đời khuyến mãi và mã. Thử gián đoạn worker và quyền ở 3 chi nhánh. Đã dọn QA và xác minh store_data. Chờ tích hợp bên ngoài theo P1-12. [Chi tiết](PHASE_ONE_MYSQL.md).
+
+## PR #5 vào dev
+
+Đã sửa bốn lỗi về hạn lô theo múi giờ chi nhánh, số lượng trả theo đơn vị, cổng thanh toán chưa hỗ trợ và khóa chống tạo đơn trùng. Không có migration mới. Đã dọn MySQL thử và kiểm tra lại store_data.

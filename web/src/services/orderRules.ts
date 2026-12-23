@@ -29,7 +29,7 @@ export function remainingQty(line: Line, orderId: string, returns: ReturnRequest
     .filter((r) => r.order_id === orderId && (r.status === 'pending' || r.status === 'approved'))
     .flatMap((r) => r.items)
     .reduce((sum, i) => sum + (i.order_item_id === line.id ? i.qty : 0), 0)
-  return Math.max(0, Number(line.qty) - line.returned_qty - pending)
+  return Math.max(0, Math.round((Number(line.qty) - line.returned_qty - pending) * 1000) / 1000)
 }
 
 export function canReturn(

@@ -60,6 +60,7 @@ class CustomerOrderResource extends JsonResource
                 'sku' => $item->sku_snapshot,
                 'name' => $item->name_snapshot,
                 'unit' => $item->unit_snapshot,
+                'allows_fraction' => (bool) $item->variant?->unit?->allows_fraction,
                 'returned_qty' => $this->whenLoaded('returns', fn () => $this->returns
                     ->whereNotIn('status', ['rejected', 'cancelled'])->flatMap->items
                     ->where('order_item_id', $item->id)->sum('quantity')),

@@ -13,7 +13,12 @@ final class SellableStock
     public static function pools(iterable $balances, int $branch, int $variant, bool $lock = false): array
     {
         $sku = ProductVariant::findOrFail($variant);
-        $safety = (float) BranchProduct::where('branch_id', $branch)->where('variant_id', $variant)->value('safety_stock');
+        $listing = BranchProduct::join('branches as b', 'b.id', '=', 'branch_products.branch_id')
+            ->where('branch_id', $branch)->where('variant_id', $variant)
+            ->first(['safety_stock', 'b.timezone']);
+        $safety = (float) $listing?->safety_stock;
+        // The expiry date ends at the branch's local midnight.
+        $cutoff = now($listing?->timezone ?: 'Asia/Ho_Chi_Minh')->addHour()->toDateString();
         $pools = [];
         foreach ($balances as $balance) {
             $available = max(0, (float) $balance->on_hand_qty - (float) $balance->reserved_qty);
@@ -24,7 +29,7 @@ final class SellableStock
             }
             $lots = InventoryLotBalance::query()->join('inventory_lots as l', 'l.id', '=', 'inventory_lot_balances.lot_id')
                 ->where('inventory_balance_id', $balance->id)->where('l.variant_id', $variant)->where('l.status', 'active')
-                ->where(fn ($q) => $q->where('l.expires_at', '>=', now()->addHour()->toDateString())
+                ->where(fn ($q) => $q->where('l.expires_at', '>=', $cutoff)
                     ->when(! $sku->track_expiry, fn ($q) => $q->orWhereNull('l.expires_at')))
                 ->orderByRaw('CASE WHEN l.expires_at IS NULL THEN 1 ELSE 0 END')->orderBy('l.expires_at')->orderBy('l.id')
                 ->when($lock, fn ($q) => $q->lockForUpdate())->get(['inventory_lot_balances.*', 'l.expires_at as expiry']);

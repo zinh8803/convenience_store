@@ -48,3 +48,8 @@ test('a pending return consumes capacity until rejected, and a refund cannot be 
   line.returned_qty = 1
   assert.equal(canReturn(order, items, []), false)
 })
+
+test('return quantity keeps thousandths without floating point drift', () => {
+  const line = { id: '7', qty: '0.300', returned_qty: 0.1 }
+  assert.equal(remainingQty(line, '5', []), 0.2)
+})

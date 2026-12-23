@@ -84,6 +84,7 @@ export interface StorefrontBranch {
   timezone: string
   status: 'active' | 'maintenance' | 'inactive'
   online_enabled: boolean
+  simulator_enabled?: boolean
   is_24h: boolean
   fee_vnd: number
   min_order_vnd: number
@@ -248,6 +249,7 @@ export interface CustomerOrderItem {
   qty: string
   note?: string
   returned_qty: number
+  allows_fraction?: boolean
   unit_vnd: number
   discount_vnd: number
   line_total_vnd: number

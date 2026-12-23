@@ -76,3 +76,7 @@ Bổ sung duyệt bài, SKU, giá, hỗ trợ, đóng gói, giao hàng, đối s
 ## Hồi quy MySQL và Edge
 
 Hai lượt kiểm tra 32 tài khoản đạt 2.862 yêu cầu. Sáu vòng tranh lượt mã đúng. Thử dừng và khôi phục worker không lặp 47 thông báo. Laravel 72 ca, 2.673 kiểm tra. MySQL riêng 8 ca, 101 kiểm tra. Web qua lint, typecheck, 4 test và build. [Chi tiết](PHASE_ONE_MYSQL.md).
+
+## Review PR #5
+
+Tái hiện bốn lỗi trên 4b7c651 rồi bổ sung PrFiveRegressionTest. Laravel đạt 76 ca, 2.710 kiểm tra. Bốn ca mới đạt 37 kiểm tra trên MySQL riêng. Edge dùng hai phiên cùng gửi đơn với một khóa và nhận cùng ID. Giao diện chặn trả nửa sản phẩm nguyên chiếc và trả một sản phẩm thành công. Web qua lint, typecheck, 5 test và build. Pint đạt trên các tệp đã sửa.
