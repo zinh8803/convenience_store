@@ -57,7 +57,9 @@ export interface RecordData {
   cod_expected_amount_vnd?: number
   refund_amount?: number
   payment_ref?: string
-  refunded?: boolean
+  refunded?: boolean | number
+  processing?: number
+  refund_due?: number
   stock_location?: { branch_id: string }
   branch_id?: string
 }
@@ -671,9 +673,14 @@ export function RecordTools({ path, row }: { path: string; row: RecordData }) {
               spec="amount reference result"
             />
           )}
-        {can('admin.refunds.store') &&
-          row.status === 'succeeded' &&
-          row.order_status === 'cancelled' && (
+        {row.order_status === 'cancelled' && row.status === 'succeeded' && (
+          <p>
+            Cần hoàn {Number(row.refund_due).toLocaleString('vi-VN')}₫ · Đang xử lý{' '}
+            {Number(row.processing).toLocaleString('vi-VN')}₫ · Đã hoàn{' '}
+            {Number(row.refunded).toLocaleString('vi-VN')}₫
+          </p>
+        )}
+        {can('admin.refunds.store') && Number(row.refund_due) > 0 && (
             <Editor
               path="admin/refunds"
               title="Hoàn tiền đơn hủy"

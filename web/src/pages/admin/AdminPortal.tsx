@@ -607,6 +607,7 @@ function Records({ page }: { page: Page }) {
   const [to, setTo] = useState('')
   const [channel, setChannel] = useState('')
   const [shift, setShift] = useState('')
+  const [refundFilter, setRefundFilter] = useState('')
   const [branchFilter, setBranchFilter] = useState('')
   const [limit, setLimit] = useState(15)
   const [data, setData] = useState<{ rows?: Row[]; error?: string; source?: string }>({})
@@ -659,6 +660,11 @@ function Records({ page }: { page: Page }) {
     new Date(s).toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' })
   const visible = data.rows.filter(
     (r) =>
+      (page !== 'payments' || !refundFilter ||
+        (r.order_status === 'cancelled' && r.status === 'succeeded' &&
+          ((refundFilter === 'due' && Number(r.refund_due) > 0) ||
+           (refundFilter === 'processing' && Number(r.processing) > 0) ||
+           (refundFilter === 'done' && Number(r.refunded) >= Number(r.amount))))) &&
       (page !== 'deliveries' || !shift || String(r.shipper_shift_id ?? 'web') === shift) &&
       (page !== 'orders' ||
         ((!channel || r.channel === channel) &&
@@ -746,6 +752,14 @@ function Records({ page }: { page: Page }) {
                 {id === 'web' ? 'Chưa gắn ca' : 'Ca #' + id}
               </option>
             ))}
+          </select>
+        )}
+        {page === 'payments' && (
+          <select aria-label="Hoàn tiền đơn hủy" value={refundFilter} onChange={(e) => setRefundFilter(e.target.value)}>
+            <option value="">Mọi giao dịch</option>
+            <option value="due">Đơn hủy còn cần hoàn</option>
+            <option value="processing">Đơn hủy đang hoàn</option>
+            <option value="done">Đơn hủy đã hoàn đủ</option>
           </select>
         )}
         <span>{visible.length} kết quả</span>

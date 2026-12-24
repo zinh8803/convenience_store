@@ -80,3 +80,7 @@
 - [x] Phase 5 · LOG-0015 · Đạt 110 bài và 3.524 kiểm tra mỗi bộ MySQL và SQLite. T02 web và app đạt. Còn nghiệm thu dịch vụ và thiết bị thật. Xem feature/PHASE_5.md.
 - [x] Phase 5 · LOG-0016 · Đối soát hai chiều, kiểm tra phân trang, ngắt Redis QA khi bán POS. MySQL và SQLite mỗi bộ 110 bài, 3.564 kiểm tra.
 - [x] LOG-0017 · Review PR #9, sửa hoàn lặp và đóng sai lệch trước khi hoàn đủ. SQLite 112 bài, MySQL QA 26 bài, web 6 bài và build đạt.
+- [x] Rà soát 5 Phase · Nhánh codex/phase-1-5-audit từ dev 440afe0. Bổ sung xác minh liên hệ, OTP nhân viên và đặt lại mật khẩu.
+- [x] Rà soát 5 Phase · Bổ sung số dư, lọc hoàn đơn hủy và lịch sử hoàn tiền. Thử lại thông báo độc lập và theo dõi lỗi theo chi nhánh.
+- [x] Rà soát 5 Phase · Đã kiểm thử 29 đầu việc ở phạm vi local, SQLite 116/116, MySQL chạy lại nhóm lỗi đạt 8/8, Edge trên FM01–03, khôi phục khớp 112 bảng. Xem feature/AUDIT_PHASE_1_5.md.
+- [x] Rà soát 5 Phase · Review PR #10 vào dev. Đã sửa mã cũ sau đổi liên hệ và lỗi gửi email khôi phục. SQLite đạt 118 bài, 3.712 xác nhận. Web đạt lint, typecheck, 6 bài và build.

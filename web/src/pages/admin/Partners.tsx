@@ -54,6 +54,7 @@ type View = {
     late: string[]
     proofs: number
     missing: number
+    failed: number
     queue: number
     cache: boolean
     checked_at: string
@@ -223,6 +224,7 @@ function Desk({ id }: { id: string }) {
           ['Sai lệch mở', view.issues.length],
           ['Đơn chậm ≥ 15 phút', h.late.length],
           ['Sự kiện chờ gửi', h.queue],
+          ['Gửi thất bại sau 5 lần', h.failed],
           ['Thiếu bằng chứng', h.missing + ' / ' + h.proofs],
         ].map(([label, n]) => (
           <article key={label}>

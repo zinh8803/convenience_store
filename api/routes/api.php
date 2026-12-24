@@ -65,6 +65,8 @@ Route::prefix('v1')->group(function (): void {
     |--------------------------------------------------------------------------
     */
     Route::prefix('auth')->group(function (): void {
+        Route::post('recover', [\App\Http\Controllers\Customer\AccountSecurityController::class, 'recover'])->middleware(['web', 'throttle:8,1,account-recover']);
+        Route::post('reset', [\App\Http\Controllers\Customer\AccountSecurityController::class, 'reset'])->middleware(['web', 'throttle:10,1,account-reset']);
         Route::post('/register', [CustomerAuthController::class, 'register'])->middleware(['web', 'throttle:10,1,register'])->name('customer.auth.register');
         Route::post('/web/login', [CustomerAuthController::class, 'login'])->middleware(['web', 'throttle:store-login'])->name('customer.auth.web_login');
         Route::post('/customer/register', [CustomerAuthController::class, 'register'])->middleware('throttle:10,1,register')->name('customer.app.register');
@@ -98,6 +100,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('counter/{action}', [\App\Http\Controllers\CounterController::class, 'change'])->where('action','register|open|pairing|scan|quantity|member|discount|reset|otp|intent|cancel-intent|confirm|void|pay|print|return|refund|movement|cod|close|approve')->name('counter.change');
         Route::match(['get', 'patch'], '/me/preferences', [CustomerProfileController::class, 'preferences'])->name('customer.preferences');
         Route::put('/me/device', [CustomerProfileController::class, 'device'])->name('customer.device');
+        Route::post('/me/verify', [\App\Http\Controllers\Customer\AccountSecurityController::class, 'verify'])->middleware('throttle:12,1,account-verify')->name('customer.verify');
         Route::get('/me', [CustomerAuthController::class, 'me'])->name('customer.me');
         Route::post('/auth/revoke-group', [CustomerAuthController::class, 'revokeGroup'])->middleware('throttle:5,1')->name('customer.sessions.group');
         Route::post('/auth/logout', [CustomerAuthController::class, 'logout'])->name('customer.auth.logout');

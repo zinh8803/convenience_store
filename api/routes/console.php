@@ -7,7 +7,9 @@ use App\Models\Notification;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Refund;
+use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Services\Admin\OrderManagementService;
+use App\Services\Customer\AccountCodes;
 use App\Services\Customer\OrderLoyalty;
 use App\Services\PartnerPayments;
 use Illuminate\Foundation\Inspiring;
@@ -35,20 +37,33 @@ Artisan::command('store:process', function () {
         });
     DB::table('outbox_events')->where('status', 'pending')->where('aggregate_type', 'order')->where('available_at', '<=', now())
         ->eachById(function ($row) {
-            DB::transaction(function () use ($row) {
-                $event = DB::table('outbox_events')->where('id', $row->id)->where('status', 'pending')->lockForUpdate()->first();
-                if (! $event) {
-                    return;
-                }
-                $order = Order::with('customer')->find($event->aggregate_id);
-                $labels = ['placed' => 'đã đặt', 'confirmed' => 'đã xác nhận', 'preparing' => 'đang chuẩn bị', 'completed' => 'đã hoàn tất', 'cancelled' => 'đã hủy'];
-                $status = substr($event->event_type, 6);
-                if ($order?->customer?->user_id) {
-                    Notification::create(['user_id' => $order->customer->user_id, 'type' => 'order',
-                        'title' => 'Đơn '.$order->order_number.' '.($labels[$status] ?? $status), 'data' => ['order_id' => $order->id]]);
-                }
-                DB::table('outbox_events')->where('id', $row->id)->update(['status' => 'processed', 'processed_at' => now()]);
-            });
+            try {
+                DB::transaction(function () use ($row) {
+                    $event = DB::table('outbox_events')->where('id', $row->id)->where('status', 'pending')->where('available_at', '<=', now())->lockForUpdate()->first();
+                    if (! $event) {
+                        return;
+                    }
+                    $order = Order::with('customer')->find($event->aggregate_id);
+                    if (! $order) {
+                        throw new RuntimeException('Không tìm thấy đơn của sự kiện '.$event->id);
+                    }
+                    $labels = ['placed' => 'đã đặt', 'confirmed' => 'đã xác nhận', 'preparing' => 'đang chuẩn bị', 'completed' => 'đã hoàn tất', 'cancelled' => 'đã hủy'];
+                    $status = substr($event->event_type, 6);
+                    if ($order?->customer?->user_id) {
+                        Notification::create(['user_id' => $order->customer->user_id, 'type' => 'order',
+                            'title' => 'Đơn '.$order->order_number.' '.($labels[$status] ?? $status), 'data' => ['order_id' => $order->id]]);
+                    }
+                    DB::table('outbox_events')->where('id', $row->id)->update(['status' => 'processed', 'processed_at' => now()]);
+                });
+            } catch (Throwable $error) {
+                report($error);
+                $attempt = $row->attempts + 1;
+                DB::table('outbox_events')->where('id', $row->id)->where('status', 'pending')
+                    ->where('attempts', $row->attempts)->update([
+                        'attempts' => $attempt, 'status' => $attempt >= 5 ? 'failed' : 'pending',
+                        'available_at' => now()->addMinutes(2 ** min(4, $attempt - 1)), 'updated_at' => now(),
+                    ]);
+            }
         });
 });
 Artisan::command('store:tiers', function () {
@@ -90,3 +105,18 @@ Artisan::command('store:partner-refunds', function () {
     });
 });
 Schedule::command('store:partner-refunds')->everyMinute()->withoutOverlapping();
+
+if (app()->environment('local', 'testing')) {
+    Artisan::command('store:local-otp {identifier} {purpose}', function () {
+        $user = app(UserRepositoryInterface::class)->findByIdentifier($this->argument('identifier'));
+        $code = $user ? AccountCodes::preview($user, $this->argument('purpose')) : null;
+        if (! $code) {
+            $this->error('Không có mã còn hiệu lực.');
+
+            return 1;
+        }
+        $this->line($code);
+
+        return 0;
+    })->purpose('Xem mã cục bộ cho verify_phone, verify_email, staff_login hoặc reset_password');
+}

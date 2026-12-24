@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\Notification;
 use Database\Seeders\BranchStaffSeeder;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\StoreSampleTestCase;
@@ -140,6 +139,7 @@ final class PhaseOneWebTest extends StoreSampleTestCase
 
     public function test_worker_interruption_rolls_back_notification_and_retries_once(): void
     {
+        $this->artisan('store:process')->assertSuccessful();
         $this->login('khach');
         $cart = $this->postJson('/api/v1/carts', ['branch_id' => 1])->json('data.id');
         $this->putJson("/api/v1/carts/$cart/items/1", ['quantity' => 1])->assertOk();
@@ -155,16 +155,16 @@ final class PhaseOneWebTest extends StoreSampleTestCase
                 throw new \RuntimeException('QA interrupted');
             }
         });
-        try {
-            Artisan::call('store:process');
-            $this->fail('Worker did not stop');
-        } catch (\RuntimeException $e) {
-            $this->assertSame('QA interrupted', $e->getMessage());
-        }
+        $this->artisan('store:process')->assertSuccessful();
+        $this->assertFalse($fail);
+        $this->assertDatabaseHas('outbox_events', ['status' => 'pending', 'attempts' => 1]);
         $this->assertDatabaseCount('notifications', $before);
         $this->artisan('store:process')->assertSuccessful();
+        $this->assertDatabaseCount('notifications', $before);
+        $this->travel(1)->minutes();
+        $this->artisan('store:process')->assertSuccessful();
         $count = Notification::count();
-        $this->assertGreaterThan($before, $count);
+        $this->assertSame($before + 1, $count);
         $this->artisan('store:process')->assertSuccessful();
         $this->assertDatabaseCount('notifications', $count);
     }

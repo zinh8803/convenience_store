@@ -130,6 +130,8 @@ class AuthController extends ApiController
             'branch_ids' => $grants->pluck('branch_id'),
             'branch_grants' => $grants,
             'display_name' => $user->name,
+            'phone_verified' => $user->phone_verified_at !== null,
+            'email_verified' => $user->email_verified_at !== null,
             'email' => $user->email,
             'phone' => $user->phone,
             'customer' => new CustomerProfileResource($customer),

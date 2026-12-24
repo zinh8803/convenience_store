@@ -85,9 +85,22 @@ class WebOperationsController extends ApiController
 
     public function payments(Request $request): JsonResponse
     {
+        $totals = DB::table('refunds')->groupBy('payment_id')->selectRaw("payment_id,
+            sum(case when status = 'succeeded' then amount else 0 end) as refunded,
+            sum(case when status = 'pending' then amount else 0 end) as processing");
+
         return $this->ok(DB::table('payments as p')->join('orders as o', 'o.id', '=', 'p.order_id')
+            ->leftJoinSub($totals, 'r', 'r.payment_id', '=', 'p.id')
             ->when($request->attributes->get('allowed_branches'), fn ($q, $ids) => $q->whereIn('o.branch_id', $ids))->latest('p.id')
-            ->get(['p.id', 'p.order_id', 'o.branch_id', 'p.method', 'p.amount', 'p.provider', 'p.status', 'p.provider_transaction_id', 'p.paid_at', 'o.order_number', 'o.fulfillment_type', 'o.status as order_status']));
+            ->get(['p.id', 'p.order_id', 'o.branch_id', 'p.method', 'p.amount', 'p.provider', 'p.status', 'p.provider_transaction_id', 'p.paid_at', 'o.order_number', 'o.fulfillment_type', 'o.status as order_status', 'r.refunded', 'r.processing'])
+            ->map(function ($payment) {
+                $payment->refunded = (int) $payment->refunded;
+                $payment->processing = (int) $payment->processing;
+                $payment->refund_due = $payment->order_status === 'cancelled' && $payment->status === 'succeeded'
+                    ? max(0, $payment->amount - $payment->refunded - $payment->processing) : 0;
+
+                return $payment;
+            }));
     }
 
     public function payment(Request $request, string $id): JsonResponse

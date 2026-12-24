@@ -42,6 +42,25 @@ class User extends Authenticatable
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::updating(function (self $user) {
+            foreach (['phone', 'email'] as $field) {
+                if ($user->isDirty($field)) {
+                    $user->{$field.'_verified_at'} = null;
+                }
+            }
+        });
+
+        static::updated(function (self $user) {
+            if ($user->wasChanged(['email', 'phone', 'password_hash', 'status'])) {
+                AccountChallenge::where('user_id', $user->id)
+                    ->whereIn('purpose', ['verify_email', 'verify_phone', 'reset_password', 'staff_login'])
+                    ->whereNull('consumed_at')->update(['consumed_at' => now()]);
+            }
+        });
+    }
+
     public function getAuthPasswordName(): string
     {
         return 'password_hash';

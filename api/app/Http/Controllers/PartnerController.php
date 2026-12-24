@@ -56,8 +56,10 @@ class PartnerController extends Controller
             'checked_at' => now()->toIso8601String(),
             'proofs' => $proofs,
             'missing' => $missing,
+            'failed' => DB::table('outbox_events')->where('aggregate_type', 'order')
+                ->whereIn('aggregate_id', $orderIds)->where('status', 'failed')->count(),
             'queue' => DB::table('outbox_events')->where('aggregate_type', 'order')
-                ->whereIn('aggregate_id', $orderIds)->whereIn('status', ['pending', 'failed'])
+                ->whereIn('aggregate_id', $orderIds)->where('status', 'pending')
                 ->where('available_at', '<=', now())->count(),
             'late' => $orders->whereIn('status', ['pending', 'confirmed', 'preparing'])
                 ->where('updated_at', '<=', now()->subMinutes(15))->pluck('order_number'),

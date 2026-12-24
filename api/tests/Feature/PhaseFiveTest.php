@@ -144,6 +144,24 @@ class PhaseFiveTest extends StoreSampleTestCase
         $this->postJson($url, $options)->assertOk()->assertJsonPath('data.discount_total_vnd', 0);
     }
 
+    public function test_failed_notification_does_not_block_later_events(): void
+    {
+        $events = DB::table('outbox_events');
+        $data = ['event_type' => 'order.placed', 'aggregate_type' => 'order', 'payload_json' => '{}',
+            'status' => 'pending', 'attempts' => 0, 'available_at' => now(), 'created_at' => now(), 'updated_at' => now()];
+        $bad = $events->insertGetId(['aggregate_id' => '999999'] + $data);
+        $good = $events->insertGetId(['aggregate_id' => '2'] + $data);
+        $this->artisan('store:process')->assertSuccessful();
+        $this->artisan('store:process')->assertSuccessful();
+        $this->assertDatabaseHas('outbox_events', ['id' => $good, 'status' => 'processed']);
+        $this->assertDatabaseHas('outbox_events', ['id' => $bad, 'attempts' => 1, 'status' => 'pending']);
+        foreach ([1, 2, 4, 8] as $minutes) {
+            $this->travel($minutes)->minutes();
+            $this->artisan('store:process')->assertSuccessful();
+        }
+        $this->assertDatabaseHas('outbox_events', ['id' => $bad, 'attempts' => 5, 'status' => 'failed']);
+    }
+
     private function latePayment(): Payment
     {
         $this->login('admin');
@@ -179,11 +197,21 @@ class PhaseFiveTest extends StoreSampleTestCase
         $url = self::API.'/issues/'.$entry->id;
         $note = ['branch_id' => $entry->branch_id, 'resolution' => 'Đã hoàn tiền'];
         $this->postJson($url, $note)->assertConflict();
+        $check = function ($due, $processing, $refunded) use ($payment) {
+            $this->getJson('/api/v1/admin/payments')->assertOk()->assertJsonFragment([
+                'id' => $payment->id, 'refund_due' => $due, 'processing' => $processing, 'refunded' => $refunded,
+            ]);
+        };
+        $check(50000, 0, 0);
+        $balance = 50000;
         foreach ([1000, 49000] as $amount) {
             $this->withHeader('Idempotency-Key', (string) Str::uuid())
                 ->postJson('/api/v1/admin/refunds', ['payment_id' => $payment->id, 'amount' => $amount, 'reason' => 'late'])->assertCreated();
             $this->postJson($url, $note)->assertConflict();
+            $check($balance - $amount, $amount, 50000 - $balance);
+            $balance -= $amount;
             $this->artisan('store:partner-refunds')->assertSuccessful();
+            $check($balance, 0, 50000 - $balance);
         }
         $this->postJson($url, $note)->assertOk();
     }
