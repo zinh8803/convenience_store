@@ -10,7 +10,6 @@ use App\Models\Cart;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\OrderReturn;
-use App\Models\Payment;
 use App\Models\ProductVariant;
 use App\Models\Promotion;
 use App\Models\ReturnItem;
@@ -23,6 +22,7 @@ use App\Repositories\Contracts\InfrastructureRepositoryInterface;
 use App\Repositories\Contracts\InventoryRepositoryInterface;
 use App\Repositories\Contracts\OrderRepositoryInterface;
 use App\Repositories\Contracts\PromotionRepositoryInterface;
+use App\Services\PartnerPayments;
 use App\Services\SellableStock;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -321,7 +321,7 @@ class CartAndCheckoutService
             }
 
             if (($data['payment_method'] ?? null) === 'gateway' &&
-                (! Payment::simulatorEnabled() || ($data['payment_provider'] ?? null) !== 'local_simulator')) {
+                ! PartnerPayments::accepts((int) $cart->branch_id, $data['payment_provider'] ?? null)) {
                 throw ValidationException::withMessages(['payment_provider' => ['Cổng thanh toán chưa khả dụng. Hãy chọn phương thức khác.']]);
             }
 
@@ -366,7 +366,7 @@ class CartAndCheckoutService
             /** @var Order $order */
             $order = $this->orders->create([
                 'earn_rate' => $customerId ? app(OrderLoyalty::class)->reserve($customerId, $data['member_user'] ?? $userId, $cart->id, $data) : 0,
-                'pos_terminal_id'=>$data['terminal']??null,'cashier_shift_id'=>$data['shift']??null,
+                'pos_terminal_id' => $data['terminal'] ?? null, 'cashier_shift_id' => $data['shift'] ?? null,
                 'redeemed_points' => $data['points'] ?? 0,
                 'order_number' => 'ORD-'.$now->format('Ymd').'-'.strtoupper(Str::random(6)),
                 'branch_id' => $cart->branch_id,
@@ -465,7 +465,7 @@ class CartAndCheckoutService
             $this->orders->createPayment([
                 'order_id' => $order->id,
                 'method' => $paymentMethod,
-                'provider' => $paymentMethod === 'gateway' ? 'local_simulator' : null,
+                'provider' => $paymentMethod === 'gateway' ? $data['payment_provider'] : null,
                 'status' => 'pending',
                 'amount' => $order->grand_total,
                 'currency' => 'VND',
@@ -484,7 +484,7 @@ class CartAndCheckoutService
                 'from_status' => null,
                 'to_status' => 'pending',
                 'changed_by' => $userId,
-                'reason' => isset($data['terminal'])?'Bán tại quầy':'Khách hàng đặt đơn trực tuyến',
+                'reason' => isset($data['terminal']) ? 'Bán tại quầy' : 'Khách hàng đặt đơn trực tuyến',
                 'occurred_at' => $now,
             ]);
 

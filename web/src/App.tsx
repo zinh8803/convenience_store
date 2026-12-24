@@ -59,9 +59,12 @@ function AppRouter() {
   return <StoreLayout>{pageContent}</StoreLayout>
 }
 
+const Partners = lazy(() => import('./pages/admin/Partners'))
 const Counter = lazy(() => import('./pages/pos/Counter'))
 export function App() {
   const { location } = useRouterLocation()
+  if (location.pathname === '/admin/partners')
+    return <Suspense fallback="Đang mở đối soát…"><Partners /></Suspense>
   if (location.pathname === '/pos' || location.pathname.startsWith('/pos/'))
     return (
       <Suspense fallback="Đang mở quầy…">

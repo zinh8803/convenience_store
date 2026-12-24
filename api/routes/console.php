@@ -5,8 +5,11 @@ use App\Models\Customer;
 use App\Models\Delivery;
 use App\Models\Notification;
 use App\Models\Order;
+use App\Models\Payment;
+use App\Models\Refund;
 use App\Services\Admin\OrderManagementService;
 use App\Services\Customer\OrderLoyalty;
+use App\Services\PartnerPayments;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -72,3 +75,18 @@ Artisan::command('store:dispatch-alerts', function () {
 Schedule::command('store:dispatch-alerts')->everyMinute()->withoutOverlapping();
 Schedule::command('store:process')->everyMinute()->withoutOverlapping();
 Schedule::command('store:tiers')->daily()->withoutOverlapping();
+
+Artisan::command('store:partner-refunds', function () {
+    if (! Payment::simulatorEnabled()) {
+        return;
+    }
+    Refund::where('status', 'pending')->whereHas('payment', fn ($q) => $q->whereIn('provider', PartnerPayments::CHANNELS))->eachById(function ($refund) {
+        try {
+            PartnerPayments::complete($refund->id);
+        } catch (Throwable $e) {
+            report($e);
+            $this->error('Refund #'.$refund->id);
+        }
+    });
+});
+Schedule::command('store:partner-refunds')->everyMinute()->withoutOverlapping();

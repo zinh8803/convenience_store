@@ -1618,6 +1618,7 @@ export function AdminPortal() {
           <span>Quản trị cửa hàng</span>
           <ChevronRight size={15} />
           <b>{pages[page][0]}</b>
+          {(currentUser.is_chain_admin || currentUser.branch_grants.some(g=>g.permissions.includes('admin.payments.events'))) && <a href="/admin/partners">Đối soát & vận hành</a>}
           {(currentUser.is_chain_admin || currentUser.branch_grants.some(g=>g.permissions.includes('admin.payments.record'))) && <a href="/pos">Mở POS</a>}
           <AppLink to="/tai-khoan" className="ops-user">
             <i>{currentUser.display_name?.slice(0, 1) || 'A'}</i>

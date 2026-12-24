@@ -22,7 +22,7 @@ class StaffAccess
         'admin.deliveries.assign', 'admin.cod_settlements.store',
         'admin.orders.index', 'admin.orders.show', 'admin.orders.status',
         'admin.sales.report', 'admin.payments.index', 'admin.payments.record',
-        'admin.payments.events', 'admin.refunds.store',
+        'admin.payments.events', 'admin.partners.reconcile', 'admin.refunds.store',
         'admin.inventory.alerts', 'admin.inventory.balances',
         'admin.inventory.stock_counts.index', 'admin.inventory.stock_counts.store', 'admin.inventory.stock_counts.approve',
         'admin.inventory.documents.index', 'admin.inventory.documents.store', 'admin.inventory.documents.post',

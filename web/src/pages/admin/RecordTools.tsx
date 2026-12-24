@@ -82,6 +82,7 @@ const branchPermissions: Record<string, string> = {
   'inventory.transfers.resolve': 'Xử lý thiếu hàng điều chuyển',
   'payments.index': 'Xem thanh toán',
   'payments.record': 'Ghi nhận thanh toán',
+  'partners.reconcile': 'Đối soát lô',
   'payments.events': 'Xem sự kiện thanh toán',
   'refunds.store': 'Hoàn tiền',
   'sales.report': 'Xem doanh thu',
@@ -303,7 +304,7 @@ export function Editor({
   method?: 'POST' | 'PATCH' | 'PUT'
   extra?: Record<string, unknown>
 }) {
-  const { mutate } = useStore()
+  const { mutate, currentUser } = useStore()
   const [open, setOpen] = useState(false)
   if (!spec) return null
   const defaults: Record<string, unknown> = {
@@ -396,14 +397,22 @@ export function Editor({
             }
             if (spec.includes('proof'))
               for (const [key, v] of Object.entries(extra ?? {})) form.set(key, String(v))
-            await mutate(
+            // Keep the request key across remounts if a committed refund loses its response.
+            const slot = path === 'admin/refunds'
+              ? ['refund', currentUser?.session_id, body.payment_id, body.return_id ?? 0, body.amount].join(':')
+              : undefined
+            const idempotencyKey = slot ? sessionStorage.getItem(slot) || crypto.randomUUID() : undefined
+            if (slot && idempotencyKey) sessionStorage.setItem(slot, idempotencyKey)
+            const saved = await mutate(
               row && !method ? path + '/' + row.id : path,
               {
+                idempotencyKey,
                 method: method ?? (row ? 'PATCH' : 'POST'),
                 body: spec === 'image' || spec.includes('proof') ? form : body,
               },
               'Đã lưu',
             )
+            if (saved && slot) sessionStorage.removeItem(slot)
           }}
         >
           {keys.map((token) => {
@@ -646,16 +655,16 @@ export function RecordTools({ path, row }: { path: string; row: RecordData }) {
     return (
       <>
         <strong>
-          {row.provider === 'local_simulator' ? 'Giả lập local' : row.method} ·{' '}
+          {row.method === 'gateway' ? 'Mô phỏng · ' + row.provider : row.method} ·{' '}
           {Number(row.amount).toLocaleString('vi-VN')}₫
         </strong>
         {can('admin.payments.record') &&
-          row.status === 'pending' &&
+          (row.status === 'pending' || (row.status === 'expired' && row.method === 'gateway')) &&
           !(row.method === 'cod' && row.fulfillment_type === 'delivery') && (
             <Editor
               path={url + '/record'}
               title={
-                row.provider === 'local_simulator'
+                row.method === 'gateway'
                   ? 'Giả lập sự kiện thanh toán'
                   : 'Ghi nhận giao dịch'
               }

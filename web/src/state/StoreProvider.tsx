@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ApiHttpError } from '../api/httpClient'
-import type { Cart } from '../types/domain'
+import { branchChanges } from '../../../packages/shared/src/branchChanges'
+import type { Cart, StorefrontSku } from '../types/domain'
 import {
   customerSection,
   loadCustomerSection,
   mapCart,
   loadNews,
+  list,
   loadStore,
   message,
   request,
@@ -200,18 +202,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     pushToast,
     dismissToast,
     mutate,
-    requestSelectBranch(id) {
+    async requestSelectBranch(id) {
       setIsBranchModalOpen(false)
-      if (
-        id !== selectedBranch.id &&
-        currentCart.items.length &&
-        !window.confirm('Chuyển cửa hàng? Giỏ hiện tại sẽ được giữ riêng tại chi nhánh cũ.')
-      )
-        return
-      if (id !== selectedBranch.id)
-        void run(async () => {}, 'Đã mở giỏ hàng riêng của chi nhánh', id).then((ok) => {
-          if (ok) localStorage.setItem('store.branch', id)
-        })
+      if (id === selectedBranch.id || lock.current) return
+      if (currentCart.items.length) {
+        lock.current = true
+        setBusy(true)
+        try {
+          const skus = await list<StorefrontSku>('branches/' + id + '/skus')
+          const changes = branchChanges(currentCart.items, skus)
+          const title = 'Chuyển sang ' + db.branches.find(b => b.id === id)?.name + '?'
+          const info = 'Giỏ cũ sẽ được giữ nguyên. Cửa hàng mới có giỏ riêng.'
+          if (!window.confirm([title, ...changes, info].join('\n'))) return
+        } catch (e) {
+          pushToast('error', message(e))
+          return
+        } finally {
+          lock.current = false
+          setBusy(false)
+        }
+      }
+      const ok = await run(async () => {}, 'Đã mở giỏ hàng riêng của chi nhánh', id)
+      if (ok) localStorage.setItem('store.branch', id)
     },
     setCartItemQuantity(sku, qty, note) {
       if (!user) {

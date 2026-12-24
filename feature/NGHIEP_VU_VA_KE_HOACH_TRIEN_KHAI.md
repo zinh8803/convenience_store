@@ -1,6 +1,6 @@
 # Chuỗi cửa hàng tiện lợi • Nghiệp vụ và kế hoạch triển khai
 
-**Ưu tiên hiện tại — Phase 1.** Xây web mua hàng cho khách và web quản trị cho toàn chuỗi, chi nhánh, nhân viên. Làm API Laravel, MySQL và Redis vừa đủ cho từng luồng. App shipper, app khách, POS và mở rộng vận hành đã có mục riêng để làm sau.
+**Ưu tiên hiện tại — Phase 5.** Đối soát đối tác và vận hành nhiều chi nhánh. Xem [kết quả kiểm thử và điều kiện phát hành](PHASE_5.md).
 
 [Tiếp tục công việc](#resume) · [Quy tắc ghi tiến độ](#workflow) · [Phase 1](#phase-1) · [Các phase sau](#phase-2) · [API cần bổ sung](#gaps) · [Tra cứu hai PDF](#index) · [ERD](#nv26) · [38 tuyến API](#api18) · [Bàn giao](#handoff)
 
@@ -8,33 +8,33 @@
 
 ## 1. Đọc trước khi code hoặc tiếp quản
 
-**Tệp theo dõi thiết kế và tiến độ thực tế.** Phase 1–3 đã vào dev. Phase 4 đang nghiệm thu trên nhánh riêng. Đọc CURRENT_STATE và log mới nhất trước khi tiếp tục.
+**Tệp theo dõi thiết kế và tiến độ thực tế.** Phase 1–4 đã vào dev. [Phase 5](PHASE_5.md) đang nghiệm thu cục bộ. Đọc CURRENT_STATE và log mới nhất trước khi tiếp tục.
 
 <!-- CURRENT_STATE_BEGIN -->
 ```yaml
-updated_at: "2026-12-24 01:19 +07:00"
+updated_at: "2026-12-25 00:02 +07:00"
 timezone: "Asia/Ho_Chi_Minh"
-active_phase: P4
-task: P4-03
+active_phase: P5
+task: P5-03
 status: VERIFY
 owner: Codex
 worktree: "D:/laragon/www/convenience_store"
-branch: codex/phase-4-pos
-base_commit: 82a11333cf9d7be5565e2dc3991fef73cfb36736
+branch: codex/phase-5-partners
+base_commit: c8526fbe7cf9658b0dbd26c92cb36a2e70a8903e
 last_verified_commit: null
-last_log: LOG-0014
-goal: "Quầy POS và màn hình khách."
-last_verified: "SQLite đạt 105 bài với 3.354 kiểm tra. MySQL riêng đạt 11 bài POS với 267 kiểm tra. Edge đạt 14 kiểm tra tại FM02. Web đạt 5 bài, lint, typecheck và build."
-last_change: "Review PR #8 · Chặn mở ca sai chi nhánh và hoàn tiền mặt POS ngoài sổ quỹ. Xóa liên kết thành viên khi bỏ món cuối. Khóa giỏ sau xác nhận QR/thẻ mô phỏng, chỉ quản lý được hủy xác nhận. Giữ điểm và voucher khi chuyển về tiền mặt trước xác nhận."
-files_changed: [api/app, api/database/migrations, api/routes, api/tests, web, pos]
-uncommitted: "Xem git status và PR #8"
-tests_run: ["PHPUnit", "Edge", "Vitest", "Node test", "WPF Release"]
-tests_pending: ["Máy quét và in thật", "Thanh toán QR và thẻ thật"]
-data_changes: "store_data thêm migration 000024, giữ dữ liệu cũ."
-blockers: ["Chưa kết nối nhà cung cấp QR và thiết bị thẻ"]
-next_action: "Kiểm thử thiết bị tại quầy, xác nhận giao dịch với nhà cung cấp."
-resume_at: "pos/PHASE_4.md"
-next_task: P4-02
+last_log: LOG-0017
+goal: "Đối tác và vận hành nhiều chi nhánh"
+last_verified: "Review PR #9. SQLite đạt 112 bài, MySQL riêng đạt 26 bài liên quan. Web đạt 6 bài và build."
+last_change: "Chống hoàn lặp và chặn đóng cảnh báo thu muộn khi chưa hoàn đủ."
+files_changed: [api/app, api/database, api/routes, api/tests, web, apps/app-customer, packages/shared, feature]
+uncommitted: "Xem git status trên nhánh Phase 5"
+tests_run: ["PHPUnit", "Edge", "Vitest", "Node test", "Expo export", "WPF Release", "MySQL restore"]
+tests_pending: ["Đối tác thật", "Thiết bị vật lý", "Redis và tải ở môi trường triển khai"]
+data_changes: "store_data thêm migration 000025 và quyền đối soát mẫu, không bật kênh."
+blockers: ["Chưa có hợp đồng và sandbox thanh toán"]
+next_action: "Nghiệm thu theo từng nhà cung cấp và đo tải trên hạ tầng triển khai."
+resume_at: "feature/PHASE_5.md"
+next_task: P5-01
 ```
 <!-- CURRENT_STATE_END -->
 
@@ -131,6 +131,24 @@ Sao chép mẫu thành một mục mới ngay dưới dấu `LOG_INSERT_HERE`. D
 ### Nhật ký thực tế · mới nhất ở trên
 
 <!-- LOG_INSERT_HERE -->
+
+#### LOG-0017 · 2026-12-25 00:02 +07:00 · Review PR #9 · VERIFY
+
+- [PR #9](https://github.com/zinh8803/convenience_store/pull/9) vào dev. Đã tái hiện và sửa hai lỗi hoàn tiền. Xem hợp đồng Idempotency-Key trong [hướng dẫn Phase 5](PHASE_5.md).
+- SQLite đạt 112 bài, MySQL QA đạt 26 bài liên quan. Web đạt lint, typecheck, 6 bài và build.
+
+#### LOG-0016 · 2026-12-24 23:51 +07:00 · P5-01 đến P5-03 · VERIFY
+
+- Hiển thị giao dịch thành công chưa vào lô. Edge kiểm tra đối soát thu, 26 khoản hoàn phân trang tại FM02 và cách ly FM01.
+- Thử POS khi ngắt Redis, đọc trực tiếp và phục hồi cache. Giữ kết nối thật nguyên cấu hình. Xem [báo cáo](PHASE_5.md).
+- MySQL riêng và SQLite đạt 110 bài, 3.564 kiểm tra mỗi bộ. Web đạt 6 bài, lint, typecheck và build.
+
+#### LOG-0015 · 2026-12-24 09:58 +07:00 · P5-01 đến P5-03 · VERIFY
+
+- Tách codex/phase-5-partners từ dev sau PR #8. Áp dụng migration 000025 trên store_data và giữ kênh mô phỏng tắt.
+- Kiểm tra MySQL và SQLite mỗi bộ 110 bài, 3.524 kiểm tra. Khôi phục QA, đối chiếu 112 bảng. Đã xử lý khóa chéo khi mở ca, thu hồi phiên và xem trước giá khi đổi chi nhánh.
+- [Kết quả từng kênh, phạm vi còn mở và cách quay lui](PHASE_5.md). Chưa có cổng thật.
+
 
 <!-- LOG-0014 -->
 #### LOG-0014 · 2026-12-24 01:19 +07:00 · P4-01 đến P4-03 · VERIFY
@@ -754,7 +772,7 @@ Web và app dùng chung vòng đời giao hàng và COD. Xem LOG-0009 và hướ
 
 ### Phase 5 · Đối tác và vận hành nhiều chi nhánh
 
-Để sau. Mở rộng có kiểm soát theo kết quả thử trước đó. Các chức năng ngoài phạm vi cần tách thành quyết định riêng.
+Đang kiểm thử cục bộ. Mở rộng có kiểm soát theo kết quả thử trước đó. Các chức năng ngoài phạm vi cần tách thành quyết định riêng.
 
 <a id="p5-01"></a>
 
@@ -762,12 +780,12 @@ Web và app dùng chung vòng đời giao hàng và COD. Xem LOG-0009 và hướ
 
 #### P5-01 · Mở rộng phương thức thanh toán
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P4-03](#p4-03). **Đọc cùng** — [NV11](#nv11) · [G10](#g10) · [API13](#api13).
 - **Bước 1** — Bổ sung từng đối tác ví, ngân hàng, thẻ theo hợp đồng. Hoàn thiện đối soát theo lô, phí và hoàn bất đồng bộ.
 - **Bước 2** — Thử lỗi, chậm, thu dư, hoàn một phần và khớp dữ liệu đối tác trong sandbox.
 - **Nghiệm thu** — Mỗi phương thức có ca thử và khả năng tắt riêng, không ảnh hưởng COD.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — Đã kiểm tra bốn kênh mô phỏng, hoàn một phần, lô và sai lệch. Chờ hợp đồng và sandbox đối tác. LOG-0015 · [Chi tiết](PHASE_5.md).
 
 <!-- TASK P5-01 END -->
 
@@ -777,12 +795,12 @@ Web và app dùng chung vòng đời giao hàng và COD. Xem LOG-0009 và hướ
 
 #### P5-02 · Vận hành nhiều chi nhánh
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P5-01](#p5-01). **Đọc cùng** — [NV16](#nv16) · [NV23](#nv23) · [NV25](#nv25).
 - **Bước 1** — Kiểm tra tải giờ vàng, cảnh báo chậm đơn, cache, hàng đợi, quyền, lưu bằng chứng, sao lưu và phục hồi.
 - **Bước 2** — Chạy thử trên một chi nhánh rồi mở rộng có theo dõi. Chuẩn bị phương án quay lui và người xử lý tiền treo.
 - **Nghiệm thu** — Đo được thời gian phục hồi, sai lệch có người xử lý và không rò dữ liệu giữa cửa hàng.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — Đã kiểm tra ba chi nhánh, tải đọc và khôi phục QA. Cần đo trên môi trường triển khai. LOG-0015 · [Chi tiết](PHASE_5.md).
 
 <!-- TASK P5-02 END -->
 
@@ -792,12 +810,12 @@ Web và app dùng chung vòng đời giao hàng và COD. Xem LOG-0009 và hướ
 
 #### P5-03 · Nghiệm thu liên kênh và danh mục mở rộng
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P5-02](#p5-02). **Đọc cùng** — [NV03](#nv03) · [NV24](#nv24) · [NV25](#nv25) · [API17](#api17).
 - **Bước 1** — Đối chiếu toàn bộ ca T01–T12, A01–A12 và các kiểm thử bổ sung. Ghi lỗi còn mở, điều kiện phát hành và phương án hỗ trợ.
 - **Bước 2** — Tách định mức nguyên liệu, bán cân ký, tách lốc, chuyển kho, giao đối tác, hóa đơn và POS offline thành yêu cầu riêng để đánh giá sau.
 - **Nghiệm thu** — Có kết quả thật cho từng kênh được bật. Các phần mở rộng chưa duyệt vẫn là đề xuất.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — Đã đối chiếu T01–T12 và A01–A12, ghi điều kiện phát hành và bảy đề xuất. LOG-0015 · [Chi tiết](PHASE_5.md).
 
 <!-- TASK P5-03 END -->
 

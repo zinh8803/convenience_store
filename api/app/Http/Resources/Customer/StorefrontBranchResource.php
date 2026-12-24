@@ -6,6 +6,7 @@ namespace App\Http\Resources\Customer;
 
 use App\Models\Branch;
 use App\Models\Payment;
+use App\Services\PartnerPayments;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -29,6 +30,7 @@ class StorefrontBranchResource extends JsonResource
             'longitude' => $this->longitude !== null ? (float) $this->longitude : null,
             'timezone' => $this->timezone,
             'fee_vnd' => $this->fee_vnd,
+            'partner_methods' => PartnerPayments::enabled((int) $this->id),
             'simulator_enabled' => Payment::simulatorEnabled(),
             'online_enabled' => $this->status === 'active',
             'distance_km' => $this->getAttribute('distance_km'),

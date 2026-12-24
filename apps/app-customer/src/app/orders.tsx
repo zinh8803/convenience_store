@@ -192,7 +192,9 @@ function ViewOrder({ order: o }: { order: Order }) {
         {o.payment_method === 'cod'
           ? 'Khi nhận hàng'
           : o.payment_method === 'gateway'
-            ? 'Ví'
+            ? (({ momo: 'MoMo', zalopay: 'ZaloPay', bank_sandbox: 'Ngân hàng', card_sandbox: 'Thẻ' }[
+                  o.payment_provider ?? ''
+                ] ?? 'Ví') + ' · Mô phỏng')
             : 'Chuyển khoản'}{' '}
         · {label(o.payment_status)}
       </Text>

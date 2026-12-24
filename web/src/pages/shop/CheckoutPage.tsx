@@ -162,6 +162,11 @@ export function CheckoutPage() {
           {selectedBranch.simulator_enabled && (
             <option value="LOCAL">Giả lập thanh toán trực tuyến (local)</option>
           )}
+          {selectedBranch.partner_methods?.map(provider => (
+            <option key={provider} value={provider.toUpperCase()}>
+              {{momo:'MoMo',zalopay:'ZaloPay',bank_sandbox:'Ngân hàng',card_sandbox:'Thẻ'}[provider]} · Mô phỏng
+            </option>
+          ))}
           <option value="BANK_QR">Chuyển khoản ngân hàng</option>
         </select>
         <input
@@ -237,6 +242,7 @@ export function CheckoutPage() {
           disabled={
             !quote ||
             (payment === 'LOCAL' && !selectedBranch.simulator_enabled) ||
+            (!['LOCAL','COD','BANK_QR'].includes(payment) && !selectedBranch.partner_methods?.includes(payment.toLowerCase())) ||
             (points > 0 && !otp) ||
             insufficient ||
             (mode === 'delivery' && !addressId)

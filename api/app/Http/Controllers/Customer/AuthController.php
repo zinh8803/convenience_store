@@ -72,6 +72,10 @@ class AuthController extends ApiController
     public function refresh(RefreshTokenRequest $request): JsonResponse
     {
         $result = $this->authService->rotateRefreshToken((string) $request->validated('refresh_token'), $request->routeIs('customer.app.refresh') ? 'customer_mobile' : 'customer_app');
+        if (isset($result['revoked'])) {
+            return response()->json(['error' => ['code' => 'SESSION_REVOKED', 'message' => 'Phiên đăng nhập không còn hiệu lực.']], 401);
+        }
+
 
         if ($result['reused'] ?? false) {
             return response()->json(['error' => ['code' => 'REFRESH_REUSED', 'message' => 'Phiên đăng nhập đã bị thu hồi.']], 401);

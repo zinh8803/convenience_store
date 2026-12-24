@@ -10,6 +10,7 @@ use App\Models\Delivery;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Services\Admin\OrderManagementService;
+use App\Services\PartnerPayments;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -98,9 +99,9 @@ class WebOperationsController extends ApiController
             $order = Order::lockForUpdate()->findOrFail($payment->order_id);
             $p = Payment::lockForUpdate()->findOrFail($payment->id);
             $simulated = $p->method === 'gateway';
-            abort_if($simulated && (! Payment::simulatorEnabled() || $p->provider !== 'local_simulator'), 403);
+            abort_if($simulated && (! Payment::simulatorEnabled() || ! in_array($p->provider, ['local_simulator', ...PartnerPayments::CHANNELS], true)), 403);
             abort_if($p->method === 'cod' && $order->fulfillment_type === 'delivery', 422, 'Thu tiền khi xác nhận giao hàng.');
-            $provider = $simulated ? 'local_simulator' : 'manual';
+            $provider = $simulated ? $p->provider : 'manual';
             $prior = DB::table('payment_events')->where('provider', $provider)->where('provider_event_id', $data['reference'])->first();
             if ($prior) {
                 abort_if((int) $prior->payment_id !== $p->id || (int) json_decode($prior->payload_redacted)->amount !== (int) $data['amount'] || $prior->event_type !== $data['result'], 409);
@@ -123,6 +124,9 @@ class WebOperationsController extends ApiController
             DB::table('payment_events')->insert(['payment_id' => $p->id, 'provider' => $provider, 'merchant_account_ref' => 'web',
                 'provider_event_id' => $data['reference'], 'event_type' => $data['result'], 'verification_status' => $simulated ? 'simulated' : 'manual',
                 'processing_status' => $state, 'payload_redacted' => json_encode(['amount' => (int) $data['amount']]), 'received_at' => now(), 'processed_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+            if (in_array($provider, PartnerPayments::CHANNELS, true) && in_array($state, ['mismatch', 'refund_required'], true)) {
+                PartnerPayments::record($order->branch_id, $provider, 'event', $data['reference'], (int) $data['amount'], $p->amount, $this->requireUserId($request), $state);
+            }
             if (in_array($state, ['processed', 'refund_required'], true)) {
                 $p->update(['status' => 'succeeded', 'provider_transaction_id' => $data['reference'], 'received_by' => $this->requireUserId($request), 'paid_at' => now()]);
             }
