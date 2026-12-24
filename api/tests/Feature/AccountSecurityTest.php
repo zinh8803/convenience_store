@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Services\Customer\AccountCodes;
 use Database\Seeders\BranchStaffSeeder;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Tests\StoreSampleTestCase;
 
@@ -62,6 +63,37 @@ class AccountSecurityTest extends StoreSampleTestCase
         $this->assertNull($user->email_verified_at);
         $request['identifier'] = $user->email;
         $this->postJson('/api/v1/auth/reset', $request + ['otp' => $pin])->assertUnprocessable();
+    }
+
+    public function test_old_code_stays_invalid_after_restoring_the_original_address(): void
+    {
+        $this->login('khach');
+        $user = User::where('email', 'khach@freshmart.test')->firstOrFail();
+        $original = $user->email;
+        $this->postJson('/api/v1/me/verify', ['channel' => 'email'])->assertOk();
+        $code = AccountCodes::preview($user, 'verify_email');
+        $this->assertNotNull($code);
+        $user->update(['email' => 'changed@example.test']);
+        $user->update(['email' => $original]);
+        $this->postJson('/api/v1/me/verify', ['channel' => 'email', 'otp' => $code])->assertUnprocessable();
+        $this->assertNull($user->refresh()->email_verified_at);
+    }
+
+    public function test_mail_failure_leaves_no_active_reset_code_or_account_specific_error(): void
+    {
+        $user = User::where('email', 'khach@freshmart.test')->firstOrFail();
+        $user->update(['email_verified_at' => now()]);
+        config(['mail.default' => 'smtp']);
+        Mail::shouldReceive('raw')->once()->andThrow(new \RuntimeException('Mail unavailable'));
+        $this->app['env'] = 'staging';
+        try {
+            AccountCodes::issue($user, 'reset_password');
+        } finally {
+            $this->app['env'] = 'testing';
+        }
+        $this->assertDatabaseMissing('account_challenges', [
+            'user_id' => $user->id, 'purpose' => 'reset_password', 'consumed_at' => null,
+        ]);
     }
 
     public function test_staff_challenge_is_single_use_and_customer_app_cannot_act_as_staff(): void

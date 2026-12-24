@@ -74,8 +74,21 @@ final class AccountCodes
 
             return;
         }
-        Mail::raw("Mã xác nhận FreshMart của bạn là $pin. Mã có hiệu lực 5 phút. Không cung cấp mã cho người khác.",
-            fn ($message) => $message->to($destination)->subject('Xác nhận yêu cầu FreshMart'));
+        try {
+            $sent = Mail::raw("Mã xác nhận FreshMart của bạn là $pin. Mã có hiệu lực 5 phút. Không cung cấp mã cho người khác.",
+                fn ($message) => $message->to($destination)->subject('Xác nhận yêu cầu FreshMart'));
+            if ($sent !== null) {
+                return;
+            }
+        } catch (\Throwable $error) {
+            // Mail transport errors can include the recipient or the message body.
+            logger()->warning('Account code delivery failed', ['purpose' => $purpose, 'exception' => $error::class]);
+        }
+
+        $challenge->update(['consumed_at' => now()]);
+        if ($purpose !== 'reset_password') {
+            abort(503, 'Không gửi được mã xác nhận. Vui lòng thử lại sau.');
+        }
     }
 
     private static function unused(User $user, string $purpose)
