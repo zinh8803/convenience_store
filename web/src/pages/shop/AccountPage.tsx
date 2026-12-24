@@ -1,4 +1,6 @@
-import { list, message } from '../../data/storeData'
+import { AccountCode } from './AccountCode'
+import { ApiHttpError } from '../../api/httpClient'
+import { list, message, request } from '../../data/storeData'
 import { useState } from 'react'
 import { useStore } from '../../state/storeContext'
 import { AppLink } from '../../ui/atoms/Primitives'
@@ -66,20 +68,29 @@ export function AccountPage() {
   >([])
   const { pushToast } = useStore()
   const [register, setRegister] = useState(false)
+  const [otp, requireCode] = useState(false)
+  const [submitting, submit] = useState(false)
   if (!user)
     return (
       <main className="page-shell" style={{ maxWidth: 500 }}>
         <form
           key={String(register)}
           className="card card-pad live-form"
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault()
+            if (submitting) return
             const body = Object.fromEntries(new FormData(e.currentTarget))
-            void mutate(
-              register ? 'auth/register' : 'auth/web/login',
-              { method: 'POST', body },
-              register ? 'Đã tạo tài khoản' : 'Đã đăng nhập',
-            )
+            if (register)
+              return void mutate('auth/register', { method: 'POST', body }, 'Đã tạo tài khoản')
+            submit(true)
+            try {
+              await request('auth/web/login', { method: 'POST', body })
+              window.location.reload()
+            } catch (err) {
+              if (err instanceof ApiHttpError && err.fields?.otp) requireCode(true)
+              pushToast('error', message(err))
+              submit(false)
+            }
           }}
         >
           <h1>{register ? 'Tạo tài khoản' : 'Đăng nhập'}</h1>
@@ -105,17 +116,53 @@ export function AccountPage() {
             placeholder={register ? 'Mật khẩu từ 8 ký tự' : 'Mật khẩu'}
             autoComplete={register ? 'new-password' : 'current-password'}
           />
-          <button className="btn btn-primary">{register ? 'Đăng ký' : 'Đăng nhập'}</button>
+          {!register && otp && (
+            <>
+              <p>Nhập mã nhân viên có hiệu lực 5 phút.</p>
+              <input
+                name="otp"
+                className="input"
+                required
+                autoComplete="one-time-code"
+                inputMode="numeric"
+                pattern="[0-9]{6}"
+                placeholder="Mã xác nhận nhân viên"
+              />
+              <button type="button" className="btn btn-outline" onClick={() => requireCode(false)}>
+                Nhập lại thông tin đăng nhập
+              </button>
+            </>
+          )}
+          <button className="btn btn-primary" disabled={submitting}>
+            {register ? 'Đăng ký' : 'Đăng nhập'}
+          </button>
           <button type="button" className="btn btn-outline" onClick={() => setRegister(!register)}>
             {register ? 'Đã có tài khoản' : 'Tạo tài khoản mới'}
           </button>
         </form>
+        {!register && (
+          <div className="card card-pad">
+            <AccountCode channel="recovery" />
+          </div>
+        )}
       </main>
     )
   return (
     <main className="page-shell live-grid">
       <div className="card card-pad live-form">
         <h2>{user.display_name}</h2>
+        {user.phone &&
+          (user.phone_verified ? (
+            <small>Đã xác minh điện thoại</small>
+          ) : (
+            <AccountCode channel="phone" />
+          ))}
+        {user.email &&
+          (user.email_verified ? (
+            <small>Đã xác minh email</small>
+          ) : (
+            <AccountCode channel="email" />
+          ))}
         <p>
           {user.phone} · {user.email}
         </p>

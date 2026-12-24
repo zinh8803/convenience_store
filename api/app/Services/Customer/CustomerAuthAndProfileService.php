@@ -93,7 +93,21 @@ class CustomerAuthAndProfileService
             ]);
         }
 
-        return DB::transaction(function () use ($user, $data, $ipAddress, $userAgent): array {
+        $channel = (string) ($data['client_type'] ?? 'web');
+        $staffCode = AccountCodes::needsStaffCode($user, $channel);
+        if ($staffCode) {
+            if (empty($data['otp'])) {
+                AccountCodes::issue($user, 'staff_login');
+                throw ValidationException::withMessages(['otp' => ['Nhập mã xác nhận nhân viên trong 5 phút.']]);
+            }
+            AccountCodes::confirm($user, 'staff_login', $data['otp'], static fn (User $fresh) => null);
+        }
+
+        return DB::transaction(function () use ($user, $data, $ipAddress, $userAgent, $channel, $staffCode): array {
+            $locked = User::lockForUpdate()->findOrFail($user->id);
+            abort_unless($locked->status === 'active' && $locked->password_hash === $user->password_hash
+                && ($staffCode || ! AccountCodes::needsStaffCode($locked, $channel)), 401);
+            $user = $locked;
             $user->fill(['last_login_at' => now()])->save();
 
             [$session, $plainRefresh] = $this->issueSessionAndRefreshToken(

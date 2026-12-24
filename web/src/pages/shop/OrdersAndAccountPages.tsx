@@ -334,6 +334,15 @@ export function OrdersPage({ orderId }: { orderId?: string }) {
             {selectedOrder.packed_at && (
               <p>Đã đóng gói lúc {formatDateTimeVn(selectedOrder.packed_at)}</p>
             )}
+            {selectedOrder.refunds?.map((refund) => (
+              <p key={refund.id}>
+                <strong>Hoàn tiền #{refund.id} · {formatVnd(Number(refund.amount))}</strong>{' '}
+                {refund.status === 'succeeded'
+                  ? 'Đã hoàn'
+                  : refund.status === 'pending' ? 'Đang xử lý' : 'Chưa hoàn thành'}
+                {refund.completed_at && ' · ' + formatDateTimeVn(refund.completed_at)}
+              </p>
+            ))}
             {selectedOrder.return_cases?.map((c) => (
               <p key={c.return_number}>
                 {c.return_number} · {c.reason} ·{' '}

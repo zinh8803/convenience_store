@@ -42,6 +42,17 @@ class User extends Authenticatable
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::updating(function (self $user) {
+            foreach (['phone', 'email'] as $field) {
+                if ($user->isDirty($field)) {
+                    $user->{$field.'_verified_at'} = null;
+                }
+            }
+        });
+    }
+
     public function getAuthPasswordName(): string
     {
         return 'password_hash';

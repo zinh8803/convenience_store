@@ -280,6 +280,7 @@ export interface CustomerOrder {
   state: OrderState
   payment_method: PaymentMethodCode | 'LOCAL'
   payment_status: PaymentStatus
+  refunds?: { id: number; amount: number; status: string; completed_at?: string | null }[]
   currency: 'VND'
   coupon_code: string | null
   points_redeemed: number
@@ -413,6 +414,8 @@ export interface CustomerNotification {
 }
 
 export interface CurrentUserIdentity {
+  phone_verified?: boolean
+  email_verified?: boolean
   branch_grants: { branch_id: string; permissions: string[] }[]
   user_id: string
   session_id: string
