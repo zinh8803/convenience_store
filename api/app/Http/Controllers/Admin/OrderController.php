@@ -114,7 +114,7 @@ class OrderController extends ApiController
             ->whereHas('order', fn ($q) => $q->where('channel', 'pos'))->exists();
         abort_if($cashAtCounter, 422, 'Vui lòng hoàn tiền mặt tại quầy POS để ghi vào sổ quỹ của ca.');
 
-        $refund = $this->orderService->createRefund($request->validated(), $this->requireUserId($request));
+        $refund = $this->orderService->createRefund($request->validated(), $this->requireUserId($request), $request->header('Idempotency-Key'));
 
         return $this->created($refund);
     }

@@ -201,6 +201,18 @@ class PartnerController extends Controller
         if (! $manage) {
             $row->where('owner_id', $actor);
         }
+        if ($note !== null) {
+            $issue = (clone $row)->first();
+            abort_unless($issue, 409);
+            if ($issue->issue === 'refund_required') {
+                $payment = $this->payments($id)->where('p.provider', $issue->provider)
+                    ->where('p.provider_transaction_id', $issue->reference)
+                    ->where('p.status', 'succeeded')->first(['p.id', 'p.amount']);
+                abort_unless($payment && (int) DB::table('refunds')->where('payment_id', $payment->id)
+                    ->where('status', 'succeeded')->sum('amount') === (int) $payment->amount,
+                    409, 'Chỉ đóng sai lệch sau khi hoàn thành công toàn bộ khoản thu muộn.');
+            }
+        }
         abort_unless($row->update(['owner_id' => $actor, 'resolution' => $note, 'resolved_at' => $note ? now() : null, 'updated_at' => now()]), 409);
 
         return response()->json(['data' => true]);

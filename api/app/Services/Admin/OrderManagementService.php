@@ -225,15 +225,33 @@ class OrderManagementService
     /**
      * @param  array<string, mixed>  $data
      */
-    public function createRefund(array $data, int $actorId): Refund
+    public function createRefund(array $data, int $actorId, ?string $key = null): Refund
     {
-        return DB::transaction(function () use ($data, $actorId): Refund {
+        return DB::transaction(function () use ($data, $actorId, $key): Refund {
             $payment = $this->orders->findPaymentOrFail($data['payment_id'], true);
 
             if ($payment->status !== 'succeeded') {
                 throw ValidationException::withMessages([
                     'payment_id' => ['Chỉ có thể hoàn tiền trên giao dịch thanh toán đã thành công (succeeded).'],
                 ]);
+            }
+
+            $async = in_array($payment->provider, PartnerPayments::CHANNELS, true);
+            abort_if($async && ! Payment::simulatorEnabled(), 403);
+            $reference = $data['provider_refund_id'] ?? null;
+            if ($async) {
+                abort_if(blank($key) || strlen($key) > 120, 422, 'Cần Idempotency-Key cho mỗi lần hoàn tiền.');
+                // The payment row is locked. A retry must find the same refund even after completion.
+                $reference = 'sim-'.hash('sha256', $payment->id.':'.$key);
+                $previous = $payment->refunds()->where('provider_refund_id', $reference)->first();
+                if ($previous) {
+                    abort_unless((int) $previous->requested_by === $actorId
+                        && $previous->amount === (int) $data['amount']
+                        && (int) $previous->return_id === (int) ($data['return_id'] ?? 0)
+                        && $previous->reason === $data['reason'], 409, 'Mã yêu cầu hoàn tiền đã được dùng với dữ liệu khác.');
+
+                    return $previous->load(['payment.order', 'orderReturn']);
+                }
             }
 
             $return = null;
@@ -259,8 +277,6 @@ class OrderManagementService
             }
 
             $occurredAt = now();
-            $async = in_array($payment->provider, PartnerPayments::CHANNELS, true);
-            abort_if($async && ! Payment::simulatorEnabled(), 403);
             $refund = $this->orders->createRefund([
                 'payment_id' => $payment->id,
                 'return_id' => $data['return_id'] ?? null,
@@ -268,7 +284,7 @@ class OrderManagementService
                 'currency' => $payment->currency,
                 'status' => $async ? 'pending' : 'succeeded',
                 'reason' => $data['reason'],
-                'provider_refund_id' => $async ? (string) Str::uuid() : ($data['provider_refund_id'] ?? null),
+                'provider_refund_id' => $reference,
                 'requested_by' => $actorId,
                 'approved_by' => $actorId,
                 'completed_at' => $async ? null : $occurredAt,

@@ -12,7 +12,7 @@
 
 <!-- CURRENT_STATE_BEGIN -->
 ```yaml
-updated_at: "2026-12-24 23:51 +07:00"
+updated_at: "2026-12-25 00:02 +07:00"
 timezone: "Asia/Ho_Chi_Minh"
 active_phase: P5
 task: P5-03
@@ -22,10 +22,10 @@ worktree: "D:/laragon/www/convenience_store"
 branch: codex/phase-5-partners
 base_commit: c8526fbe7cf9658b0dbd26c92cb36a2e70a8903e
 last_verified_commit: null
-last_log: LOG-0016
+last_log: LOG-0017
 goal: "Đối tác và vận hành nhiều chi nhánh"
-last_verified: "MySQL và SQLite mỗi bộ đạt 110 bài với 3.564 kiểm tra. Edge trên FM01, FM02 và FM03."
-last_change: "Đối soát hai chiều theo chi nhánh, phân trang khoản chưa vào lô, cache riêng cho dashboard. Đã ngắt và khôi phục Redis QA."
+last_verified: "Review PR #9. SQLite đạt 112 bài, MySQL riêng đạt 26 bài liên quan. Web đạt 6 bài và build."
+last_change: "Chống hoàn lặp và chặn đóng cảnh báo thu muộn khi chưa hoàn đủ."
 files_changed: [api/app, api/database, api/routes, api/tests, web, apps/app-customer, packages/shared, feature]
 uncommitted: "Xem git status trên nhánh Phase 5"
 tests_run: ["PHPUnit", "Edge", "Vitest", "Node test", "Expo export", "WPF Release", "MySQL restore"]
@@ -131,6 +131,11 @@ Sao chép mẫu thành một mục mới ngay dưới dấu `LOG_INSERT_HERE`. D
 ### Nhật ký thực tế · mới nhất ở trên
 
 <!-- LOG_INSERT_HERE -->
+
+#### LOG-0017 · 2026-12-25 00:02 +07:00 · Review PR #9 · VERIFY
+
+- [PR #9](https://github.com/zinh8803/convenience_store/pull/9) vào dev. Đã tái hiện và sửa hai lỗi hoàn tiền. Xem hợp đồng Idempotency-Key trong [hướng dẫn Phase 5](PHASE_5.md).
+- SQLite đạt 112 bài, MySQL QA đạt 26 bài liên quan. Web đạt lint, typecheck, 6 bài và build.
 
 #### LOG-0016 · 2026-12-24 23:51 +07:00 · P5-01 đến P5-03 · VERIFY
 

@@ -79,3 +79,4 @@
 - [x] Phase 5 · Đạt 107 bài mỗi hệ SQLite và MySQL, 381 lượt quyền đối tác, 195 yêu cầu tải. Đã phục hồi 112 bảng QA và kiểm tra bằng chứng.
 - [x] Phase 5 · LOG-0015 · Đạt 110 bài và 3.524 kiểm tra mỗi bộ MySQL và SQLite. T02 web và app đạt. Còn nghiệm thu dịch vụ và thiết bị thật. Xem feature/PHASE_5.md.
 - [x] Phase 5 · LOG-0016 · Đối soát hai chiều, kiểm tra phân trang, ngắt Redis QA khi bán POS. MySQL và SQLite mỗi bộ 110 bài, 3.564 kiểm tra.
+- [x] LOG-0017 · Review PR #9, sửa hoàn lặp và đóng sai lệch trước khi hoàn đủ. SQLite 112 bài, MySQL QA 26 bài, web 6 bài và build đạt.
