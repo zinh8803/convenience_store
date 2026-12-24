@@ -77,6 +77,8 @@ export default function Basket() {
     coupon_code: coupon.trim() || null,
     points: Number(points || 0),
   }
+  const partners: string[] = branch?.partner_methods ?? []
+  const simulated = method === 'gateway' || partners.includes(method)
   const key = JSON.stringify([cart?.id, input, method])
   const q = offer?.key === key ? offer.data : null
   return (
@@ -129,6 +131,7 @@ export default function Basket() {
               {[
                 ['cod', 'Khi nhận hàng'],
                 ['bank_transfer', 'Chuyển khoản'],
+                ...partners.map(code => [code, ({momo:'MoMo',zalopay:'ZaloPay',bank_sandbox:'Ngân hàng',card_sandbox:'Thẻ'}[code] ?? code)+' · Mô phỏng']),
                 ...(branch?.simulator_enabled ? [['gateway', 'Ví thử nghiệm']] : []),
               ].map(([k, t]) => (
                 <Btn key={k} quiet={method !== k} text={t} press={() => pay(k)} />
@@ -136,8 +139,8 @@ export default function Basket() {
             </Row>
             {method !== 'cod' && (
               <Text style={s.muted}>
-                {method === 'gateway'
-                  ? 'Ví mô phỏng · Quầy xác nhận giao dịch thử.'
+                {simulated
+                  ? 'Mô phỏng · Quầy xác nhận giao dịch thử.'
                   : 'Chờ cửa hàng xác nhận tiền đã nhận.'}{' '}
                 Khi quay lại, app sẽ kiểm tra trạng thái trên máy chủ.
               </Text>
@@ -210,8 +213,8 @@ export default function Basket() {
                         quote_token: q.quote_token,
                         expected_total_vnd: q.grand_total_vnd,
                         otp: proof || null,
-                        payment_method: method,
-                        ...(method === 'gateway' ? { payment_provider: 'local_simulator' } : {}),
+                        payment_method: simulated ? 'gateway' : method,
+                        ...(simulated ? { payment_provider: method === 'gateway' ? 'local_simulator' : method } : {}),
                       })
                       router.replace({ pathname: '/orders', params: { id: orderId } })
                     } finally {

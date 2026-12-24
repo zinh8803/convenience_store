@@ -74,3 +74,8 @@
 - [x] SQLite đạt 100 bài với 3.288 kiểm tra. MySQL riêng đạt 100 bài với 3.285 kiểm tra và sau bổ sung kiểm tra gửi lại biên nhận, chạy lại 6 bài POS với 201 kiểm tra. Edge đạt 3.630 kiểm tra quyền cũ, 749 kiểm tra quyền POS, 33 kiểm tra hai màn hình tại FM01–FM03.
 - [ ] Nghiệm thu máy quét, in giấy, QR và thẻ với thiết bị và dịch vụ thật.
 - [x] Review PR #8 · Chặn mở ca sai chi nhánh và hoàn tiền mặt POS ngoài sổ quỹ. Xóa liên kết thành viên khi bỏ món cuối. Khóa giỏ sau xác nhận QR/thẻ mô phỏng, chỉ quản lý được hủy xác nhận. Giữ điểm và voucher khi chuyển về tiền mặt trước xác nhận. SQLite đạt 105 bài với 3.354 kiểm tra. MySQL riêng đạt 11 bài POS với 267 kiểm tra. Edge đạt 14 kiểm tra tại FM02. Web đạt 5 bài, lint, typecheck và build.
+- [x] Phase 5 · Tạo nhánh từ dev c8526fb và migration riêng cho cấu hình, lô và sai lệch.
+- [x] Phase 5 · Nối đặt hàng web và app với API, thêm hoàn bất đồng bộ, phân quyền và đối soát theo lô.
+- [x] Phase 5 · Đạt 107 bài mỗi hệ SQLite và MySQL, 381 lượt quyền đối tác, 195 yêu cầu tải. Đã phục hồi 112 bảng QA và kiểm tra bằng chứng.
+- [x] Phase 5 · LOG-0015 · Đạt 110 bài và 3.524 kiểm tra mỗi bộ MySQL và SQLite. T02 web và app đạt. Còn nghiệm thu dịch vụ và thiết bị thật. Xem feature/PHASE_5.md.
+- [x] Phase 5 · LOG-0016 · Đối soát hai chiều, kiểm tra phân trang, ngắt Redis QA khi bán POS. MySQL và SQLite mỗi bộ 110 bài, 3.564 kiểm tra.

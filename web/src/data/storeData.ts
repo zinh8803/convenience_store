@@ -117,7 +117,11 @@ function order(row: OrderResponse, branches: StorefrontBranch[]): CustomerOrder 
             ? 'LOCAL'
             : row.payment_provider === 'momo'
               ? 'MOMO'
-              : 'ZALOPAY',
+              : row.payment_provider === 'bank_sandbox'
+                ? 'BANK_SANDBOX'
+                : row.payment_provider === 'card_sandbox'
+                  ? 'CARD_SANDBOX'
+                  : 'ZALOPAY',
     items: row.items.map((line) => ({ ...line, returned_qty: Number(line.returned_qty ?? 0) })),
     addresses: (row.addresses ?? []).map((a) => ({
       ...a,

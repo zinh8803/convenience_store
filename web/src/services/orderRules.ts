@@ -4,6 +4,8 @@ export function orderPayload(input: PlaceOrderInput) {
   const payment = {
     COD: { payment_method: 'cod' },
     BANK_QR: { payment_method: 'bank_transfer' },
+    BANK_SANDBOX: { payment_method: 'gateway', payment_provider: 'bank_sandbox' },
+    CARD_SANDBOX: { payment_method: 'gateway', payment_provider: 'card_sandbox' },
     MOMO: { payment_method: 'gateway', payment_provider: 'momo' },
     ZALOPAY: { payment_method: 'gateway', payment_provider: 'zalopay' },
   } as const

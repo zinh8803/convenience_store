@@ -113,27 +113,26 @@ class CustomerAuthAndProfileService
     }
 
     /**
-     * @return array{session: AuthSession, refresh_token: string}|array{reused: true}
+     * @return array{session: AuthSession, refresh_token: string}|array{reused: true}|array{revoked: true}
      */
     public function rotateRefreshToken(string $rawToken, string $audience = 'customer_app'): array
     {
         $tokenHash = hash('sha256', $rawToken);
 
         return DB::transaction(function () use ($tokenHash, $audience): array {
-            $token = RefreshToken::query()
-                ->where('token_hash', $tokenHash)
-                ->lockForUpdate()
-                ->first();
-
-            if ($token === null) {
-                throw ValidationException::withMessages([
-                    'refresh_token' => ['Refresh token không hợp lệ.'],
-                ]);
+            // Logout locks the session before its refresh tokens. Keep the same order here.
+            $sessionId = RefreshToken::where('token_hash', $tokenHash)->value('auth_session_id');
+            if ($sessionId === null) {
+                return ['revoked' => true];
             }
-
-            $session = AuthSession::query()->lockForUpdate()->findOrFail($token->auth_session_id);
-
-            abort_unless($session->client_type === $audience, 401);
+            $session = AuthSession::lockForUpdate()->find($sessionId);
+            if (! $session || $session->client_type !== $audience) {
+                return ['revoked' => true];
+            }
+            $token = $session->refreshTokens()->where('token_hash', $tokenHash)->lockForUpdate()->first();
+            if (! $token) {
+                return ['revoked' => true];
+            }
             // Reuse detection: if token was already used, immediately revoke the entire session!
             if ($token->used_at !== null) {
                 $session->fill([
@@ -147,7 +146,10 @@ class CustomerAuthAndProfileService
                 return ['reused' => true];
             }
 
-            if ($token->revoked_at !== null || $token->expires_at->isPast() || $session->revoked_at !== null || $session->expires_at->isPast()) {
+            if ($token->revoked_at !== null || $session->revoked_at !== null) {
+                return ['revoked' => true];
+            }
+            if ($token->expires_at->isPast() || $session->expires_at->isPast()) {
                 throw ValidationException::withMessages([
                     'refresh_token' => ['Phiên đăng nhập hoặc refresh token đã hết hạn.'],
                 ]);

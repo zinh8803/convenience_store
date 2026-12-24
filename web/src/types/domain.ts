@@ -13,7 +13,7 @@ export type OrderState =
   | 'DELIVERY_EXCEPTION'
   | 'CANCELLED'
 
-export type PaymentMethodCode = 'COD' | 'BANK_QR' | 'MOMO' | 'ZALOPAY'
+export type PaymentMethodCode = 'COD' | 'BANK_QR' | 'MOMO' | 'ZALOPAY' | 'BANK_SANDBOX' | 'CARD_SANDBOX'
 
 export type PaymentStatus = 'unpaid' | 'pending' | 'paid' | 'refunded'
 
@@ -84,6 +84,7 @@ export interface StorefrontBranch {
   timezone: string
   status: 'active' | 'maintenance' | 'inactive'
   online_enabled: boolean
+  partner_methods?: string[]
   simulator_enabled?: boolean
   is_24h: boolean
   fee_vnd: number

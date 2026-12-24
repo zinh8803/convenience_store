@@ -21,7 +21,7 @@ final class BranchStaffSeeder extends Seeder
         'deliveries.assign' => 'Phân công giao hàng', 'cod_settlements.store' => 'Đối soát COD',
         'orders.index' => 'Danh sách đơn', 'orders.show' => 'Chi tiết đơn', 'orders.status' => 'Cập nhật đơn',
         'sales.report' => 'Doanh thu', 'payments.index' => 'Xem thanh toán', 'payments.record' => 'Ghi nhận thanh toán',
-        'payments.events' => 'Đối soát giao dịch', 'refunds.store' => 'Hoàn tiền',
+        'partners.reconcile' => 'Đối soát lô', 'payments.events' => 'Đối soát giao dịch', 'refunds.store' => 'Hoàn tiền',
         'inventory.alerts' => 'Hạn dùng', 'inventory.balances' => 'Tồn kho',
         'inventory.stock_counts.index' => 'Xem kiểm kê', 'inventory.stock_counts.store' => 'Lập kiểm kê', 'inventory.stock_counts.approve' => 'Duyệt kiểm kê',
         'inventory.documents.index' => 'Xem chứng từ', 'inventory.documents.store' => 'Lập chứng từ', 'inventory.documents.post' => 'Ghi sổ kho',
@@ -85,14 +85,14 @@ final class BranchStaffSeeder extends Seeder
         $cash = ['payments.index', 'payments.events'];
         $transfer = ['inventory.transfers.index', 'inventory.transfers.store', 'inventory.transfers.dispatch', 'inventory.transfers.receive', 'inventory.transfers.cancel'];
         $profiles = [
-            'quanly' => ['Quản lý chi nhánh', array_keys(self::LABELS)],
+            'quanly' => ['Quản lý chi nhánh', array_diff(array_keys(self::LABELS), ['partners.reconcile'])],
             'xem' => ['Chỉ đọc', [...$orders, ...$stock, ...$cash, 'inventory.transfers.index', 'sales.report']],
             'don' => ['Xử lý đơn', [...$orders, 'orders.status']],
             'kho' => ['Nhập kho và lập kiểm kê', [...$stock, 'inventory.stock_counts.store', 'inventory.documents.store', 'inventory.documents.post']],
             'duyet' => ['Duyệt kiểm kê', [...$stock, 'inventory.stock_counts.approve']],
             'thungan' => ['Thu ngân', [...$cash, 'payments.record']],
             'hoan' => ['Hoàn tiền', [...$cash, 'refunds.store']],
-            'doisoat' => ['Đối soát', $cash],
+            'doisoat' => ['Đối soát', [...$cash,'partners.reconcile']],
             'baocao' => ['Doanh thu', ['sales.report']],
             'shipper' => ['Giao hàng được phân công', []],
             'chuyen' => ['Điều chuyển kho', ['inventory.balances', ...$transfer]],
@@ -109,11 +109,12 @@ final class BranchStaffSeeder extends Seeder
             $role = Role::firstOrCreate(['code' => $code], ['scope_type' => 'branch', 'name' => 'Mẫu · '.$name]);
             $ids = array_map(fn ($action) => $permissions[$action], $codes);
             // Upgrade only the exact two legacy sample profiles, preserving custom roles.
-            $existing = array_diff($ids, [$permissions['deliveries.assign'], $permissions['cod_settlements.store']]);
+            $old = array_diff($ids, [$permissions['partners.reconcile']]);
+            $existing = array_diff($old, [$permissions['deliveries.assign'], $permissions['cod_settlements.store']]);
             $prior = array_diff($existing, [$permissions['inventory.transfers.resolve']]);
             $legacy = array_diff($prior, [$permissions['inventory.transfers.dispatch'], $permissions['inventory.transfers.receive'], $permissions['inventory.transfers.cancel']]);
-            $upgrade = in_array($key, ['chuyen', 'quanly'], true) && $role->scope_type === 'branch' && $role->name === 'Mẫu · '.$name
-                && in_array($role->permissions()->pluck('permissions.id')->sort()->values()->all(), [collect($existing)->sort()->values()->all(), collect($legacy)->sort()->values()->all(), collect($prior)->sort()->values()->all()], true);
+            $upgrade = in_array($key, ['chuyen', 'quanly','doisoat'], true) && $role->scope_type === 'branch' && $role->name === 'Mẫu · '.$name
+                && in_array($role->permissions()->pluck('permissions.id')->sort()->values()->all(), [collect($old)->sort()->values()->all(),collect($existing)->sort()->values()->all(), collect($legacy)->sort()->values()->all(), collect($prior)->sort()->values()->all()], true);
             if ($role->wasRecentlyCreated || $upgrade) {
                 $role->permissions()->sync($ids);
             }

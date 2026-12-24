@@ -82,6 +82,7 @@ const branchPermissions: Record<string, string> = {
   'inventory.transfers.resolve': 'Xử lý thiếu hàng điều chuyển',
   'payments.index': 'Xem thanh toán',
   'payments.record': 'Ghi nhận thanh toán',
+  'partners.reconcile': 'Đối soát lô',
   'payments.events': 'Xem sự kiện thanh toán',
   'refunds.store': 'Hoàn tiền',
   'sales.report': 'Xem doanh thu',
@@ -646,16 +647,16 @@ export function RecordTools({ path, row }: { path: string; row: RecordData }) {
     return (
       <>
         <strong>
-          {row.provider === 'local_simulator' ? 'Giả lập local' : row.method} ·{' '}
+          {row.method === 'gateway' ? 'Mô phỏng · ' + row.provider : row.method} ·{' '}
           {Number(row.amount).toLocaleString('vi-VN')}₫
         </strong>
         {can('admin.payments.record') &&
-          row.status === 'pending' &&
+          (row.status === 'pending' || (row.status === 'expired' && row.method === 'gateway')) &&
           !(row.method === 'cod' && row.fulfillment_type === 'delivery') && (
             <Editor
               path={url + '/record'}
               title={
-                row.provider === 'local_simulator'
+                row.method === 'gateway'
                   ? 'Giả lập sự kiện thanh toán'
                   : 'Ghi nhận giao dịch'
               }

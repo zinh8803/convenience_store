@@ -80,6 +80,10 @@ class ShipperSessionController
     public function refresh(Request $r)
     {
         $data = $this->auth->rotateRefreshToken($r->validate(['refresh_token' => 'required|string|size:64'])['refresh_token'], 'shipper_app');
+        if (isset($data['revoked'])) {
+            return response()->json(['error' => ['code' => 'SESSION_REVOKED', 'message' => 'Phiên đăng nhập không còn hiệu lực.']], 401);
+        }
+
         abort_if(isset($data['reused']), 401);
 
         return $this->tokens($data['session'], $data['refresh_token']);
@@ -186,6 +190,6 @@ class ShipperSessionController
             $collections = $shift ? $staff->codCollections()->where('shipper_shift_id', $shift->id)->with('settlementItem')->get()->map(fn ($c) => $c->only(['id', 'delivery_id', 'amount', 'status']) + ['received' => $c->settlementItem?->allocated_received_amount]) : [];
 
             return ['data' => ['shift' => $shift, 'collections' => $collections]];
-        });
+        }, 3);
     }
 }

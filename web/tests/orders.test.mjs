@@ -1,3 +1,4 @@
+import { branchChanges } from '../../packages/shared/src/branchChanges.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { stockCovers, orderPayload, remainingQty, canReturn } from '../src/services/orderRules.ts'
@@ -8,6 +9,8 @@ test('Laravel checkout uses validated payment fields and coupon_code', () => {
     ['BANK_QR', 'bank_transfer'],
     ['MOMO', 'gateway', 'momo'],
     ['ZALOPAY', 'gateway', 'zalopay'],
+    ['BANK_SANDBOX', 'gateway', 'bank_sandbox'],
+    ['CARD_SANDBOX', 'gateway', 'card_sandbox'],
   ]) {
     const result = orderPayload({ cart_id: '3', payment_method: method, coupon: 'BAC10' })
     assert.equal(result.payment_method, expected)
@@ -52,4 +55,13 @@ test('a pending return consumes capacity until rejected, and a refund cannot be 
 test('return quantity keeps thousandths without floating point drift', () => {
   const line = { id: '7', qty: '0.300', returned_qty: 0.1 }
   assert.equal(remainingQty(line, '5', []), 0.2)
+})
+
+test('preview price and stock changes before opening another branch cart', () => {
+  const line = { sku_id: '1', name: 'A', qty: '2', unit_vnd: 10000 }
+  const offer = { id: '1', price_vnd: 12000, available_qty: '1' }
+  const changes = branchChanges([line, { ...line, sku_id: '2', name: 'B' }], [offer])
+  assert.match(changes[0], /Còn 1\/2.*10.*→.*12/)
+  assert.equal(changes[1], 'B · Hết hàng')
+  assert.deepEqual(branchChanges([line], [{...offer, available_qty: '2', price_vnd: 10000}]), [])
 })

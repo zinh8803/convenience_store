@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Image } from 'expo-image'
 import { Text, View, ScrollView } from 'react-native'
 import { router } from 'expo-router'
-import { api, origin, type Cart, type StorefrontSku } from '../api'
+import { branchChanges } from '../../../../packages/shared/src/branchChanges'
+import { api, origin, type StorefrontBranch, type Cart, type StorefrontSku } from '../api'
 import { Btn, Field, Page, Row, Empty, useStore, s, money, useData } from '../ui'
 export default function Shop() {
   const { me, branch, branches, choose, cart, setCart, run, notify, reload } = useStore()
@@ -10,6 +11,18 @@ export default function Shop() {
   const [term, search] = useState(''),
     [group, filter] = useState(''),
     [detail, open] = useState('')
+  const [preview, compare] = useState<{ branch: StorefrontBranch; key: string }>()
+  const key = [me?.session_id, branch?.id, cart?.id, cart?.version].join('/')
+  const target = preview?.key === key ? preview.branch : undefined
+  const offers = useData<StorefrontSku[]>(target ? 'branches/' + target.id + '/skus' : '', true)
+  function switchTo(b: StorefrontBranch) {
+    compare(undefined)
+    choose(b)
+    filter('')
+    open('')
+    search('')
+    notify('Mỗi cửa hàng có giỏ riêng.')
+  }
   const groups = [...new Set(skus?.map((p) => p.category_name).filter(Boolean))]
   const items = skus?.filter(
     (p) =>
@@ -57,16 +70,26 @@ export default function Shop() {
               text={b.code}
               key={b.id}
               press={() => {
-                choose(b)
-                filter('')
-                open('')
-                search('')
-                notify('Mỗi cửa hàng có giỏ riêng.')
+                if (branch?.id === b.id) compare(undefined)
+                else if (cart?.items.length) compare({branch:b,key})
+                else switchTo(b)
               }}
             />
           ))}
         </Row>
       </View>
+      {target && (
+        <View style={{ gap: 10, padding: 14, backgroundColor: 'white', borderRadius: 16 }}>
+          <Text style={s.h}>Chuyển sang {target.name}?</Text>
+          {offers ? branchChanges(cart?.items ?? [], offers).map((line, i) =>
+            <Text key={i}>{line}</Text>) : <Text>Đang kiểm tra giá và tồn kho…</Text>}
+          <Text>Giỏ cũ sẽ được giữ nguyên. Cửa hàng mới có giỏ riêng.</Text>
+          <Row>
+            <Btn quiet text="Ở lại" press={() => compare(undefined)} />
+            {offers && <Btn text="Chuyển cửa hàng" press={() => switchTo(target)} />}
+          </Row>
+        </View>
+      )}
       <Field name="Tìm sản phẩm, SKU hoặc mã vạch" value={term} set={search} />
       <ScrollView
         horizontal

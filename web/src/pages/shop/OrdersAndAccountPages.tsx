@@ -6,6 +6,17 @@ import type { CustomerOrder } from '../../types/domain'
 import { formatDateTimeVn, formatVnd } from '../../utils/format'
 import { AppLink, EmptyState, OrderStateBadge } from '../../ui/atoms/Primitives'
 
+const paymentLabel = (method: CustomerOrder['payment_method']) =>
+  ({
+    LOCAL: 'Giả lập',
+    MOMO: 'MoMo · Mô phỏng',
+    ZALOPAY: 'ZaloPay · Mô phỏng',
+    BANK_SANDBOX: 'Ngân hàng · Mô phỏng',
+    CARD_SANDBOX: 'Thẻ · Mô phỏng',
+    BANK_QR: 'Chuyển khoản',
+    COD: 'Khi nhận hàng',
+  })[method]
+
 export function OrdersPage({ orderId }: { orderId?: string }) {
   const {
     db,
@@ -101,7 +112,7 @@ export function OrdersPage({ orderId }: { orderId?: string }) {
                   }}
                 >
                   <span style={{ color: 'var(--ink-600)' }}>
-                    {ord.items.length} sản phẩm · {ord.payment_method}
+                    {ord.items.length} sản phẩm · {paymentLabel(ord.payment_method)}
                   </span>
                   <strong style={{ color: 'var(--ink-900)' }}>{formatVnd(ord.total_vnd)}</strong>
                 </div>
@@ -274,9 +285,7 @@ export function OrdersPage({ orderId }: { orderId?: string }) {
               >
                 <span>
                   Tổng thanh toán (
-                  {selectedOrder.payment_method === 'LOCAL'
-                    ? 'Giả lập'
-                    : selectedOrder.payment_method}{' '}
+                  {paymentLabel(selectedOrder.payment_method)}{' '}
                   · {selectedOrder.payment_status === 'paid' ? 'Đã thu' : 'Chưa thu'})
                 </span>
                 <span>{formatVnd(selectedOrder.total_vnd)}</span>

@@ -11,6 +11,7 @@ use App\Models\Delivery;
 use App\Models\InventoryLot;
 use App\Models\Order;
 use App\Models\OrderReturn;
+use App\Models\Payment;
 use App\Models\Refund;
 use App\Models\StockLocation;
 use App\Models\StockReservation;
@@ -19,6 +20,7 @@ use App\Repositories\Contracts\InfrastructureRepositoryInterface;
 use App\Repositories\Contracts\InventoryRepositoryInterface;
 use App\Repositories\Contracts\OrderRepositoryInterface;
 use App\Services\Customer\OrderLoyalty;
+use App\Services\PartnerPayments;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -257,17 +259,19 @@ class OrderManagementService
             }
 
             $occurredAt = now();
+            $async = in_array($payment->provider, PartnerPayments::CHANNELS, true);
+            abort_if($async && ! Payment::simulatorEnabled(), 403);
             $refund = $this->orders->createRefund([
                 'payment_id' => $payment->id,
                 'return_id' => $data['return_id'] ?? null,
                 'amount' => $requestedAmount,
                 'currency' => $payment->currency,
-                'status' => 'succeeded',
+                'status' => $async ? 'pending' : 'succeeded',
                 'reason' => $data['reason'],
-                'provider_refund_id' => $data['provider_refund_id'] ?? null,
+                'provider_refund_id' => $async ? (string) Str::uuid() : ($data['provider_refund_id'] ?? null),
                 'requested_by' => $actorId,
                 'approved_by' => $actorId,
-                'completed_at' => $occurredAt,
+                'completed_at' => $async ? null : $occurredAt,
             ]);
 
             $this->infrastructure->recordAudit([
@@ -281,7 +285,7 @@ class OrderManagementService
                 'occurred_at' => $occurredAt,
             ]);
 
-            if ($return) {
+            if ($return && ! $async) {
                 app(OrderLoyalty::class)->refund($return, $refund->id);
             }
 
