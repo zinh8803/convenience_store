@@ -1,4 +1,4 @@
-import { queueName } from './queueName'
+import { readQueue } from './queueName'
 import { OfflineCash } from './OfflineCash'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
@@ -372,13 +372,16 @@ function Register() {
       if (!navigator.onLine) disconnect(true)
       return
     }
-    if (
-      action === 'close' &&
-      s &&
-      JSON.parse(localStorage.getItem(queueName(s.id)) || '[]').length
-    ) {
-      warn('Còn phiếu ngoại tuyến chưa đồng bộ.')
-      return
+    if (action === 'close' && s) {
+      const queue = readQueue(s.id)
+      if (!queue || queue.length) {
+        warn(
+          queue
+            ? 'Còn phiếu ngoại tuyến chưa đồng bộ.'
+            : 'Không đọc được hàng chờ. Cần đối chiếu trước khi kết ca.',
+        )
+        return
+      }
     }
     pending.current = true
     epoch.current++

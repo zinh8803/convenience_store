@@ -86,3 +86,4 @@
 - [x] Rà soát 5 Phase · Review PR #10 vào dev. Đã sửa mã cũ sau đổi liên hệ và lỗi gửi email khôi phục. SQLite đạt 118 bài, 3.712 xác nhận. Web đạt lint, typecheck, 6 bài và build.
 - [x] Rà soát 5 Phase · Nhánh codex/phase-5-extensions từ 5319f63. Đã thêm nghiệp vụ kho, giao đối tác và hóa đơn mô phỏng, cân kg và hàng chờ tiền mặt POS. Đã nghiệm thu cục bộ.
 - [x] Phase 5 mở rộng · FM01–03, 123/123 bài Laravel trên mỗi DB, Edge theo vai trò, khôi phục khớp 113 bảng. Xem [báo cáo](feature/PHASE_5_EXTENSIONS.md). Chưa tích hợp nhà cung cấp và thiết bị thật.
+- [x] Review PR #11 · Sửa tách lốc trùng ID công thức, ngày lô theo chi nhánh, kiểm tra giá và tồn phiếu ngoại tuyến, bảo vệ hàng chờ khi đồng bộ và kết ca. SQLite 123 bài, 3.838 xác nhận. Web đạt lint, typecheck, 9 bài và build.

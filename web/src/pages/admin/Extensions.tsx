@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { request, message } from '../../data/storeData'
 import './extensions.css'
+import { productionRecipe } from '../../services/extensionRules'
 
 type Branch = { id: string; name: string; code: string }
 type Access = {
@@ -319,7 +320,7 @@ function OperationForm({
   const last = useRef({ fingerprint: '', key: '' })
   const stock = ['recipe', 'split', 'produce'].includes(a),
     route = ['route', 'leg'].includes(a)
-  const recipe = d.recipes.find((x) => Number(x.id) === Number(ref))
+  const recipe = productionRecipe(a, ref, d.recipes)
   const variants = [...new Map(d.stock.map((x) => [x.id, x])).values()]
   const output = a === 'produce' ? recipe?.ref : Number(dest)
   const options = variants.map((v) => (

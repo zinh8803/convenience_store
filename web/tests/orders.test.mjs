@@ -1,7 +1,59 @@
 import { branchChanges } from '../../packages/shared/src/branchChanges.ts'
 import test from 'node:test'
+import { productionRecipe, canSaveOfflineSale } from '../src/services/extensionRules.ts'
+import { readQueue } from '../src/pages/pos/queueName.ts'
 import assert from 'node:assert/strict'
 import { stockCovers, orderPayload, remainingQty, canReturn } from '../src/services/orderRules.ts'
+
+test('pack SKU and production recipe can share an ID', () => {
+  const recipe = { id: 3, ingredients: [{ id: 1 }, { id: 2 }] }
+  assert.equal(productionRecipe('split', '3', [recipe]), undefined)
+  assert.equal(productionRecipe('produce', '3', [recipe]), recipe)
+})
+
+test('offline draft uses the latest valid price and stock net of queued sales', () => {
+  const line = { id: 2, qty: 1, price: 5000 }
+  const item = { ...line, available: 1 }
+  assert.equal(canSaveOfflineSale(1, 2, [line], [item], []), true)
+  assert.equal(canSaveOfflineSale(1, 3600001, [line], [item], []), false)
+  assert.equal(canSaveOfflineSale(1, 2, [line], [{ ...item, price: 6000 }], []), false)
+  assert.equal(canSaveOfflineSale(1, 2, [line], [item], [{ lines: [line] }]), false)
+})
+
+test('a damaged or inaccessible queue must block closing', () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  try {
+    const sale = {
+      key: 'sale1',
+      sold_at: '2026-12-25T10:00:00Z',
+      amount: 5000,
+      lines: [{ id: 1, sku: 'FM', qty: 1, price: 5000 }],
+    }
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: { getItem: (key) => (key === 'fm-cash-v1-1' ? JSON.stringify([sale]) : null) },
+    })
+    assert.deepEqual(readQueue(1), [sale])
+    assert.deepEqual(readQueue(2), [])
+    for (const value of ['{', '{}', '[{}]', '[null]']) {
+      Object.defineProperty(globalThis, 'localStorage', {
+        configurable: true,
+        value: { getItem: () => value },
+      })
+      assert.equal(readQueue(1), null)
+    }
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new Error('unavailable')
+      },
+    })
+    assert.equal(readQueue(1), null)
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original)
+    else delete globalThis.localStorage
+  }
+})
 
 test('Laravel checkout uses validated payment fields and coupon_code', () => {
   for (const [method, expected, provider] of [
@@ -63,5 +115,5 @@ test('preview price and stock changes before opening another branch cart', () =>
   const changes = branchChanges([line, { ...line, sku_id: '2', name: 'B' }], [offer])
   assert.match(changes[0], /Còn 1\/2.*10.*→.*12/)
   assert.equal(changes[1], 'B · Hết hàng')
-  assert.deepEqual(branchChanges([line], [{...offer, available_qty: '2', price_vnd: 10000}]), [])
+  assert.deepEqual(branchChanges([line], [{ ...offer, available_qty: '2', price_vnd: 10000 }]), [])
 })

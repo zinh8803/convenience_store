@@ -1,5 +1,6 @@
 import './offline.css'
-import { queueName } from './queueName'
+import { canSaveOfflineSale } from '../../services/extensionRules'
+import { queueName, readQueue, type Sale } from './queueName'
 import { useEffect, useState } from 'react'
 import { request } from '../../data/storeData'
 import { ApiHttpError } from '../../api/httpClient'
@@ -11,12 +12,6 @@ type Item = {
   codes: string[]
   price: number
   available: number
-}
-type Sale = {
-  key: string
-  sold_at: string
-  amount: number
-  lines: { id: number; qty: number; price: number; sku: string }[]
 }
 type Props = {
   branch: string
@@ -30,11 +25,12 @@ type Props = {
 const money = (n: number) => n.toLocaleString('vi-VN') + ' ₫'
 export function OfflineCash({ branch, terminal, shift, offline, busy, empty, act }: Props) {
   function saveSale() {
-    if (!ready || new Date().getTime() - ready > 3600000 || queue.length >= 20)
-      return show('Bảng giá quá hạn hoặc đủ 20 phiếu chờ.')
+    const soldAt = new Date()
+    if (!canSaveOfflineSale(ready, soldAt.getTime(), lines, catalog, queue))
+      return show('Kiểm tra lại hạn bảng giá, giá bán, tồn kho và giới hạn 20 phiếu chờ.')
     const sale = {
       key: crypto.randomUUID(),
-      sold_at: new Date().toISOString(),
+      sold_at: soldAt.toISOString(),
       amount: total,
       lines,
     }
@@ -48,33 +44,37 @@ export function OfflineCash({ branch, terminal, shift, offline, busy, empty, act
     [lines, edit] = useState<Sale['lines']>([]),
     [notice, show] = useState(''),
     [ready, loaded] = useState(0)
-  const [queue, update] = useState<Sale[]>(() => JSON.parse(localStorage.getItem(key) || '[]'))
+  const [saved, update] = useState(() => readQueue(shift))
+  const queue = saved ?? []
   const total = lines.reduce((n, l) => n + l.qty * l.price, 0)
   useEffect(() => {
     if (offline) return
     let active = true
-    request<Item[]>('counter/catalog?branch_id=' + branch)
-      .then((items) => {
-        if (active) {
-          set(items)
-          loaded(Date.now())
-        }
-      })
-      .catch((e) => {
-        if (active) show(e instanceof ApiHttpError ? e.message : 'Không tải được bảng giá')
-      })
+    const refresh = () =>
+      request<Item[]>('counter/catalog?branch_id=' + branch)
+        .then((items) => {
+          if (active) {
+            set(items)
+            loaded(Date.now())
+          }
+        })
+        .catch((e) => {
+          if (active) show(e instanceof ApiHttpError ? e.message : 'Không tải được bảng giá')
+        })
+    void refresh()
+    const timer = window.setInterval(refresh, 30 * 60 * 1000)
     return () => {
+      window.clearInterval(timer)
       active = false
     }
   }, [branch, offline])
+  function queueIsCurrent() {
+    if (JSON.stringify(readQueue(shift)) === JSON.stringify(queue)) return true
+    show('Không đọc được hàng chờ hoặc phiếu đã thay đổi. Tải lại và đối chiếu trước khi tiếp tục.')
+    return false
+  }
   function persist(next: Sale[]) {
-    if (
-      (localStorage.getItem(key) !== null && localStorage.getItem(key) !== JSON.stringify(queue)) ||
-      (!localStorage.getItem(key) && queue.length)
-    ) {
-      show('Có thay đổi ở cửa sổ khác. Tải lại trước khi tiếp tục.')
-      return false
-    }
+    if (!queueIsCurrent()) return false
     try {
       localStorage.setItem(key, JSON.stringify(next))
       update(next)
@@ -103,6 +103,13 @@ export function OfflineCash({ branch, terminal, shift, offline, busy, empty, act
     )
     show('')
   }
+  if (!saved)
+    return (
+      <p role="alert">
+        Không đọc được hàng chờ. Dừng thu ngoại tuyến và đối chiếu với quản lý. Giữ nguyên dữ liệu
+        trình duyệt.
+      </p>
+    )
   const first = queue[0]
   return (
     <details
@@ -154,10 +161,10 @@ export function OfflineCash({ branch, terminal, shift, offline, busy, empty, act
             disabled={busy || !empty}
             onClick={async () => {
               if (
-                await act('offline', { ...first, expected_total: first.amount, method: 'cash' })
+                queueIsCurrent() &&
+                (await act('offline', { ...first, expected_total: first.amount, method: 'cash' }))
               ) {
-                persist(queue.slice(1))
-                show('Đã đồng bộ ' + first.key)
+                if (persist(queue.slice(1))) show('Đã đồng bộ ' + first.key)
               }
             }}
           >
@@ -169,9 +176,12 @@ export function OfflineCash({ branch, terminal, shift, offline, busy, empty, act
               const reason = window.prompt(
                 'Chỉ xử lý sau khi đã trả tiền khách hoặc đối chiếu với quản lý. Ghi lý do và chứng từ.',
               )
-              if (reason?.trim() && (await act('offline-void', { ...first, reason }))) {
-                persist(queue.slice(1))
-                show('Đã ghi nhận xử lý phiếu ' + first.key)
+              if (
+                reason?.trim() &&
+                queueIsCurrent() &&
+                (await act('offline-void', { ...first, reason }))
+              ) {
+                if (persist(queue.slice(1))) show('Đã ghi nhận xử lý phiếu ' + first.key)
               }
             }}
           >

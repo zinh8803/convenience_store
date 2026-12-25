@@ -120,6 +120,7 @@ class ExtensionsTest extends StoreSampleTestCase
 
     public function test_recipe_consumption_and_expiry_are_lot_scoped(): void
     {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-25 18:00:00', 'UTC'));
         $this->login('kho.fm01');
         $v = ProductVariant::findOrFail(7);
         $v->update(['track_lot' => true, 'track_expiry' => true]);
@@ -129,7 +130,10 @@ class ExtensionsTest extends StoreSampleTestCase
         $data = ['location' => 1, 'count' => 1, 'sources' => [['lot' => $lot->id, 'cost' => 2000]]];
         $this->op('produce', $recipe['id'], $data);
         $this->assertDatabaseHas('inventory_lot_balances', ['lot_id' => $lot->id, 'on_hand_qty' => 3]);
-        $lot->update(['expires_at' => today()]);
+        $lot->update(['expires_at' => '2026-12-26']);
+        // Already the 26th in FM01. Conversion excludes lots expiring today.
+        $this->op('produce', $recipe['id'], $data, 422);
+        $lot->update(['expires_at' => '2026-12-28', 'manufactured_at' => '2026-12-27']);
         $this->op('produce', $recipe['id'], $data, 422);
         $this->assertDatabaseHas('inventory_lot_balances', ['lot_id' => $lot->id, 'on_hand_qty' => 3]);
     }

@@ -17,16 +17,20 @@ final class StockConversion
         return ProductVariant::where('status', 'active')->whereHas('branchProducts', fn ($q) => $q->where('branch_id', $branch)->where('is_active', true))->findOrFail($id);
     }
 
-    private function line(int $location, ProductVariant $v, int $milli, ?int $lot): array
+    private function line(StockLocation $location, ProductVariant $v, int $milli, ?int $lot): array
     {
         abort_if($milli <= 0 || (! $v->unit->allows_fraction && $milli % 1000), 422, 'Đơn vị không cho phép số lẻ.');
         abort_unless(($v->track_lot || $v->track_expiry) === (bool) $lot, 422, 'Cần chọn lô đúng cấu hình SKU.');
         if ($lot) {
-            $batch = InventoryLot::forConversion((int) StockLocation::findOrFail($location)->branch_id)->where('variant_id', $v->id)->lockForUpdate()->findOrFail($lot);
-            abort_if(($v->track_expiry && ! $batch->expires_at) || ($batch->expires_at && $batch->expires_at->lte(today())), 422, 'Kiểm tra hạn lô.');
+            $batch = InventoryLot::forConversion((int) $location->branch_id)->where('variant_id', $v->id)->lockForUpdate()->findOrFail($lot);
+            $today = now($location->branch->timezone ?: 'Asia/Ho_Chi_Minh')->toDateString();
+            abort_if(($v->track_expiry && ! $batch->expires_at)
+                || ($batch->expires_at && $batch->expires_at->toDateString() <= $today)
+                || ($batch->manufactured_at && $batch->manufactured_at->toDateString() > $today),
+                422, 'Kiểm tra ngày sản xuất và hạn lô.');
         }
 
-        return ['stock_location_id' => $location, 'variant_id' => $v->id, 'lot_id' => $lot, 'quantity' => $milli / 1000];
+        return ['stock_location_id' => $location->id, 'variant_id' => $v->id, 'lot_id' => $lot, 'quantity' => $milli / 1000];
     }
 
     public function execute(Request $r, string $action, int $branch, int $ref, int $actor, ProcurementAndInventoryService $inventory): array
@@ -44,8 +48,7 @@ final class StockConversion
         }
         $r->validate(['location' => 'required|integer', 'count' => 'required|integer|min:1|max:1000', 'output_lot' => 'nullable|integer|min:1',
             'sources' => 'required|array|list|min:1|max:30', 'sources.*.lot' => 'nullable|integer|min:1', 'sources.*.cost' => 'required|integer|min:0|max:100000000']);
-        $location = $r->integer('location');
-        StockLocation::where('branch_id', $branch)->where('status', 'active')->lockForUpdate()->findOrFail($location);
+        $location = StockLocation::where('branch_id', $branch)->where('status', 'active')->lockForUpdate()->findOrFail($r->integer('location'));
         $count = $r->integer('count');
         if ($action === 'produce') {
             $recipe = DB::table('branch_operations')->where('branch_id', $branch)->where('kind', 'recipe')->where('id', $ref)->firstOrFail();
