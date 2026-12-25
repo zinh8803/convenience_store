@@ -1,6 +1,6 @@
 # Chuỗi cửa hàng tiện lợi • Nghiệp vụ và kế hoạch triển khai
 
-**Ưu tiên hiện tại — Phase 1.** Xây web mua hàng cho khách và web quản trị cho toàn chuỗi, chi nhánh, nhân viên. Làm API Laravel, MySQL và Redis vừa đủ cho từng luồng. App shipper, app khách, POS và mở rộng vận hành đã có mục riêng để làm sau.
+**Ưu tiên hiện tại — Nghiệm thu liên kênh.** Rà soát cả 5 Phase. Xem [kết quả kiểm thử và điều kiện phát hành](PHASE_5.md).
 
 [Tiếp tục công việc](#resume) · [Quy tắc ghi tiến độ](#workflow) · [Phase 1](#phase-1) · [Các phase sau](#phase-2) · [API cần bổ sung](#gaps) · [Tra cứu hai PDF](#index) · [ERD](#nv26) · [38 tuyến API](#api18) · [Bàn giao](#handoff)
 
@@ -8,33 +8,33 @@
 
 ## 1. Đọc trước khi code hoặc tiếp quản
 
-**Tệp theo dõi thiết kế và tiến độ thực tế.** Đã khởi tạo ứng dụng tại apps/api, apps/shop, apps/admin và packages/shared. P1-01/P1-02/P1-03 đã kiểm chứng. P1-04 chạy được local, đã thử cookie/CSRF/TOTP/thu hồi phiên; nghiệm thu HTTPS/SMS thật còn chờ cấu hình. P1-05 đã có API và giao diện chạy local; còn nghiệm thu địa chỉ chữ/geocoding. Chưa triển khai P1-06 trở đi. Workspace chưa có Git. Đọc CURRENT_STATE và log mới nhất trước khi tiếp tục.
+**Tệp theo dõi thiết kế và tiến độ thực tế.** Cả 5 Phase đã vào dev qua PR #9 và các PR trước. Xem [rà soát 29 đầu việc](AUDIT_PHASE_1_5.md). Đọc CURRENT_STATE và log mới nhất trước khi tiếp tục.
 
 <!-- CURRENT_STATE_BEGIN -->
 ```yaml
-updated_at: "2026-12-18 00:45 +07:00"
+updated_at: "2026-12-25 00:37 +07:00"
 timezone: "Asia/Ho_Chi_Minh"
-active_phase: P1
-task: P1-06
+active_phase: P5
+task: P5-03
 status: VERIFY
 owner: Codex
 worktree: "D:/laragon/www/convenience_store"
-branch: null
-base_commit: null
+branch: codex/phase-1-5-audit
+base_commit: 440afe0dd099bcd072e08c81db80d0888d984e38
 last_verified_commit: null
-last_log: LOG-0008
-goal: "Tiếp tục theo feature trên MySQL của chủ dự án; hoàn thiện P1-05 local."
-last_verified: "54 PHP tests/262 assertions, 8 Vitest, 8 Edge E2E hồi quy và 1 E2E P1-05 đạt; TypeScript/build hai web đạt."
-last_change: "Chuyển sang MySQL 3307/store_data, xóa instance riêng; cửa hàng/giờ/ngoại lệ/vùng giao, nhân sự/phân công/ca/ủy quyền/bàn giao, sổ địa chỉ và tìm cửa hàng."
-files_changed: ["apps/api/app", "apps/api/database", "apps/api/routes/api.php", "apps/api/tests", "apps/api/phpunit.xml", "apps/api/.env.example", "apps/admin/src", "apps/shop/src", "packages/shared/src/styles.css", "tests/e2e/operations.spec.ts", "README.md", "docs/API_OPERATIONS.md", "feature/NGHIEP_VU_VA_KE_HOACH_TRIEN_KHAI.md"]
-uncommitted: "Chưa có .git; giữ toàn bộ workspace. Credential local trong .runtime (ignore); datadir MySQL của người dùng được giữ nguyên."
-tests_run: ["php artisan test: 54 PASS / 262 assertions", "npm test: 8 PASS", "Edge hồi quy: 8 PASS", "Edge P1-05: 1 PASS", "npm run typecheck: PASS", "npm run build: PASS", "Pint format"]
-tests_pending: ["Geocoding địa chỉ chữ và nghiệm thu địa chỉ thực tế", "HTTPS local/cookie Secure", "SMS thật và onboarding TOTP vận hành"]
-data_changes: "MySQL 127.0.0.1:3307 root, database store_data; dữ liệu cũ giữ lại, migration thứ 7 đã chạy. Test dùng store_data_test cùng instance. Instance 13307 và .runtime/mysql đã xóa. E2E thêm khách giả và địa chỉ giả đã ẩn."
-blockers: ["Chưa có provider SMS/geocoding vận hành."]
-next_action: "P1-05 VERIFY cho địa chỉ chữ/geocoding; có thể tiếp tục P1-06 CMS local. Giữ P1-04 VERIFY cho HTTPS/SMS/TOTP vận hành."
-resume_at: "docs/API_OPERATIONS.md và thẻ P1-06"
-next_task: P1-06
+last_log: LOG-0018
+goal: "Rà soát 29 đầu việc trên FM01, FM02 và FM03"
+last_verified: "116 bài Laravel, kiểm tra Edge theo vai trò và chi nhánh, build web, app và POS. Xem AUDIT_PHASE_1_5.md."
+last_change: "Xác minh tài khoản, OTP, đặt lại mật khẩu, số dư hoàn tiền, xử lý lỗi thông báo."
+files_changed: [api/app, api/config, api/routes, api/tests, api/.env.example, web/src, feature, TASKS.md]
+uncommitted: "Xem git status trên nhánh rà soát"
+tests_run: ["PHPUnit", "Edge", "Vitest", "Node test", "Expo export", "WPF Release", "MySQL restore"]
+tests_pending: ["Đối tác thật", "Thiết bị vật lý", "Redis và tải ở môi trường triển khai"]
+data_changes: "MySQL và Redis QA riêng. Không thay đổi store_data."
+blockers: ["Chưa có sandbox nhà cung cấp, thiết bị thật và hạ tầng nghiệm thu"]
+next_action: "Nghiệm thu theo từng nhà cung cấp và đo tải trên hạ tầng triển khai."
+resume_at: "feature/AUDIT_PHASE_1_5.md"
+next_task: P1-04
 ```
 <!-- CURRENT_STATE_END -->
 
@@ -131,6 +131,82 @@ Sao chép mẫu thành một mục mới ngay dưới dấu `LOG_INSERT_HERE`. D
 ### Nhật ký thực tế · mới nhất ở trên
 
 <!-- LOG_INSERT_HERE -->
+
+<!-- LOG-0018 -->
+#### LOG-0018 · 2026-12-25 00:37 +07:00 · P1-01 đến P5-03 · VERIFY
+
+- [Rà soát theo đầu việc](AUDIT_PHASE_1_5.md) trên nền dev 440afe0 sau PR #9. Đã sửa xác minh liên hệ, khôi phục tài khoản, theo dõi hoàn tiền và thử lại thông báo.
+- Kiểm thử cục bộ bằng MySQL, SQLite, Redis và Edge. Chưa mở dịch vụ thật hoặc triển khai. Cần nghiệm thu nhà cung cấp và thiết bị.
+
+#### LOG-0017 · 2026-12-25 00:02 +07:00 · Review PR #9 · VERIFY
+
+- [PR #9](https://github.com/zinh8803/convenience_store/pull/9) vào dev. Đã tái hiện và sửa hai lỗi hoàn tiền. Xem hợp đồng Idempotency-Key trong [hướng dẫn Phase 5](PHASE_5.md).
+- SQLite đạt 112 bài, MySQL QA đạt 26 bài liên quan. Web đạt lint, typecheck, 6 bài và build.
+
+#### LOG-0016 · 2026-12-24 23:51 +07:00 · P5-01 đến P5-03 · VERIFY
+
+- Hiển thị giao dịch thành công chưa vào lô. Edge kiểm tra đối soát thu, 26 khoản hoàn phân trang tại FM02 và cách ly FM01.
+- Thử POS khi ngắt Redis, đọc trực tiếp và phục hồi cache. Giữ kết nối thật nguyên cấu hình. Xem [báo cáo](PHASE_5.md).
+- MySQL riêng và SQLite đạt 110 bài, 3.564 kiểm tra mỗi bộ. Web đạt 6 bài, lint, typecheck và build.
+
+#### LOG-0015 · 2026-12-24 09:58 +07:00 · P5-01 đến P5-03 · VERIFY
+
+- Tách codex/phase-5-partners từ dev sau PR #8. Áp dụng migration 000025 trên store_data và giữ kênh mô phỏng tắt.
+- Kiểm tra MySQL và SQLite mỗi bộ 110 bài, 3.524 kiểm tra. Khôi phục QA, đối chiếu 112 bảng. Đã xử lý khóa chéo khi mở ca, thu hồi phiên và xem trước giá khi đổi chi nhánh.
+- [Kết quả từng kênh, phạm vi còn mở và cách quay lui](PHASE_5.md). Chưa có cổng thật.
+
+
+<!-- LOG-0014 -->
+#### LOG-0014 · 2026-12-24 01:19 +07:00 · P4-01 đến P4-03 · VERIFY
+
+- Codex · [PR #8](https://github.com/zinh8803/convenience_store/pull/8) từ `codex/phase-4-pos` vào `dev`. Đã review `b631ff6`.
+- Chặn mở ca sai chi nhánh và hoàn tiền mặt POS ngoài sổ quỹ. Xóa liên kết thành viên khi bỏ món cuối. Khóa giỏ sau xác nhận QR/thẻ mô phỏng, chỉ quản lý được hủy xác nhận. Giữ điểm và voucher khi chuyển về tiền mặt trước xác nhận.
+- SQLite đạt 105 bài với 3.354 kiểm tra. MySQL riêng đạt 11 bài POS với 267 kiểm tra. Edge đạt 14 kiểm tra tại FM02. Web đạt 5 bài, lint, typecheck và build.
+- Không thêm migration. Còn nghiệm thu thiết bị và nhà cung cấp thanh toán thật.
+
+<!-- LOG-0013 -->
+#### LOG-0013 · 2026-12-24 01:11 +07:00 · P4-01 đến P4-03 · VERIFY
+
+- Codex · `codex/phase-4-pos` từ `dev` tại `82a1133` sau PR #7. Hướng dẫn trong `pos/PHASE_4.md`.
+- Thêm POS trên web và Windows, ghép màn hình, bán hàng dùng chung giá và tồn, điểm, trả hàng, in lại, nộp COD, kiểm quỹ và duyệt chênh lệch.
+- SQLite đạt 100 bài với 3.288 kiểm tra. MySQL riêng đạt 100 bài với 3.285 kiểm tra và sau bổ sung kiểm tra gửi lại biên nhận, chạy lại 6 bài POS với 201 kiểm tra. Edge đạt 3.630 kiểm tra quyền cũ, 749 kiểm tra quyền POS, 33 kiểm tra hai màn hình tại FM01–FM03.
+- Đã thử tranh đơn vị tồn cuối, mất phản hồi quét và thanh toán, in lại, thu hồi phiên màn hình, kiểm quỹ thiếu 10.000 đồng. Sửa lỗi thứ tự khóa JSON trên MySQL và giới hạn tần suất tính chung theo IP.
+- Web đạt 5 bài, shared 8, app khách 6, shipper 2. Windows Release mở được hai màn hình. Chưa nghiệm thu phần cứng và thanh toán thật. Đã dọn hai cơ sở dữ liệu QA.
+
+<!-- LOG-0012 -->
+#### LOG-0012 · 2026-12-24 00:38 +07:00 · P3-01 và P3-02 · VERIFY
+
+- Codex · [PR #7](https://github.com/zinh8803/convenience_store/pull/7) từ `codex/phase-3-customer` vào `dev`. Đã review `660277b`.
+- Đồng bộ các yêu cầu làm mới phiên, dừng đặt hàng khi đổi tài khoản, xác định kênh bán theo phiên và thống nhất cách tính báo giá khi bỏ trống phương thức nhận hàng.
+- Đã tái hiện 4 lỗi trước khi sửa. SQLite đạt 94 bài với 3.078 kiểm tra. PhaseThreeTest trên MySQL riêng đạt 6 bài với 118 kiểm tra. App khách đạt 6 bài, lint, kiểm tra kiểu và xuất bundle web, Android, iOS.
+- Không thay đổi cấu trúc dữ liệu. Còn nghiệm thu thiết bị và dịch vụ bên ngoài theo LOG-0011.
+
+<!-- LOG-0011 -->
+#### LOG-0011 · 2026-12-24 00:30 +07:00 · P3-01 đến P3-03 · VERIFY
+
+- Codex · `codex/phase-3-customer` từ `dev` tại `aaef4cf`. Xem `apps/app-customer/PHASE_3.md`.
+- App khách dùng phiên riêng, giỏ chung với web, báo giá ký, tra cứu đơn khi mất mạng, theo dõi giao, hỗ trợ, trả hàng và tùy chọn thông báo.
+- Laravel đạt 92 bài với 3.062 kiểm tra trên mỗi hệ SQLite và MySQL riêng. Edge đạt 3.630 kiểm tra quyền với 32 tài khoản tại FM01–FM03. Web đạt 5 bài, shared 8, app shipper 2 và app khách 4. Lint, kiểm tra kiểu, build web và Expo export ba nền tảng đạt.
+- Edge kiểm tra đổi tài khoản, địa chỉ, bình luận, thanh toán mô phỏng, đơn dùng điểm tới shipper, mất phản hồi COD, yêu cầu trả hàng và đối chiếu kho tại ba chi nhánh.
+- Chỉ thêm bảng tùy chọn thông báo vào store_data. Đã dọn MySQL thử nghiệm. Nghiệm thu máy thật iOS và Android, push, SMS và ví bên ngoài.
+
+<!-- LOG-0010 -->
+#### LOG-0010 · 2026-12-23 23:56 +07:00 · P2-02 và P2-03 · VERIFY
+
+- Codex · `codex/phase-2-shipper` · [PR #6](https://github.com/zinh8803/convenience_store/pull/6) vào dev. Bản được rà soát là `ff92905`.
+- Review PR #6 · Đóng phân công khi hủy, kiểm tra quyền duyệt thiếu COD theo chi nhánh, ngăn tự đối soát, giới hạn hẹn giao lại trong ca. Dùng mật khẩu ngẫu nhiên cho fixture.
+- Tái hiện bốn lỗi trước khi sửa. SQLite đạt 88 bài với 2.949 kiểm tra. PhaseTwoTest trên MySQL riêng đạt 12 bài với 217 kiểm tra. Web đạt 5 bài và build, app đạt 2 bài. Lint và typecheck đạt ở cả hai.
+- Không thêm migration. Còn nghiệm thu thiết bị và dịch vụ thật như LOG-0009.
+
+<!-- LOG-0009 -->
+#### LOG-0009 · 2026-12-23 23:47 +07:00 · P2-01 đến P2-03 · VERIFY
+
+- Codex · `codex/phase-2-shipper` từ `dev` tại `0d86206`. Thay đổi đang ở local.
+- Laravel thêm ShipperSessionController, ShipperDeliveryController, migration 000022 và PhaseTwoTest. AdminPortal và apps/app-shiper dùng chung đơn, kho và COD. Hướng dẫn trong `apps/app-shiper/PHASE_2.md`.
+- Laravel đạt 84 bài và 2.891 kiểm tra trên từng hệ SQLite và MySQL riêng. Edge đạt 3.630 kiểm tra quyền với 32 tài khoản tại FM01, FM02, FM03. Ba luồng app kết ca thành công. Web đạt 5 bài, shared đạt 8, app đạt 2. Lint, kiểm tra kiểu, build web và Expo export Android, iOS, web đạt.
+- FM01 ngắt phản hồi sau khi ghi 40.000 đồng, đồng bộ thấy một khoản thu. FM02 giao lỗi, quầy nhận lại. FM03 nộp 109.900 trên 110.000 đồng, quản lý duyệt và giữ chênh lệch. Đã dọn hai schema QA và dừng máy chủ thử. Chỉ chạy migration bổ sung 000022 trên store_data. Giữ 15 đơn, 3 chi nhánh, 36 tài khoản, 9 phiếu chuyển và tổng tồn 1.353.
+- Chưa chạy trên máy Android/iOS thật, chưa gửi push hoặc OTP qua nhà cung cấp thật. Bước tiếp theo là mở bản development build trên thiết bị để kiểm tra lưu phiên, camera và thông báo.
+
 
 <!-- LOG-0008 -->
 #### LOG-0008 · 2026-12-18 · P1-06 · DOING
@@ -338,7 +414,7 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 - **Bước 1** — Làm đăng ký khách, xác minh số điện thoại, đặt lại mật khẩu, đăng nhập hai host, OTP nhân viên, đăng xuất và trang thiết bị. Chốt thêm hợp đồng chưa có trong YAML.
 - **Bước 2** — Sanctum SPA, CSRF, hạn phiên, xác thực lại, khóa một phiên, các phiên khác hoặc mọi phiên. Bổ sung các thuộc tính phiên web cần thiết. Chưa cấp refresh token mobile.
 - **Nghiệm thu** — Hai trình duyệt đăng nhập độc lập. Thu hồi một máy không làm mất máy còn lại. Kiểm tra 401, 403 và 419. Không lưu bí mật trong localStorage.
-- **Ghi chú tại phần đang code** — LOG-0005: đã có đăng ký/xác minh/reset, Sanctum cookie, TOTP nhân viên, reauth, thu hồi một/các/tất cả phiên và UI. 16 test auth + E2E hai browser/CSRF/TOTP/đăng ký đạt. Me/Session khớp YAML. Còn HTTPS tin cậy, SMS thật và cấp TOTP vận hành; chỉ chạy local, không coi là sẵn sàng production.
+- **Ghi chú tại phần đang code** — [LOG-0018](AUDIT_PHASE_1_5.md) · Đăng ký, xác minh, OTP, mất mật khẩu, thu hồi phiên và lỗi CSRF. Chờ kênh gửi thật.
 
 <!-- TASK P1-04 END -->
 
@@ -353,7 +429,7 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 - **Bước 1** — Admin tổng tạo cửa hàng, giờ phục vụ, ngoại lệ, vùng, phí, bàn giao quản lý. Quản lý chi nhánh vận hành giờ mở cửa, ca và quyền trong danh sách được ủy quyền.
 - **Bước 2** — Khách tìm và chọn cửa hàng bằng vị trí hoặc địa chỉ nhập tay. Cho thêm, sửa, ẩn địa chỉ của mình. Báo lý do nếu chưa phục vụ.
 - **Nghiệm thu** — Đúng biên vùng giao, lịch nghỉ ưu tiên lịch tuần. Tắt nhận đơn tại A không ảnh hưởng B. Nhân viên ngừng phân công mất quyền nghiệp vụ.
-- **Ghi chú tại phần đang code** — LOG-0007: đã có API/UI cửa hàng, lịch/ngoại lệ/vùng giao, nhân sự/phân công/ca, ủy quyền/bàn giao và sổ địa chỉ. Bảy test PHP riêng + Edge P1-05 đạt; toàn suite 54 PHP/262 assertions. Vị trí trình duyệt hoặc tọa độ nhập tay chạy được; chưa geocoding từ địa chỉ chữ nên giữ VERIFY. Hợp đồng tại docs/API_OPERATIONS.md.
+- **Ghi chú tại phần đang code** — [LOG-0018](AUDIT_PHASE_1_5.md) · Lịch nghỉ, vùng giao, địa chỉ, phân công và quyền. Tìm theo tên, GPS hoặc tọa độ. Chưa có dịch vụ chuyển địa chỉ tự do thành tọa độ.
 
 <!-- TASK P1-05 END -->
 
@@ -363,12 +439,12 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 #### P1-06 · Landing page, CMS và bình luận
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P1-04](#p1-04) · [P1-05](#p1-05). **Đọc cùng** — [NV04](#nv04) · [G04](#g04) · [API18](#api18).
 - **Bước 1** — Admin soạn bài, duyệt, hẹn giờ, phục hồi phiên bản, xếp banner và gắn phạm vi. Làm hàng chờ bình luận và báo cáo vi phạm.
 - **Bước 2** — Web hiển thị giới thiệu, tin, bài chi tiết, ưu đãi, cửa hàng, CTA mua và bình luận một cấp. Hoãn liên kết sản phẩm tới khi có SKU ở P1-07.
 - **Nghiệm thu** — Bài chưa phát hành không lộ qua slug. Gỡ bài làm mất liên kết và cache. Bình luận chờ duyệt không công khai, nội dung không thực thi mã lạ.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — [LOG-0018](AUDIT_PHASE_1_5.md) · Phiên bản bài, xuất bản, bình luận, báo cáo, banner riêng từng cửa hàng.
 
 <!-- TASK P1-06 END -->
 
@@ -378,12 +454,12 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 #### P1-07 · Danh mục, biến thể và giá theo cửa hàng
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P1-05](#p1-05). **Đọc cùng** — [NV05](#nv05) · [G04](#g04) · [G05](#g05) · [G06](#g06).
 - **Bước 1** — Admin quản lý ngành hàng, thương hiệu, sản phẩm, ảnh, SKU, barcode và giá bán theo chi nhánh. Lưu lịch sử thay đổi giá.
 - **Bước 2** — Web có tìm kiếm, bộ lọc, phân trang, trang chi tiết, thành phần, dị ứng, quy cách, giờ bán và giá. Nối banner CMS tới đúng sản phẩm.
 - **Nghiệm thu** — Một sản phẩm có hai SKU độc lập. Kiểm tra barcode giữ số 0 đầu, ngừng bán riêng tại một cửa hàng và phản hồi giá cũ về trễ.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — [LOG-0018](AUDIT_PHASE_1_5.md) · SKU, barcode, giá và tình trạng bán khi đổi cửa hàng.
 
 <!-- TASK P1-07 END -->
 
@@ -393,12 +469,12 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 #### P1-08 · Nhập hàng, theo lô và kiểm kê
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P1-07](#p1-07). **Đọc cùng** — [NV14](#nv14) · [G06](#g06) · [G14](#g14).
 - **Bước 1** — Admin nhập theo phiếu và lô, xử lý cách ly, hết hạn, hao hụt, kiểm kê và duyệt chênh lệch. Cảnh báo hàng cận hạn.
 - **Bước 2** — Service tính tồn bán được theo lô, trừ lượng giữ và tồn an toàn. FEFO xét cả thời gian giao. Web hiển thị hết hàng đúng chi nhánh.
 - **Nghiệm thu** — Nhập một lô sắp hết hạn và một lô đủ hạn. Chỉ lô hợp lệ được bán. Hai yêu cầu tranh món cuối chỉ một thành công. Người lập không tự duyệt.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — [LOG-0018](AUDIT_PHASE_1_5.md) · Hạn lô, đặt giữ, tranh món cuối, kiểm kê, điều chuyển, nhận một phần và chia thiếu theo SKU.
 
 <!-- TASK P1-08 END -->
 
@@ -408,12 +484,12 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 #### P1-09 · Ưu đãi, điểm và hạng thành viên
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P1-06](#p1-06) · [P1-08](#p1-08). **Đọc cùng** — [NV08](#nv08) · [NV09](#nv09) · [NV10](#nv10) · [G07](#g07) · [G09](#g09) · [G13](#g13).
 - **Bước 1** — Admin cấu hình Đồng, Bạc, Vàng, giờ giảm, trần lượt, cộng dồn, mã theo nhóm SKU, cá nhân và phí giao. Có trạng thái nháp, hoạt động và dừng.
 - **Bước 2** — Khách xem hạng, lịch sử điểm, mã và điều kiện. Viết PricingService và LoyaltyService, làm tròn, phân bổ, giữ, hoàn, đảo điểm và xác thực đổi điểm.
 - **Nghiệm thu** — Kiểm thử mốc 13 giờ, mã cuối, đổi vượt trần, thay đổi hạng và đơn mẫu 74.000 đồng. Chưa tính điểm cho đơn chưa giao.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — [LOG-0018](AUDIT_PHASE_1_5.md) · Mốc hết hạn, tranh mã cuối, đơn 74.000 đồng, điểm và hạng.
 
 <!-- TASK P1-09 END -->
 
@@ -423,12 +499,12 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 #### P1-10 · Giỏ hàng, địa chỉ và báo giá
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P1-09](#p1-09). **Đọc cùng** — [NV05](#nv05) · [NV06](#nv06) · [NV08](#nv08) · [API12](#api12) · [G08](#g08).
 - **Bước 1** — Cho xem hàng trước đăng nhập, xác thực trước khi đặt. Chọn cách giữ giỏ tạm, hỏi khi gộp hoặc đổi cửa hàng. Cập nhật số lượng tuyệt đối và ghi chú.
 - **Bước 2** — Báo giá theo địa chỉ, phiên bản giỏ, mã, điểm, phí và hạn. Hiển thị thay đổi khi giảm giá hết giờ, lô hết hàng hoặc địa chỉ ngoài vùng.
 - **Nghiệm thu** — Từ chối đổi chi nhánh vẫn giữ giỏ cũ. Hai tab cập nhật cùng phiên bản phải phát hiện xung đột. Báo giá chưa giữ kho hay điểm.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — [LOG-0018](AUDIT_PHASE_1_5.md) · Đổi chi nhánh, giữ giỏ cũ, cảnh báo giá mới và món hết hàng, báo giá lại.
 
 <!-- TASK P1-10 END -->
 
@@ -438,12 +514,12 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 #### P1-11 · Chốt đơn và chống tạo trùng
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P1-10](#p1-10). **Đọc cùng** — [NV06](#nv06) · [NV07](#nv07) · [NV21](#nv21) · [NV23](#nv23) · [API12](#api12) · [API13](#api13) · [G06](#g06) · [G08](#g08) · [G14](#g14).
 - **Bước 1** — Khách xác nhận báo giá. Mỗi ý định có Idempotency-Key. Ghi đơn, địa chỉ, dòng hàng, số giữ kho, hạn mức, điểm, lần thử thu và outbox trong một giao dịch.
 - **Bước 2** — Tạo luồng tra cứu khi timeout. Tách đơn, tiền và giao. Admin có hàng chờ tra theo mã và cửa hàng. Chỉ gọi dịch vụ ngoài sau khi commit.
 - **Nghiệm thu** — Cùng khóa cùng yêu cầu trả cùng ID. Đổi nội dung trả 409. Lỗi giữa giao dịch không để lại số giữ. Kiểm thử hai người mua món cuối trên MySQL.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — [LOG-0018](AUDIT_PHASE_1_5.md) · Thử lại khi mất phản hồi, xung đột khóa và tranh tồn trên MySQL.
 
 <!-- TASK P1-11 END -->
 
@@ -453,12 +529,12 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 #### P1-12 · COD và thanh toán trực tuyến thử nghiệm
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P1-11](#p1-11). **Đọc cùng** — [NV11](#nv11) · [API13](#api13) · [G10](#g10).
 - **Bước 1** — Web chọn COD hoặc một cổng sandbox đã được chọn. Xây adapter, tạo lần thử, chờ xác nhận, trang trở về và truy vấn trạng thái. Tách thông báo máy chủ khỏi URL quay về.
 - **Bước 2** — Admin tra khoản thu, mã tham chiếu, thời hạn, webhook sai, trùng, đến muộn và chênh lệch. Nếu chưa có cổng, dùng bộ giả lập cục bộ có nhãn và giữ mục sandbox ở trạng thái chờ.
 - **Nghiệm thu** — Đơn COD chờ thu. Webhook hợp lệ chốt một lần. Hết hạn nhả giữ, khoản thu muộn chờ hoàn. Không mở môi trường thật khi mới thử bằng giả lập.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — [LOG-0018](AUDIT_PHASE_1_5.md) · COD, chuyển khoản và sự kiện mô phỏng, hết hạn và thu muộn. Chờ đối tác.
 
 <!-- TASK P1-12 END -->
 
@@ -468,12 +544,12 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 #### P1-13 · Quầy xử lý đơn trong admin
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P1-12](#p1-12). **Đọc cùng** — [NV07](#nv07) · [NV12](#nv12) · [NV16](#nv16) · [NV17](#nv17) · [G08](#g08) · [G11](#g11).
 - **Bước 1** — Lọc đơn theo chi nhánh, kênh, tình trạng, ca và thời gian. Xem chi tiết, nhận, từ chối kèm lý do, soạn, kiểm lô và đóng gói.
 - **Bước 2** — Khách theo dõi tiến độ, tự hủy khi hợp lệ hoặc gửi yêu cầu hỗ trợ. Chống đồng thời giữa nhận và hủy. Ghi order_events và phát thông báo sau commit.
 - **Nghiệm thu** — Hai lệnh xung đột chỉ một chuyển trạng thái hợp lệ. Đơn hủy có lịch sử, giải phóng đúng khoản giữ và sinh hoàn tiền nếu đã thu.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — [LOG-0018](AUDIT_PHASE_1_5.md) · Lọc đơn, chuyển trạng thái, hủy, theo dõi số tiền cần hoàn.
 
 <!-- TASK P1-13 END -->
 
@@ -483,12 +559,12 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 #### P1-14 · Điều phối giao nội bộ trên web
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P1-13](#p1-13). **Đọc cùng** — [NV07](#nv07) · [NV12](#nv12) · [API14](#api14) · [G11](#g11).
 - **Bước 1** — Áp dụng phương án tạm ở đầu kế hoạch. Màn hình admin chọn người giao đúng ca, ghi người bàn giao, chứng cứ và kết quả. Tạo quyền điều phối riêng và hợp đồng API được kiểm tra ở server.
 - **Bước 2** — Xử lý giao thành công, thất bại, giao lại, trả hàng về, tiền COD đã thu và đã nộp. Tránh cấp quyền nhận đơn của shipper cho mọi tài khoản admin.
 - **Nghiệm thu** — Chỉ xuất kho một lần. Trả trước không thu COD. Đơn giao xong còn tiền chưa nộp vẫn phải hiện trong báo cáo. Không đóng thật đơn chưa có bằng chứng.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — [LOG-0018](AUDIT_PHASE_1_5.md) · Giao việc, bàn giao, bằng chứng, đối soát tiền đã thu và thiếu.
 
 <!-- TASK P1-14 END -->
 
@@ -498,12 +574,12 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 #### P1-15 · Tài khoản khách, lịch sử, trả và hoàn
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P1-14](#p1-14). **Đọc cùng** — [NV09](#nv09) · [NV10](#nv10) · [NV15](#nv15) · [API12](#api12) · [G09](#g09) · [G10](#g10) · [G13](#g13).
 - **Bước 1** — Web hiển thị đơn của tôi, chi tiết, mua lại, yêu cầu trả theo dòng, bằng chứng và trạng thái hỗ trợ. Admin tiếp nhận, xác minh, duyệt theo hạn mức và theo dõi khoản hoàn.
 - **Bước 2** — Áp dụng đúng số tiền sau phân bổ, kiểm tra số lượng còn trả được, tình trạng lô, đảo điểm và xét lại hạng. Gửi lại yêu cầu không chi lần hai.
 - **Nghiệm thu** — Trả một phần cơm hoàn 24.000 đồng, trả 6 điểm đã dùng và đảo 1 điểm tích. Không cộng tồn cho hàng hỏng. Không cho người lập tự duyệt.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — [LOG-0018](AUDIT_PHASE_1_5.md) · Lịch sử hoàn tiền, trả một phần 24.000 đồng, điểm, chống hoàn trùng.
 
 <!-- TASK P1-15 END -->
 
@@ -513,12 +589,12 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 #### P1-16 · Báo cáo, audit và tác vụ nền
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P1-15](#p1-15). **Đọc cùng** — [NV16](#nv16) · [NV23](#nv23) · [API09](#api09) · [G02](#g02) · [G10](#g10) · [G14](#g14).
 - **Bước 1** — Dashboard tổng và chi nhánh theo dõi đơn, tiền thực thu, hoàn trả, COD, tồn cận hạn, mã, điểm, sai lệch. Lọc và xuất theo quyền. Mở được chi tiết để đối chiếu.
 - **Bước 2** — Chạy scheduler cho hạn thanh toán, tin, lô, hạng. Worker gửi thông báo từ outbox. Cấu hình cache theo chi nhánh, xóa cache và giám sát retry.
 - **Nghiệm thu** — Một đơn nhiều dòng và lần thử thu vẫn chỉ tính một. Mất Redis không mất sự kiện đã commit. Không lộ dữ liệu cửa hàng khác qua báo cáo hoặc tệp xuất.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — [LOG-0018](AUDIT_PHASE_1_5.md) · Giới hạn chi nhánh, tổng thu và hoàn. Sự kiện lỗi không chặn các sự kiện sau.
 
 <!-- TASK P1-16 END -->
 
@@ -528,12 +604,12 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 #### P1-17 · Nghiệm thu hai web trước khi mở phase sau
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P1-16](#p1-16). **Đọc cùng** — [NV24](#nv24) · [NV25](#nv25) · [API15](#api15) · [API16](#api16) · [API17](#api17).
 - **Bước 1** — Kiểm thử đường đi từ bài viết tới mua hàng, phân quyền hai cửa hàng, thu hồi phiên, cạnh tranh kho, giao lỗi, hoàn trả, đối soát. Kiểm tra giao diện hẹp và rộng, lỗi tải và truy cập trực tiếp bằng URL.
 - **Bước 2** — Ghi kết quả CI, test tích hợp MySQL, kiểm thử trình duyệt, sao lưu và thử khôi phục. Ghi rõ các test chỉ chạy được sau khi có app hoặc POS.
 - **Nghiệm thu** — Hoàn tất checklist Phase 1, có bằng chứng, danh sách lỗi tồn và giới hạn phát hành. Không tự mở phase sau hoặc triển khai production.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — [LOG-0018](AUDIT_PHASE_1_5.md) · Kết quả bên dưới. Giữ điều kiện phát hành cho dịch vụ ngoài.
 
 <!-- TASK P1-17 END -->
 
@@ -543,7 +619,7 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 ### Phase 2 · App giao hàng nội bộ
 
-Để sau. Tái sử dụng vòng đời giao hàng và bản ghi COD đã thử trên web. Chuyển dần thao tác nhận và giao sang app.
+Web và app dùng chung vòng đời giao hàng và COD. Xem LOG-0009 và hướng dẫn trong `apps/app-shiper/PHASE_2.md`.
 
 <a id="p2-01"></a>
 
@@ -551,12 +627,12 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 #### P2-01 · App shipper, token và ca
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P1-17](#p1-17). **Đọc cùng** — [API05](#api05) · [API06](#api06) · [API10](#api10) · [G01](#g01) · [G03](#g03).
 - **Bước 1** — Làm guard mobile, token dùng một lần, lưu an toàn, kiểm tra quyền và ca, thu hồi thiết bị.
 - **Bước 2** — App có vào ca, sẵn sàng, tạm dừng, kết thúc ca. Hoàn thiện đăng ký thiết bị, thu hồi push và lịch sử refresh.
 - **Nghiệm thu** — Token hết hạn đồng thời chỉ đổi một lần. Nhân viên hết ca không lấy được nhiệm vụ.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — LOG-0009 · Phiên shipper và ca, thu hồi, đổi token và đăng ký thiết bị. Đã kiểm tra đổi đồng thời. Còn nghiệm thu SecureStore và push trên máy thật.
 
 <!-- TASK P2-01 END -->
 
@@ -566,12 +642,12 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 #### P2-02 · Nhận đơn và bàn giao
 
-- [ ] **Trạng thái** `TODO`
+- [x] **Trạng thái** `DONE`
 - **Cần trước** — [P2-01](#p2-01). **Đọc cùng** — [NV12](#nv12) · [API14](#api14) · [G11](#g11).
 - **Bước 1** — Danh sách theo chi nhánh, claim theo phiên bản, nhận lại, timeout báo quản lý và kiểm tra quyền xem địa chỉ.
 - **Bước 2** — Web admin và app dùng chung nhiệm vụ. Chuyển luồng tạm có kiểm soát, xử lý đơn đang giao.
 - **Nghiệm thu** — Hai shipper cùng nhận chỉ một thắng. Người khác chi nhánh không đọc được chi tiết.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — LOG-0009 · Mở đơn đóng gói, nhận theo phiên bản và ca, quá hạn, trả nhiệm vụ và bàn giao. Hai máy chủ Laravel cùng nhận cho kết quả 200 và 409. Kiểm tra khác chi nhánh đạt.
 
 <!-- TASK P2-02 END -->
 
@@ -581,12 +657,12 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 #### P2-03 · Giao hàng, sự cố và COD
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P2-02](#p2-02). **Đọc cùng** — [NV12](#nv12) · [NV15](#nv15) · [API14](#api14).
 - **Bước 1** — Xác nhận lấy hàng, mã giao, chứng cứ và nộp tiền theo ca. Xử lý không liên hệ được, hẹn lại và trả hàng.
 - **Bước 2** — Đồng bộ sau mất mạng, không lưu OTP để gửi lại, đối chiếu từng lần thu và nhận thiếu.
 - **Nghiệm thu** — Không thu lặp. Có dấu vết khi mất kết nối, bị khóa giữa ca hoặc nhận tiền thiếu. Chạy hồi quy đơn web.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — LOG-0009 · Giao bằng mã hoặc ảnh duyệt, lịch hẹn, trả hàng, đối soát COD và đồng bộ sau mất phản hồi. Edge đạt cả ba chi nhánh. Còn nghiệm thu camera thiết bị thật.
 
 <!-- TASK P2-03 END -->
 
@@ -596,7 +672,7 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 ### Phase 3 · App khách hàng
 
-Để sau. Cùng quy tắc giá, điểm, quyền tài khoản và đơn hàng với web. Giữ phiên, bộ nhớ và giao diện riêng cho React Native.
+Đang nghiệm thu. Cùng quy tắc giá, điểm, quyền tài khoản và đơn hàng với web. Giữ phiên, bộ nhớ và giao diện riêng cho React Native.
 
 <a id="p3-01"></a>
 
@@ -604,12 +680,12 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 #### P3-01 · App khách hàng và phiên cá nhân
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P2-03](#p2-03). **Đọc cùng** — [NV04](#nv04) · [NV05](#nv05) · [API05](#api05) · [API07](#api07) · [API15](#api15).
 - **Bước 1** — Dùng React Native, chia sẻ kiểu dữ liệu và API. Xem tin, bình luận, địa chỉ, chọn cửa hàng, tài khoản và quản lý thiết bị.
 - **Bước 2** — Dùng audience riêng. Xử lý app vào nền, khởi động lại, thu hồi chéo web và push.
 - **Nghiệm thu** — Máy bị thu hồi không gọi được API, người đăng nhập sau không thấy dữ liệu cũ.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — LOG-0011 · Đã thử quyền phiên, chuyển tài khoản và quản lý địa chỉ. Còn kiểm tra SecureStore trên máy thật.
 
 <!-- TASK P3-01 END -->
 
@@ -619,12 +695,12 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 #### P3-02 · Mua hàng và thanh toán từ app
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P3-01](#p3-01). **Đọc cùng** — [NV06](#nv06) · [NV10](#nv10) · [NV11](#nv11) · [API12](#api12) · [API13](#api13).
 - **Bước 1** — Làm danh mục, giỏ, báo giá, điểm, mã, thanh toán, quay về từ ví và lịch sử đơn.
 - **Bước 2** — Đồng bộ phiên bản giữa web và app. Xử lý đổi mạng, link mở app và báo giá hết hạn.
 - **Nghiệm thu** — Kết quả tính tiền khớp web, yêu cầu lặp không tạo thêm đơn, đơn app vào đúng chi nhánh.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — LOG-0011 · Đã thử ba chi nhánh, báo giá hết hạn, đổi giỏ, điểm, đặt lặp và ví mô phỏng. Còn ví ngoài.
 
 <!-- TASK P3-02 END -->
 
@@ -634,12 +710,12 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 #### P3-03 · Theo dõi giao và chăm sóc trên app
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P3-02](#p3-02). **Đọc cùng** — [NV12](#nv12) · [NV15](#nv15) · [G13](#g13) · [G14](#g14).
 - **Bước 1** — Nhận trạng thái, khiếu nại, trả hàng, theo dõi hoàn và quản lý tùy chọn thông báo.
 - **Bước 2** — Mời xem nội dung riêng sau khi kiểm tra lại phiên, tách tiếp thị và thông báo giao dịch.
 - **Nghiệm thu** — Mở thông báo cũ sau đổi tài khoản không lộ đơn. Chạy luồng app khách tới app shipper.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — LOG-0011 · Đã thử giao COD, hỗ trợ, trả hàng và tùy chọn thông báo. Còn push trên máy thật.
 
 <!-- TASK P3-03 END -->
 
@@ -649,7 +725,7 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 ### Phase 4 · Quầy POS và màn hình khách
 
-Để sau. Chia sẻ dịch vụ bán hàng, điểm và tồn với kênh trực tuyến. Bổ sung ca máy và quỹ tiền mặt riêng.
+Đang nghiệm thu. Chia sẻ dịch vụ bán hàng, điểm và tồn với kênh trực tuyến. Bổ sung ca máy và quỹ tiền mặt riêng.
 
 <a id="p4-01"></a>
 
@@ -657,12 +733,12 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 #### P4-01 · Máy POS, ca và màn hình khách
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P3-03](#p3-03). **Đọc cùng** — [NV13](#nv13) · [API14](#api14) · [G12](#g12).
 - **Bước 1** — Đăng ký máy, mở ca, tiền đầu ca, ghép màn hình bằng mã tạm, quét, cập nhật hai màn hình và tải lại khi mất mạng.
 - **Bước 2** — Đọc số điện thoại để tích điểm, che thông tin và yêu cầu xác minh riêng khi tiêu điểm.
 - **Nghiệm thu** — Giỏ và phiên bản khớp hai màn hình. Màn hình khách không có quyền ghi. Không trùng ca máy.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — LOG-0013 · Đã thử ca máy, ghép, đồng bộ, thành viên và mã dùng điểm.
 
 <!-- TASK P4-01 END -->
 
@@ -672,12 +748,12 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 #### P4-02 · Bán tại quầy và trả hàng
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P4-01](#p4-01). **Đọc cùng** — [NV11](#nv11) · [NV13](#nv13) · [NV14](#nv14) · [NV15](#nv15).
 - **Bước 1** — Thu tiền mặt, QR và thiết bị thẻ được hỗ trợ. Ghi đơn, kho, điểm, biên nhận. In lại và xử lý trả hàng.
 - **Bước 2** — Kiểm tra tranh hàng giữa POS, web và app. Khi mất mạng, dừng chốt theo phạm vi bản đầu.
 - **Nghiệm thu** — Một lần quét gửi lại không cộng thêm. In lại không trừ tồn. Bên thua khi tranh hàng nhận kết quả rõ ràng.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — LOG-0013 · Đã thử bán hàng, tranh tồn, in lại, hoàn tiền. Còn thiết bị và nhà cung cấp thật.
 
 <!-- TASK P4-02 END -->
 
@@ -687,12 +763,12 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 #### P4-03 · Đóng ca, kiểm quỹ và đối soát
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P4-02](#p4-02). **Đọc cùng** — [NV15](#nv15) · [NV16](#nv16) · [G11](#g11) · [G12](#g12).
 - **Bước 1** — Đối chiếu tiền bán, nộp COD, rút, hoàn, tiền đầu ca và thực đếm. Ghi lý do và phê duyệt chênh lệch.
 - **Bước 2** — Đóng phiên hiển thị, tách khóa tài khoản khỏi thao tác đóng ca. Lưu lịch sử in.
 - **Nghiệm thu** — Ví dụ kỳ vọng 1.950.000 đồng, thực đếm 1.940.000 đồng phải báo thiếu 10.000 đồng.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — LOG-0013 · Đã thử nhận COD, kiểm quỹ, phê duyệt và đóng phiên hiển thị.
 
 <!-- TASK P4-03 END -->
 
@@ -702,7 +778,7 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 ### Phase 5 · Đối tác và vận hành nhiều chi nhánh
 
-Để sau. Mở rộng có kiểm soát theo kết quả thử trước đó. Các chức năng ngoài phạm vi cần tách thành quyết định riêng.
+Đang kiểm thử cục bộ. Mở rộng có kiểm soát theo kết quả thử trước đó. Các chức năng ngoài phạm vi cần tách thành quyết định riêng.
 
 <a id="p5-01"></a>
 
@@ -710,12 +786,12 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 #### P5-01 · Mở rộng phương thức thanh toán
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P4-03](#p4-03). **Đọc cùng** — [NV11](#nv11) · [G10](#g10) · [API13](#api13).
 - **Bước 1** — Bổ sung từng đối tác ví, ngân hàng, thẻ theo hợp đồng. Hoàn thiện đối soát theo lô, phí và hoàn bất đồng bộ.
 - **Bước 2** — Thử lỗi, chậm, thu dư, hoàn một phần và khớp dữ liệu đối tác trong sandbox.
 - **Nghiệm thu** — Mỗi phương thức có ca thử và khả năng tắt riêng, không ảnh hưởng COD.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — Đã kiểm tra bốn kênh mô phỏng, hoàn một phần, lô và sai lệch. Chờ hợp đồng và sandbox đối tác. LOG-0015 · [Chi tiết](PHASE_5.md).
 
 <!-- TASK P5-01 END -->
 
@@ -725,12 +801,12 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 #### P5-02 · Vận hành nhiều chi nhánh
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P5-01](#p5-01). **Đọc cùng** — [NV16](#nv16) · [NV23](#nv23) · [NV25](#nv25).
 - **Bước 1** — Kiểm tra tải giờ vàng, cảnh báo chậm đơn, cache, hàng đợi, quyền, lưu bằng chứng, sao lưu và phục hồi.
 - **Bước 2** — Chạy thử trên một chi nhánh rồi mở rộng có theo dõi. Chuẩn bị phương án quay lui và người xử lý tiền treo.
 - **Nghiệm thu** — Đo được thời gian phục hồi, sai lệch có người xử lý và không rò dữ liệu giữa cửa hàng.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — Đã kiểm tra ba chi nhánh, tải đọc và khôi phục QA. Cần đo trên môi trường triển khai. LOG-0015 · [Chi tiết](PHASE_5.md).
 
 <!-- TASK P5-02 END -->
 
@@ -740,12 +816,12 @@ Thực hiện theo mã trong từng phase. “Cần trước” liệt kê phụ
 
 #### P5-03 · Nghiệm thu liên kênh và danh mục mở rộng
 
-- [ ] **Trạng thái** `TODO`
+- [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P5-02](#p5-02). **Đọc cùng** — [NV03](#nv03) · [NV24](#nv24) · [NV25](#nv25) · [API17](#api17).
 - **Bước 1** — Đối chiếu toàn bộ ca T01–T12, A01–A12 và các kiểm thử bổ sung. Ghi lỗi còn mở, điều kiện phát hành và phương án hỗ trợ.
 - **Bước 2** — Tách định mức nguyên liệu, bán cân ký, tách lốc, chuyển kho, giao đối tác, hóa đơn và POS offline thành yêu cầu riêng để đánh giá sau.
 - **Nghiệm thu** — Có kết quả thật cho từng kênh được bật. Các phần mở rộng chưa duyệt vẫn là đề xuất.
-- **Ghi chú tại phần đang code** — Chưa có thay đổi được ghi nhận. Thay dòng này bằng phần xong, điểm dừng, bước kế, mã log và kết quả test gần nhất.
+- **Ghi chú tại phần đang code** — Đã đối chiếu T01–T12 và A01–A12, ghi điều kiện phát hành và bảy đề xuất. LOG-0015 · [Chi tiết](PHASE_5.md).
 
 <!-- TASK P5-03 END -->
 

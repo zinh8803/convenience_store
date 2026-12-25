@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280" width="400" height="280">
+    <rect width="400" height="280" fill="#F3EFEA" />
+
+        <rect x="40" y="44" width="320" height="192" rx="16" fill="#292524" />
+        <circle cx="294" cy="140" r="54" fill="#B45309" opacity="0.85" />
+        <rect x="68" y="84" width="96" height="22" rx="4" fill="#FDE68A" />
+        <text x="116" y="99" font-family="system-ui, sans-serif" font-size="10" font-weight="700" fill="#451A03" text-anchor="middle">MORNING SET</text>
+        <rect x="68" y="122" width="160" height="14" rx="4" fill="#FFFFFF" />
+        <rect x="68" y="146" width="124" height="10" rx="4" fill="#D6D3D1" />
+
+    <text x="380" y="264" font-family="system-ui, -apple-system, sans-serif" font-size="10" font-weight="600" fill="#9CA3AF" text-anchor="end">FreshMart</text>
+  </svg>

@@ -1,0 +1,222 @@
+.register {
+  min-height: 100vh;
+  background: #f4f5ef;
+  color: #183c33;
+  padding: 20px clamp(15px, 4vw, 76px);
+  font:
+    16px/1.55 'Be Vietnam Pro',
+    sans-serif;
+}
+.register header,
+.register nav,
+.register-row,
+.register form,
+.register p,
+.register-total,
+.register-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.register header {
+  padding-bottom: 18px;
+}
+.register-brand {
+  font-size: 30px;
+  letter-spacing: -1.8px;
+  font-weight: 900;
+  color: #006448;
+  margin-right: auto;
+}
+.register-brand span {
+  color: #cc521c;
+}
+.register fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.register nav {
+  border-top: 1px solid #c7d5c8;
+  padding: 18px 0;
+}
+.register nav small {
+  margin-left: auto;
+}
+.register button,
+.register input,
+.register select {
+  background: white;
+  border: 1px solid #cad6ce;
+  padding: 12px 14px;
+  font: inherit;
+  border-radius: 12px;
+  color: inherit;
+  min-width: 0;
+  max-width: 100%;
+}
+.register input {
+  flex: 1;
+  min-width: 130px;
+  width: 165px;
+}
+.register form {
+  margin: 14px 0;
+}
+.register form h2 {
+  width: 100%;
+}
+.register button {
+  font-weight: 600;
+  cursor: pointer;
+}
+.register button:hover {
+  background: #ddeddf;
+}
+.register button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.register .go,
+.register .selected {
+  background: #006448;
+  color: white;
+  border-color: #006448;
+}
+.register .go:hover,
+.register .selected:hover {
+  background: #12493a;
+}
+.register-grid {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+.register-card {
+  background: white;
+  box-shadow: 0 3px 16px #25483a08;
+  border-radius: 22px;
+  padding: clamp(16px, 2vw, 32px);
+  margin-bottom: 14px;
+  min-width: 0;
+}
+.register h2 {
+  font-size: 21px;
+  margin: 0 0 12px;
+}
+.register small {
+  color: #527165;
+  display: block;
+  font-size: 14px;
+}
+.register .register-line,
+.register p,
+.register-total {
+  justify-content: space-between;
+  margin: 0;
+  padding: 14px 0;
+  border-bottom: 1px solid #ecf0eb;
+}
+.register-line > div:first-child {
+  flex: 1;
+  min-width: 140px;
+}
+.register-line > b:last-child {
+  min-width: 95px;
+  text-align: right;
+}
+.register-total {
+  border: none;
+  background: #e2f3e8;
+  border-radius: 14px;
+  padding: 18px;
+  color: #07543d;
+  margin: 18px 0;
+  font-weight: 600;
+}
+.register-total strong {
+  font-size: 26px;
+  letter-spacing: -0.7px;
+}
+.register aside {
+  padding: 12px;
+  background: #ffe8d6;
+  color: #943a10;
+  border-radius: 10px;
+  margin: 12px 0;
+}
+.register aside.success {
+  background: #d6f2e6;
+  color: #00593d;
+}
+.register-empty,
+.register-pay,
+.register .register-stack,
+.register.login,
+.register .login {
+  display: grid;
+  gap: 12px;
+}
+.register-empty,
+.register-pay {
+  place-items: center;
+  padding: 46px 0;
+  text-align: center;
+}
+.register-empty b {
+  font-size: 24px;
+}
+.register .login {
+  max-width: 470px;
+  margin: 8vh auto;
+}
+.register .login input,
+.register .register-stack input {
+  width: 100%;
+}
+.register .register-row {
+  margin: 12px 0;
+}
+.register.display {
+  font-size: 21px;
+}
+.register.display .register-card {
+  max-width: 960px;
+  margin: 24px auto;
+}
+.register.display .register-total strong {
+  font-size: 38px;
+}
+@media (max-width: 940px) {
+  .register-grid {
+    grid-template-columns: 1fr;
+  }
+  .register {
+    font-size: 14px;
+  }
+  .register header select {
+    max-width: 230px;
+  }
+}
+@media print {
+  .register header,
+  .register nav,
+  .register aside,
+  .register section:not(.receipt),
+  .register .no-print {
+    display: none !important;
+  }
+  .register,
+  .register .receipt {
+    padding: 0;
+    background: white;
+    box-shadow: none;
+    font-size: 12px;
+  }
+  .register-grid {
+    display: block;
+  }
+}

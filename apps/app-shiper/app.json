@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "app-shiper",
+    "name": "FreshMart Giao hàng",
     "slug": "app-shiper",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -20,6 +20,11 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-notifications",
+      ["expo-image-picker", {"cameraPermission":"Chụp ảnh xác nhận giao hàng","photosPermission":"Chọn ảnh xác nhận giao hàng","microphonePermission":false}]
+    ]
   }
 }

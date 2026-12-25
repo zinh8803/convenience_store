@@ -1,0 +1,111 @@
+.partners {
+  max-width: 1150px;
+  margin: auto;
+  padding: clamp(12px, 3vw, 36px);
+  color: #173b36;
+  background: #f2f6f4;
+  min-height: 100vh;
+}
+.partners header,
+.partners form {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.partners h1 {
+  font-size: clamp(24px, 4vw, 34px);
+  letter-spacing: -0.04em;
+  margin: 10px 0;
+}
+.partners h2 {
+  font-size: 19px;
+  margin: 0 0 14px;
+}
+.partners p {
+  margin: 12px 0;
+  color: #516961;
+}
+.partners section,
+.partners article {
+  padding: 18px;
+  background: white;
+  border: 1px solid #dce6e2;
+  border-radius: 16px;
+  margin: 14px 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.partners .metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 10px;
+}
+.partners .metrics article {
+  margin: 0;
+}
+.partners strong {
+  display: block;
+  font-size: 26px;
+  margin-top: 6px;
+}
+.partners :is(input, select, button, textarea) {
+  border-radius: 10px;
+  max-width: 100%;
+  padding: 12px;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #bed2ca;
+  font: inherit;
+}
+.partners textarea,
+.partners input {
+  flex: 1 1 260px;
+}
+.partners button {
+  background: #096452;
+  color: white;
+  cursor: pointer;
+  font-weight: 600;
+}
+.partners button[aria-pressed='false'] {
+  background: #eef3f0;
+  color: #455952;
+}
+.partners button:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+.partners button:enabled:hover {
+  box-shadow: 0 0 0 3px #86cab8;
+}
+.partners [role='alert'],
+.partners [role='status'] {
+  position: sticky;
+  top: 6px;
+  background: #d9f3ea;
+  padding: 12px;
+  border-radius: 10px;
+  z-index: 1;
+}
+.partners [role='alert'] {
+  background: #ffeed4;
+  color: #843800;
+}
+.partners table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.partners th,
+.partners td {
+  padding: 12px;
+  border-bottom: 1px solid #e2ebe7;
+  min-width: 110px;
+}
+.partners th {
+  background: #f2f6f4;
+  font-size: 14px;
+}

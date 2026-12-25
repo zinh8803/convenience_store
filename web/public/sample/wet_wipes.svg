@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280" width="400" height="280">
+    <rect width="400" height="280" fill="#F1F6F5" />
+
+        <rect x="96" y="92" width="208" height="116" rx="22" fill="#0D9488" />
+        <rect x="148" y="118" width="104" height="64" rx="18" fill="#FFFFFF" />
+        <rect x="172" y="144" width="56" height="12" rx="6" fill="#CCFBF1" />
+
+    <text x="380" y="264" font-family="system-ui, -apple-system, sans-serif" font-size="10" font-weight="600" fill="#9CA3AF" text-anchor="end">FreshMart</text>
+  </svg>

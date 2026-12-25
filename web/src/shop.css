@@ -1,0 +1,307 @@
+.store-load {
+  margin: 8vh auto;
+  width: min(92vw, 1160px);
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, 1fr);
+  color: #64748b;
+}
+.store-load strong {
+  font-size: 23px;
+  color: var(--brand);
+}
+.store-load span {
+  align-self: center;
+  text-align: right;
+}
+.store-load div,
+.ops-loading {
+  border-radius: 16px;
+  background: linear-gradient(100deg, #e8efed 20%, #f7f9f9 50%, #e8efed 80%);
+  background-size: 210% 100%;
+  animation: shine 1.35s ease infinite;
+  min-height: 155px;
+}
+.store-load div:first-of-type {
+  grid-column: 1/-1;
+  min-height: 245px;
+}
+@keyframes shine {
+  to {
+    background-position: -210% 0;
+  }
+}
+:focus-visible {
+  outline: 3px solid #14ab87;
+  outline-offset: 3px;
+}
+.utility-bar {
+  background: #103f36;
+}
+.store-header {
+  box-shadow: 0 4px 14px #183e3206;
+}
+.branch-trigger,
+.header-search-form,
+.header-search-input,
+.header-actions .btn {
+  border-radius: 10px;
+}
+.retail-hero {
+  grid-template-columns: minmax(0, 1.92fr) minmax(310px, 1fr);
+  gap: 20px;
+}
+.retail-hero-primary {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  align-items: center;
+  align-content: center;
+  background: #e1f4e9;
+  border: 0;
+  border-radius: 22px;
+  gap: 18px;
+  padding: 32px;
+}
+.retail-hero-primary > img {
+  grid-column: 2;
+  grid-row: 1/3;
+  width: 100%;
+  aspect-ratio: 4/3;
+  border-radius: 16px;
+  mix-blend-mode: multiply;
+}
+.retail-hero-primary > div {
+  grid-column: 1;
+}
+.retail-hero-primary:not(:has(img)) > div {
+  grid-column: 1/-1;
+}
+.retail-hero-primary .badge {
+  background: #fff8ce;
+  color: #865b00;
+  border: none;
+  border-radius: 12px;
+  padding: 5px 10px;
+}
+.retail-hero-primary .btn {
+  border-radius: 11px;
+}
+.retail-hero-secondary {
+  background: #0d5042;
+  color: white;
+  border: 0;
+  border-radius: 22px;
+  padding: 24px;
+  gap: 16px;
+  --ink-900: white;
+  --ink-500: #aeeddb;
+  --ink-600: #d9f4ec;
+  --bg-subtle: #ffffff10;
+  --border: #ffffff26;
+  --brand: #bbf6dc;
+}
+.retail-hero-secondary .btn {
+  color: white;
+  background: transparent;
+  border-color: #ffffff44;
+}
+.retail-hero-secondary .btn:hover {
+  background: #ffffff25;
+}
+.retail-hero-secondary .btn-outline {
+  background: #e0faab;
+  color: #144938;
+}
+.category-tile,
+.product-card,
+.catalog-controls {
+  border-radius: 16px;
+}
+.category-tile {
+  transition:
+    background 0.16s,
+    box-shadow 0.16s;
+}
+.category-tile:hover {
+  background: #f3fcf8;
+  box-shadow: 0 5px 15px #07362909;
+}
+.category-icon-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.28);
+  border-radius: 9px;
+}
+.product-card {
+  transition:
+    box-shadow 0.18s,
+    border-color 0.18s,
+    transform 0.18s;
+}
+@media (hover: hover) {
+  .product-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px #123e3512;
+    border-color: #c4e0d8;
+  }
+}
+.catalog-controls > div:first-child .btn {
+  border-radius: 24px;
+  min-height: 36px;
+}
+.catalog-controls {
+  box-shadow: 0 4px 18px #18382c06;
+}
+[aria-busy='true']:before {
+  content: '';
+  position: fixed;
+  inset: 0 auto auto 0;
+  height: 3px;
+  background: #16b794;
+  width: 100%;
+  z-index: 9999;
+  transform-origin: left;
+  animation: progress 1.5s ease-in-out infinite;
+}
+@keyframes progress {
+  from {
+    transform: scaleX(0.08);
+  }
+  to {
+    transform: scaleX(0.98);
+  }
+}
+@media (max-width: 970px) {
+  .retail-hero {
+    grid-template-columns: 1fr;
+  }
+  .retail-hero-secondary {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .retail-hero-secondary > div:last-child {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 640px) {
+  .header-actions {
+    gap: 5px;
+  }
+  .header-actions .btn {
+    min-height: 35px;
+    max-width: 52%;
+  }
+  .header-actions .btn span:first-of-type {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .header-actions .btn .badge {
+    flex-shrink: 0;
+  }
+  .header-brand-cluster {
+    gap: 8px;
+    min-width: 0;
+  }
+  .brand-logo {
+    font-size: 1rem;
+    flex-shrink: 0;
+  }
+  .branch-trigger {
+    min-width: 0;
+    max-width: 50%;
+  }
+  .retail-hero {
+    margin-top: 14px;
+    gap: 12px;
+  }
+  .retail-hero-primary {
+    grid-template-columns: 1.35fr 1fr;
+    gap: 10px;
+    padding: 18px;
+  }
+  .retail-hero-primary > div:first-child > div span + span {
+    display: none;
+  }
+  .retail-hero-primary > div:last-child {
+    grid-column: 1/-1;
+  }
+  .retail-hero-primary > img {
+    grid-row: 1;
+    width: 120%;
+    max-width: none !important;
+    margin-left: -9%;
+  }
+  .retail-hero-primary .btn {
+    padding: 11px 14px;
+    font-size: 13px;
+  }
+  .retail-hero-secondary {
+    display: flex;
+    padding: 17px;
+    gap: 10px;
+  }
+  .retail-hero-secondary > div:nth-child(2) {
+    flex-direction: row !important;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding: 8px !important;
+  }
+  .grid-categories,
+  .catalog-controls > div:first-child {
+    display: flex;
+    overflow: auto;
+    flex-wrap: nowrap !important;
+    scrollbar-width: none;
+    padding: 4px 2px;
+    gap: 10px;
+    scroll-snap-type: x proximity;
+  }
+  .grid-categories > a,
+  .catalog-controls > div:first-child > * {
+    flex-shrink: 0;
+    scroll-snap-align: start;
+  }
+  .catalog-controls {
+    padding: 12px;
+  }
+  .catalog-controls > div:first-child {
+    margin-bottom: 8px !important;
+  }
+  .grid-products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .product-body {
+    padding: 10px;
+    gap: 5px;
+  }
+  .product-card .product-meta {
+    font-size: 10px;
+    flex-wrap: wrap;
+  }
+  .product-card .product-title {
+    font-size: 13px;
+  }
+  .product-card .btn {
+    font-size: 12px;
+    padding: 9px 6px;
+    min-height: 38px;
+  }
+  .product-subnote {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::after,
+  *::before {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

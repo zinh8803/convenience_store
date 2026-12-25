@@ -17,6 +17,9 @@ return [
 
     'default' => env('CACHE_STORE', 'database'),
 
+    // Keep optional dashboard caching independent of rate limits and scheduler locks.
+    'partner_store' => env('PARTNER_CACHE_STORE'),
+
     /*
     |--------------------------------------------------------------------------
     | Cache Stores

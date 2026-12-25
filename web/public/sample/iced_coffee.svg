@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280" width="400" height="280">
+    <rect width="400" height="280" fill="#F5F3F0" />
+
+        <line x1="214" y1="36" x2="198" y2="82" stroke="#0B5D46" stroke-width="7" stroke-linecap="round" />
+        <path d="M148 82 Q200 54 252 82 Z" fill="#E5E7EB" stroke="#D1D5DB" stroke-width="2" />
+        <rect x="144" y="80" width="112" height="10" rx="5" fill="#D1D5DB" />
+        <path d="M150 90 L250 90 L236 226 Q235 234 226 234 L174 234 Q165 234 164 226 Z" fill="#78350F" />
+        <path d="M161 186 L239 186 L236 226 Q235 234 226 234 L174 234 Q165 234 164 226 Z" fill="#FDE68A" opacity="0.88" />
+        <rect x="166" y="112" width="22" height="20" rx="4" fill="#FEF3C7" opacity="0.45" />
+        <rect x="202" y="122" width="22" height="20" rx="4" fill="#FEF3C7" opacity="0.45" />
+
+    <text x="380" y="264" font-family="system-ui, -apple-system, sans-serif" font-size="10" font-weight="600" fill="#9CA3AF" text-anchor="end">FreshMart</text>
+  </svg>
