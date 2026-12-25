@@ -80,7 +80,7 @@ class CustomerOrderResource extends JsonResource
             'delivery' => $this->whenLoaded('delivery', fn () => $this->delivery ? [
                 'id' => (string) $this->delivery->id,
                 'status' => $this->delivery->status,
-                'delivery_otp' => $this->delivery->shipper_shift_id && $this->delivery->status === 'picked_up' && $this->customer?->user_id === $request->user()?->id ? ShipperDeliveryController::code($this->delivery) : null,
+                'delivery_otp' => (($this->delivery->shipper_shift_id && $this->delivery->status === 'picked_up') || $this->delivery->status === 'partner') && $this->customer?->user_id === $request->user()?->id ? ShipperDeliveryController::code($this->delivery) : null,
                 'delivered_at' => $this->delivery->delivered_at?->toIso8601String(),
             ] : null),
         ];

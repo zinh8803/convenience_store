@@ -1,3 +1,5 @@
+import { queueName } from './queueName'
+import { OfflineCash } from './OfflineCash'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { request } from '../../data/storeData'
@@ -9,6 +11,7 @@ type Line = {
   item?: number
   sku: string
   name: string
+  unit?: string
   qty: number
   price: number
   discount: number
@@ -117,11 +120,19 @@ function Lines({ b, qty }: { b: Basket; qty?: (id: number, n: number) => void })
           </div>
           {qty ? (
             <div className="register-row">
-              <button aria-label={'Giảm ' + l.sku} onClick={() => qty(l.id, l.qty - 1)}>
+              <button
+                aria-label={'Giảm ' + l.sku}
+                onClick={() => qty(l.id, Math.max(0, Math.round((l.qty - 1) * 1000) / 1000))}
+              >
                 −
               </button>
-              <b>{l.qty}</b>
-              <button aria-label={'Tăng ' + l.sku} onClick={() => qty(l.id, l.qty + 1)}>
+              <b>
+                {l.qty} {l.unit}
+              </b>
+              <button
+                aria-label={'Tăng ' + l.sku}
+                onClick={() => qty(l.id, Math.round((l.qty + 1) * 1000) / 1000)}
+              >
                 +
               </button>
               <button aria-label={'Xóa ' + l.sku} onClick={() => qty(l.id, 0)}>
@@ -129,7 +140,9 @@ function Lines({ b, qty }: { b: Basket; qty?: (id: number, n: number) => void })
               </button>
             </div>
           ) : (
-            <b>× {l.qty}</b>
+            <b>
+              × {l.qty} {l.unit}
+            </b>
           )}
           <b>{money(l.sum)}</b>
         </div>
@@ -277,6 +290,7 @@ function Register() {
     [branch, choose] = useState(sessionStorage.getItem('fm-branch') || ''),
     [terminal, select] = useState(Number(sessionStorage.getItem('fm-till')) || 0)
   const [desk, update] = useState<Desk>(),
+    [otp, promptCode] = useState(false),
     [auth, login] = useState(true),
     [offline, disconnect] = useState(false),
     [busy, lock] = useState(false),
@@ -356,6 +370,14 @@ function Register() {
   async function act(action: string, body: Payload = {}) {
     if (pending.current || offline || !navigator.onLine) {
       if (!navigator.onLine) disconnect(true)
+      return
+    }
+    if (
+      action === 'close' &&
+      s &&
+      JSON.parse(localStorage.getItem(queueName(s.id)) || '[]').length
+    ) {
+      warn('Còn phiếu ngoại tuyến chưa đồng bộ.')
       return
     }
     pending.current = true
@@ -474,8 +496,20 @@ function Register() {
       </header>
       {offline && (
         <aside>
-          Mất kết nối · Tạm dừng bán đến khi đồng bộ xong. Kiểm tra biên nhận trước khi thử lại.
+          Mất kết nối · Kiểm tra biên nhận trước khi thử lại. Chỉ dùng phiếu tiền mặt khi giỏ trống.
         </aside>
+      )}
+      {operator && s && b && (
+        <OfflineCash
+          key={s.id}
+          branch={branch}
+          terminal={terminal}
+          shift={s.id}
+          offline={offline}
+          busy={busy}
+          empty={!b.lines.length && !b.member}
+          act={act}
+        />
       )}
       {error && <aside role="alert">{error}</aside>}
       {info && <aside className="success">{info}</aside>}
@@ -486,14 +520,24 @@ function Register() {
             const v = data(e)
             try {
               await post('auth/web/login', v)
+              promptCode(false)
               warn('')
               await sync()
             } catch (e) {
+              if (e instanceof ApiHttpError && e.fields?.otp) promptCode(true)
               warn(msg(e))
             }
           }}
         >
           <h1>Đăng nhập quầy</h1>
+          {otp && (
+            <>
+              <input name="otp" required pattern="[0-9]{6}" placeholder="Mã nhân viên" />
+              <button type="button" onClick={() => promptCode(false)}>
+                Yêu cầu mã mới
+              </button>
+            </>
+          )}
           <input name="identifier" placeholder="Email nhân viên" required />
           <input type="password" name="password" placeholder="Mật khẩu" required />
           <button className="go">Đăng nhập</button>
@@ -562,7 +606,9 @@ function Register() {
                   <form
                     onSubmit={async (e) => {
                       const f = e.currentTarget
-                      if (await act('scan', data(e))) f.reset()
+                      const input = data(e)
+                      if (!input.weight) delete input.weight
+                      if (await act('scan', input)) f.reset()
                     }}
                   >
                     <input
@@ -571,6 +617,16 @@ function Register() {
                       required
                       name="barcode"
                       placeholder="Quét mã vạch hoặc nhập SKU"
+                    />
+                    <input
+                      name="weight"
+                      aria-label="Khối lượng (kg)"
+                      placeholder="kg nếu cân"
+                      type="number"
+                      min="0.001"
+                      max="999"
+                      step="0.001"
+                      style={{ maxWidth: 112 }}
                     />
                     <button className="go">Thêm món</button>
                   </form>
@@ -803,6 +859,7 @@ function Register() {
                               name={'qty' + l.item}
                               defaultValue="0"
                               min="0"
+                              step="0.001"
                               max={l.qty}
                             />
                           </label>

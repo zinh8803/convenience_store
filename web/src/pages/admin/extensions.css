@@ -1,0 +1,134 @@
+.ext {
+  max-width: 1100px;
+  margin: auto;
+  padding: 28px 18px;
+  color: #15382f;
+  font: 15px/1.5 system-ui;
+}
+.ext header,
+.ext footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.ext h1,
+.ext h2,
+.ext h3 {
+  margin: 4px 0 14px;
+}
+.ext h3 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #516f67;
+}
+.ext-grid {
+  display: grid;
+  grid-template-columns: 265px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.ext section {
+  background: white;
+  padding: 22px;
+  border: 1px solid #d3e4de;
+  border-radius: 16px;
+  margin-bottom: 14px;
+}
+.ext label {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0;
+  font-weight: 600;
+}
+.ext :is(select, input, button, textarea) {
+  border: 1px solid #bacec9;
+  padding: 10px 12px;
+  color: inherit;
+  background: white;
+  border-radius: 9px;
+  font: inherit;
+  max-width: 100%;
+  min-width: 0;
+}
+.ext button {
+  cursor: pointer;
+}
+.ext nav button,
+.ext .submit {
+  width: 100%;
+  text-align: left;
+  margin: 3px 0;
+}
+.ext nav button {
+  border: 0;
+}
+.ext button:hover:not(.submit):not([aria-pressed='true']) {
+  background: #eff7f3;
+}
+.ext [aria-pressed='true'],
+.ext .submit {
+  background: #00634d;
+  color: white;
+}
+.ext .submit {
+  text-align: center;
+  margin-top: 20px;
+}
+.ext fieldset {
+  border: 1px solid #ccdcd7;
+  border-radius: 10px;
+  margin: 14px 0;
+  padding: 15px;
+  min-width: 0;
+}
+.ext summary {
+  padding: 12px 0;
+  cursor: pointer;
+  border-top: 1px solid #dce5e1;
+}
+.ext dl {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.ext dt {
+  font-size: 13px;
+  color: #526762;
+}
+.ext dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ext [role='alert'] {
+  color: #9d2614;
+}
+.ext [role='status'] {
+  background: #e6f6ed;
+  padding: 12px;
+}
+.ext footer {
+  margin: 12px 0;
+}
+.ext button:disabled {
+  opacity: 0.5;
+}
+@media (max-width: 720px) {
+  .ext-grid {
+    display: block;
+  }
+  .ext nav {
+    display: flex;
+    overflow: auto;
+    gap: 8px;
+  }
+  .ext nav section {
+    min-width: 220px;
+  }
+  .ext section {
+    padding: 14px;
+  }
+}
