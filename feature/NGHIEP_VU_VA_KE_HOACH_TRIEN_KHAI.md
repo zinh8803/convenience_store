@@ -12,29 +12,29 @@
 
 <!-- CURRENT_STATE_BEGIN -->
 ```yaml
-updated_at: "2026-12-25 00:37 +07:00"
+updated_at: "2026-12-25 10:05 +07:00"
 timezone: "Asia/Ho_Chi_Minh"
 active_phase: P5
 task: P5-03
 status: VERIFY
 owner: Codex
 worktree: "D:/laragon/www/convenience_store"
-branch: codex/phase-1-5-audit
-base_commit: 440afe0dd099bcd072e08c81db80d0888d984e38
+branch: codex/phase-5-extensions
+base_commit: 5319f63312a16f0163c3a903b271b1545b57f983
 last_verified_commit: null
-last_log: LOG-0018
-goal: "Rà soát 29 đầu việc trên FM01, FM02 và FM03"
-last_verified: "116 bài Laravel, kiểm tra Edge theo vai trò và chi nhánh, build web, app và POS. Xem AUDIT_PHASE_1_5.md."
-last_change: "Xác minh tài khoản, OTP, đặt lại mật khẩu, số dư hoàn tiền, xử lý lỗi thông báo."
-files_changed: [api/app, api/config, api/routes, api/tests, api/.env.example, web/src, feature, TASKS.md]
-uncommitted: "Xem git status trên nhánh rà soát"
+last_log: LOG-0019
+goal: "Bảy chức năng mở rộng Phase 5 tại FM01, FM02 và FM03"
+last_verified: "Đã thử nghiệp vụ trên Edge, MySQL, SQLite, build web, app và POS. Xem PHASE_5_EXTENSIONS.md."
+last_change: "Phiên bản công thức, nhập kg, tách lốc, chặng vận chuyển, giao đối tác, hóa đơn và phiếu ngoại tuyến."
+files_changed: [api/app, api/database, api/routes, api/tests, web/src, pos/PHASE_4.md, feature, TASKS.md]
+uncommitted: "Xem git status trên nhánh mở rộng"
 tests_run: ["PHPUnit", "Edge", "Vitest", "Node test", "Expo export", "WPF Release", "MySQL restore"]
 tests_pending: ["Đối tác thật", "Thiết bị vật lý", "Redis và tải ở môi trường triển khai"]
 data_changes: "MySQL và Redis QA riêng. Không thay đổi store_data."
 blockers: ["Chưa có sandbox nhà cung cấp, thiết bị thật và hạ tầng nghiệm thu"]
-next_action: "Nghiệm thu theo từng nhà cung cấp và đo tải trên hạ tầng triển khai."
-resume_at: "feature/AUDIT_PHASE_1_5.md"
-next_task: P1-04
+next_action: "Nghiệm thu cân, giao hàng và hóa đơn với thiết bị và nhà cung cấp thực tế."
+resume_at: "feature/PHASE_5_EXTENSIONS.md"
+next_task: P5-03
 ```
 <!-- CURRENT_STATE_END -->
 
@@ -131,6 +131,12 @@ Sao chép mẫu thành một mục mới ngay dưới dấu `LOG_INSERT_HERE`. D
 ### Nhật ký thực tế · mới nhất ở trên
 
 <!-- LOG_INSERT_HERE -->
+
+<!-- LOG-0019 -->
+#### LOG-0019 · 2026-12-25 10:05 +07:00 · P5-03 · VERIFY
+
+- Người dùng yêu cầu triển khai cả bảy đề xuất. Xem [hướng dẫn và bằng chứng nghiệm thu](PHASE_5_EXTENSIONS.md).
+- Đã kiểm tra nghiệp vụ theo quyền trên ba cửa hàng QA. Đối tác giao hàng và phát hành hóa đơn dùng mô phỏng. Chưa kết nối cân vật lý hoặc triển khai cho dữ liệu thật.
 
 <!-- LOG-0018 -->
 #### LOG-0018 · 2026-12-25 00:37 +07:00 · P1-01 đến P5-03 · VERIFY
@@ -819,9 +825,9 @@ Web và app dùng chung vòng đời giao hàng và COD. Xem LOG-0009 và hướ
 - [ ] **Trạng thái** `VERIFY`
 - **Cần trước** — [P5-02](#p5-02). **Đọc cùng** — [NV03](#nv03) · [NV24](#nv24) · [NV25](#nv25) · [API17](#api17).
 - **Bước 1** — Đối chiếu toàn bộ ca T01–T12, A01–A12 và các kiểm thử bổ sung. Ghi lỗi còn mở, điều kiện phát hành và phương án hỗ trợ.
-- **Bước 2** — Tách định mức nguyên liệu, bán cân ký, tách lốc, chuyển kho, giao đối tác, hóa đơn và POS offline thành yêu cầu riêng để đánh giá sau.
+- **Bước 2** — Triển khai định mức nguyên liệu, bán cân ký, tách lốc, chuyển kho nhiều chặng, giao đối tác, hóa đơn và POS offline theo [phạm vi mở rộng](PHASE_5_EXTENSIONS.md).
 - **Nghiệm thu** — Có kết quả thật cho từng kênh được bật. Các phần mở rộng chưa duyệt vẫn là đề xuất.
-- **Ghi chú tại phần đang code** — Đã đối chiếu T01–T12 và A01–A12, ghi điều kiện phát hành và bảy đề xuất. LOG-0015 · [Chi tiết](PHASE_5.md).
+- **Ghi chú tại phần đang code** — LOG-0019 · Đã triển khai và kiểm thử cục bộ. Xem [phạm vi còn chờ nghiệm thu](PHASE_5_EXTENSIONS.md).
 
 <!-- TASK P5-03 END -->
 

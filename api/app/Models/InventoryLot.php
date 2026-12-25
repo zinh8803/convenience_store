@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -26,6 +27,14 @@ class InventoryLot extends Model
             'manufactured_at' => 'date',
             'expires_at' => 'date',
         ];
+    }
+
+    public function scopeForConversion(Builder $query, int $branch): void
+    {
+        $query->where('status', 'active')
+            ->whereHas('variant.branchProducts', fn ($q) => $q->where('branch_id', $branch)->where('is_active', true))
+            ->where(fn ($q) => $q->whereDoesntHave('lotBalances')
+                ->orWhereHas('lotBalances.inventoryBalance.stockLocation', fn ($loc) => $loc->where('branch_id', $branch)));
     }
 
     public function variant(): BelongsTo

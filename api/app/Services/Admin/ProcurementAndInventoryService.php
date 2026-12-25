@@ -372,6 +372,13 @@ class ProcurementAndInventoryService
     {
         return DB::transaction(function () use ($id, $action, $actor, $data) {
             $transfer = StockTransfer::lockForUpdate()->findOrFail($id);
+            if ($action === 'receive') {
+                $route = DB::table('branch_operations')->where('kind', 'route')->where('ref', $id)->value('payload');
+                if ($route) {
+                    $legs = DB::table('branch_operations')->where('kind', 'leg')->where('ref', $id)->count();
+                    abort_unless($legs === count(json_decode($route, true)['stops']), 409, 'Chưa hoàn thành lộ trình.');
+                }
+            }
             $states = match ($action) {
                 'receive' => ['dispatched', 'partial'],
                 'resolve' => ['shortage'],

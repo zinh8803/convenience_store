@@ -96,8 +96,11 @@ Route::prefix('v1')->group(function (): void {
             Route::post('issues/{entry}', 'resolve')->whereNumber('entry')->name('resolve');
         });
 
+        Route::get('extensions', [\App\Http\Controllers\ExtensionController::class,'index'])->name('extensions.index');
+        Route::post('extensions/{action}', [\App\Http\Controllers\ExtensionController::class,'change'])->name('extensions.change');
+        Route::get('counter/catalog', [\App\Http\Controllers\CounterController::class,'catalog'])->name('counter.catalog');
         Route::get('counter', [\App\Http\Controllers\CounterController::class, 'index'])->name('counter.index');
-        Route::post('counter/{action}', [\App\Http\Controllers\CounterController::class, 'change'])->where('action','register|open|pairing|scan|quantity|member|discount|reset|otp|intent|cancel-intent|confirm|void|pay|print|return|refund|movement|cod|close|approve')->name('counter.change');
+        Route::post('counter/{action}', [\App\Http\Controllers\CounterController::class, 'change'])->where('action','register|offline-void|offline|open|pairing|scan|quantity|member|discount|reset|otp|intent|cancel-intent|confirm|void|pay|print|return|refund|movement|cod|close|approve')->name('counter.change');
         Route::match(['get', 'patch'], '/me/preferences', [CustomerProfileController::class, 'preferences'])->name('customer.preferences');
         Route::put('/me/device', [CustomerProfileController::class, 'device'])->name('customer.device');
         Route::post('/me/verify', [\App\Http\Controllers\Customer\AccountSecurityController::class, 'verify'])->middleware('throttle:12,1,account-verify')->name('customer.verify');

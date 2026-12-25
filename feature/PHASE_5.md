@@ -66,14 +66,6 @@ Trước khi ngắt, xác nhận trường health.cache bằng true khi gọi GE
 
 Còn thiếu hợp đồng, tài khoản sandbox, xác minh chữ ký webhook, luồng thanh toán và hoàn do đối tác xác nhận, biểu phí và sao kê thật. Cần kiểm tra dịch vụ OTP, push, thiết bị quầy, ứng dụng trên thiết bị vật lý và diễn tập mất kết nối Redis trong môi trường có cấu hình tương ứng. Giữ tất cả kênh mới tắt ngoài môi trường thử. Chỉ phát hành sau khi người phụ trách tài chính xác nhận đối soát, nhân sự vận hành chốt ngưỡng cảnh báo, tải và phục hồi.
 
-## Danh mục cần quyết định riêng
+## Bảy chức năng mở rộng
 
-| Đề xuất | Cần xác định trước khi duyệt |
-| --- | --- |
-| Định mức nguyên liệu | Phiên bản công thức, hao hụt và lô tiêu hao |
-| Bán cân ký | Cân, đơn vị, độ chính xác và làm tròn |
-| Tách lốc | Quy đổi SKU, giá vốn và truy vết lô |
-| Chuyển kho mở rộng | Giữ luồng điều chuyển hiện có, đánh giá thêm vận chuyển nhiều chặng và chi phí |
-| Giao đối tác | Phạm vi giao, bàn giao COD và tranh chấp |
-| Hóa đơn | Nhà cung cấp, phát hành, điều chỉnh và lưu trữ |
-| POS offline | Giới hạn bán, xung đột tồn, đồng bộ và xử lý thanh toán khi kết nối lại |
+Đã triển khai trên nhánh `codex/phase-5-extensions`. Xem [quy trình, phân quyền và kết quả kiểm thử](PHASE_5_EXTENSIONS.md). Chỉ mô phỏng giao đối tác và hóa đơn trong local/testing. Nghiệm thu với nhà cung cấp và thiết bị thật vẫn còn mở.

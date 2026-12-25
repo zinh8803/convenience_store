@@ -11,7 +11,9 @@ use App\Models\Order;
 use App\Models\OrderReturn;
 use App\Models\Payment;
 use App\Models\PosTerminal;
+use App\Models\ProductVariant;
 use App\Models\ReceiptPrintLog;
+use App\Repositories\Contracts\CatalogRepositoryInterface;
 use App\Services\Admin\CounterBasket;
 use App\Services\Admin\OrderManagementService;
 use App\Services\Admin\PosManagementService;
@@ -69,6 +71,16 @@ final class CounterController extends ApiController
         return $this->ok($view);
     }
 
+    public function catalog(Request $r, CatalogRepositoryInterface $catalog)
+    {
+        [$branch,$staff] = $this->access($r);
+        abort_unless($staff, 403);
+        $variants = ProductVariant::where('status', 'active')->whereHas('branchProducts', fn ($q) => $q->where('branch_id', $branch->id)->where('is_active', true))
+            ->whereHas('product', fn ($q) => $q->where('status', 'active'))->whereHas('unit', fn ($q) => $q->where('allows_fraction', false))->with('barcodes')->get();
+
+        return $this->ok($variants->map(fn ($v) => ['id' => $v->id, 'name' => $v->name, 'sku' => $v->sku, 'codes' => $v->barcodes->pluck('barcode'), 'price' => $catalog->resolveEffectivePrice($branch->id, $v), 'available' => (int) $catalog->calculateSellableAvailableQty($branch->id, $v->id)])->filter(fn ($v) => $v['available'] > 0 && $v['price'] > 0)->values());
+    }
+
     private function summary(CashierShift $s): array
     {
         return ['id' => $s->id, 'version' => $s->version, 'state' => $s->status, 'opening' => $s->opening_cash, 'expected' => $s->opening_cash + (int) $s->cashMovements()->sum('amount_signed'), 'counted' => $s->actual_closing_cash, 'variance' => $s->difference_amount, 'reason' => $s->variance_reason, 'basket' => $s->basket['view'] + ['stock' => $s->basket['stock'] ?? null], 'paired' => (bool) $s->display_hash];
@@ -123,13 +135,13 @@ final class CounterController extends ApiController
             $m = PosTerminal::where('branch_id', $branch->id)->where('status', 'active')->lockForUpdate()->find($r->integer('terminal_id'));
             abort_unless($m, 403);
             $key = $r->input('key');
-            $hash = hash_hmac('sha256', json_encode([$actor, $action, $r->all()], JSON_THROW_ON_ERROR), config('app.key'));
+            $hash = hash_hmac('sha256', json_encode([$actor, $action, in_array($action, ['offline', 'offline-void'], true) ? $r->except('version') : $r->all()], JSON_THROW_ON_ERROR), config('app.key'));
             $old = DB::table('pos_operations')->where('operation_key', $key)->first();
             if ($old) {
                 abort_unless(hash_equals($old->fingerprint, $hash), 409);
 
                 $out = ['replayed' => true];
-                if ($action === 'pay') {
+                if (in_array($action, ['pay', 'offline'], true)) {
                     $snapshot = DB::table('pos_receipts as p')->join('orders as o', 'o.id', '=', 'p.order_id')
                         ->where('o.pos_terminal_id', $m->id)->where('o.client_order_id', $key)->value('p.snapshot');
                     if ($snapshot) {
@@ -154,6 +166,10 @@ final class CounterController extends ApiController
                 abort_unless($approval ? $manage : ($own || ($manage && in_array($action, ['close', 'reset'], true))), 403);
                 abort_unless($s->basket !== null && $s->version === $r->integer('version') && $s->status === ($action === 'approve' ? 'reconciling' : 'open'), 409, 'Ca hoặc giỏ đã thay đổi. Hãy đồng bộ.');
                 switch ($action) {
+                    case 'offline-void':
+                        $r->validate(['reason' => 'required|string|max:150', 'amount' => 'required|integer|min:1|max:500000']);
+                        $this->movement($s, $actor, 'cash_out', 0, $key, ['reason' => 'Hủy phiếu '.$key.' ('.$r->integer('amount').') '.$r->reason]);
+                        break;
                     case 'pairing':
                         $result['code'] = (string) random_int(10000000, 99999999);
                         $s->pair_hash = hash('sha256', $result['code']);
@@ -177,7 +193,7 @@ final class CounterController extends ApiController
                         break;
                     case 'return':
                         $o = $this->receipt($r, $m);
-                        $data = $r->validate(['reason' => 'required|string|max:190', 'items' => 'required|array|min:1', 'items.*.order_item_id' => 'required|integer|distinct', 'items.*.quantity' => 'required|integer|min:1']);
+                        $data = $r->validate(['reason' => 'required|string|max:190', 'items' => 'required|array|min:1', 'items.*.order_item_id' => 'required|integer|distinct', 'items.*.quantity' => 'required|numeric|decimal:0,3|min:0.001']);
                         $return = app(CartAndCheckoutService::class)->requestReturn((int) $o->customer_id, $actor, ['order_id' => $o->id] + $data);
                         $result['return'] = $return->return_number;
                         break;
